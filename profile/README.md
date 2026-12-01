@@ -10,7 +10,7 @@ An open-source mobile base with a 350 mm lift and two [OpenArm](https://github.c
 
 > [!IMPORTANT]
 > ### Pre-order OpenAMRobot 2.0 at founder prices
-> DIY kits and assembled robots: **30% off until 15 November 2026**, 25% off 16 to 30 November, 20% off 1 to 31 December. Full payment, price locked, first dispatch April 2027.
+> DIY kits and assembled robots: **20% off until 31 December 2026**. List prices from 1 January 2027. Full payment, price locked, first dispatch April 2027.
 >
 > **[See packages and pre-order on botshare.ai →](https://botshare.ai/openamrobot)**
 
@@ -77,13 +77,22 @@ OpenAMRobot is available as:
 
 OpenAMRobot 2.0 is open for pre-order at founder prices until 31 December 2026. Prices in EUR, excluding VAT, Berlin time. List prices apply from 1 January 2027.
 
-| Package | List | 30% off, to 15 Nov | 25% off, 16 to 30 Nov | 20% off, 1 to 31 Dec |
-|---|---:|---:|---:|---:|
-| **DIY Mobile Platform kit**: complete OpenAMRobot 2.0 base as a parts kit (chassis parts, drivetrain, electronics, compute, sensors), assembled by you | €5,500 | **€3,850** | €4,125 | €4,400 |
-| **Assembled Mobile Platform**: the same base, assembled and tested in Berlin | €7,000 | **€4,900** | €5,250 | €5,600 |
-| **DIY Dual-Arm Manipulator kit**: base parts kit, lift and two OpenArm 2.0 arms, assembled by you | from €12,800 | **from €8,960** | from €9,600 | from €10,240 |
-| **Assembled Dual-Arm Manipulator**: base, lift and two OpenArm 2.0 arms, assembled and tested in Berlin | from €14,800 | **from €10,360** | from €11,100 | from €11,840 |
-| **Premium Embodied AI Training Kit**: assembled dual-arm robot with two OpenArm 2.0 arms, OpenArm KER leader set for teleoperation, and the AI pipelines | from €25,000 | **from €17,500** | from €18,750 | from €20,000 |
+| Package | List | 20% off, 1 to 31 Dec (now) |
+|---|---:|---:|
+| **DIY Mobile Platform kit**: complete OpenAMRobot 2.0 base as a parts kit, assembled by you | €5,500 | **€4,400** |
+| **Assembled Mobile Platform**: the same base, assembled and tested in Berlin | €7,000 | **€5,600** |
+| **DIY OpenArm-Ready Platform kit**: base and lift, ready for your OpenArm 2.0 arms | €7,415 | **€5,930** |
+| **Assembled OpenArm-Ready Platform** | €8,560 | **€6,850** |
+| **DIY OpenArm-Ready Platform kit with Getac ZX80** | €9,315 | **€7,450** |
+| **Assembled OpenArm-Ready Platform with Getac ZX80** | €10,460 | **€8,370** |
+| **DIY Dual-Arm Manipulator kit**: base, lift and two OpenArm 2.0 arms, assembled by you | €14,600 | **€11,680** |
+| **Assembled Dual-Arm Manipulator**: assembled and tested in Berlin | €16,600 | **€13,280** |
+| **DIY Dual-Arm Manipulator kit with Getac ZX80** | €15,800 | **€12,640** |
+| **Assembled Dual-Arm Manipulator with Getac ZX80** | €17,800 | **€14,240** |
+| **Premium Embodied AI Kit**: assembled dual-arm robot with the AI pipelines | €23,000 | **€18,400** |
+| **Premium Embodied AI Kit with OpenArm KER leader set** | €28,000 | **€22,400** |
+
+Battery, wireless charger and delivery are not included. Founder prices are rounded to EUR 10.
 
 **[Pre-order on botshare.ai →](https://botshare.ai/openamrobot#prices)** · Full payment, price locked, first dispatch April 2027. Refund rules, delivery and VAT are in the [pre-order FAQ](https://botshare.ai/openamrobot#faq).
 
