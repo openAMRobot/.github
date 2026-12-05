@@ -137,6 +137,23 @@ The rule warns until each repository requires it. Issue "[harness] Decisions imp
 
 Scheduled workflows run from the default branch and are attributed to the person who last changed the cron lines; the action refuses bot actors. Keep cron changes in human-authored PRs.
 
+## The steward (Autopilot): first parts, all switches off
+
+The steward takes every open pull request and issue to an end state: merged, closed with a reason, or moving with a recorded next step. Three models on Amazon Bedrock judge (Kimi K3 reviews, gpt-oss-120b verifies, Claude Fable 5.2 decides); deterministic code decides what may be written. This repository holds its first three parts. Nothing runs them yet: there is no steward workflow, and every switch is unset.
+
+| Part | File | What it does |
+|---|---|---|
+| Policy | `harness/policy.yaml`, section `steward` | switches, stage 5, age bands (under 14 days review only; 14 days and older tier A and B; 30 days and older all queued), notice windows (24 h merge, 48 h close), caps, queue lanes, hard merge and close conditions, the three Bedrock model IDs |
+| Staleness | `tools/steward_staleness.py` | per pull request, with git only: does it apply to today's default branch, has it landed (the merged tree equals the default branch tree, which also holds after a squash merge), which files are gone, is it stacked on another branch |
+| Verdict | `harness/steward/verdict.schema.json`, `tools/steward_verdict.py` | the judge's answer as closed JSON; rejected when it cites evidence that is not in the snapshot, when the action does not fit the class, or when a close has no destination for every valuable part. An invalid verdict becomes a hand-over to a person |
+| Gate | `tools/steward_gate.py` | a pure function from verdict, tier, age, staleness, proof, live checks, labels, notices, switches and caps to one action. Tier C, D and unknown, both firmware and both hardware repositories, items under 14 days and anything labelled `hold` are never merged or closed |
+
+Rules the gate enforces that GitHub does not: no default branch requires its test job today, so the gate itself needs a proof (`rollout/verify.sh` PASS on today's default branch and on the merged tree, executed tests not lower and above zero) and reads the status checks the branch ruleset requires. A repository merges only after `proof_ready: true` is set for it in a reviewed PR.
+
+Switches (repository variables, all unset): `AUTOPILOT_ENABLED`, `AUTOPILOT_STAGE` (5 allows writes), `AUTOPILOT_STOP_REPOS`, `AUTOPILOT_COMMENT`, `AUTOPILOT_CLOSE`, `AUTOPILOT_MERGE` (`A` or `AB`), `AUTOPILOT_SALVAGE_PR`, `AUTOPILOT_ISSUE_PR`, `AUTOPILOT_IMPROVE`, `AUTOPILOT_REGISTER_DRAFT`, `AUTOPILOT_DAILY_USD`, `AUTOPILOT_PRICES`. `HARNESS_ENABLED` stays the stop for everything.
+
+Autonomous merge and close also need two things only the owner can give: shared rules v3 with the steward delegation (v2 says "Never merge"), and the steward App as a bypass actor "for pull requests only" on each default-branch ruleset (every branch requires a code-owner approval).
+
 ## Stopping it
 
 `HARNESS_ENABLED` not `true` stops everything; a lower `HARNESS_STAGE` stops one capability; `HARNESS_PUBLISH` unset turns every run into a dry run; `build: false` or `review: false` in policy.yaml stops one repository; `no-ai` stops one issue or PR; suspending the App installation stops every write at once.
@@ -174,6 +191,7 @@ Fifteen repositories are enrolled in `harness/policy.yaml` (review and build fla
 | `harness/evals/` | the 20 behaviour evaluations and their record |
 | `harness/claude/settings.json`, `harness/claude/hooks/guard_tool.py` | Claude Code tool permissions and the enforcing hook |
 | `tools/harness_*.py`, `tools/decision_impact.py`, `tools/decision_followup.py` | selection, inputs, guard, publish, review queue, merge gate, decisions impact, decision follow-up |
+| `tools/steward_staleness.py`, `tools/steward_verdict.py`, `tools/steward_gate.py`, `harness/steward/verdict.schema.json` | the steward: staleness analysis, verdict validation, action gate |
 | `rollout/workflows/harness-run.yml`, `harness-merge.yml` | the workflows, design until activation |
 | `.claude-plugin/marketplace.json` | plugin marketplace for local Claude Code |
 

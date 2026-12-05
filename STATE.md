@@ -30,6 +30,7 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Contributor agreement 2.0 | #95, #96 merged (2026-11-22) | activated 2026-11-22 18:05 UTC; CLA Assistant presents 2.0; evidence in CLA.md | each contributor accepts 2.0 on the next pull request; guardian consent for contributors under 18 |
 | Profile robot prices (6 Dec 2026) | claude/profile-prices-2026-12-06 | draft PR | owner adopt; list plus 500 (NVIDIA cost), December founder price 20% off the new list |
 | Contributor recruitment (6 Dec 2026) | claude/contributors-2026-12-06 | draft PR | owner adopt; profile Join the team section, compact support block, CONTRIBUTING start-here and full area table |
+| Steward (Autopilot), launch 1 | branch autopilot/launch-1 | draft: steward policy section, staleness analysis, verdict schema and validator, action gate, 76 new tests; no workflow, every switch unset (2026-12-05, base 5ce3f91) | owner review; then model adapters, proof job, publisher and the steward workflow |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
 ## RC.2 ownership handoff
