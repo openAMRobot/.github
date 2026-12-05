@@ -85,7 +85,11 @@ class Tiers(unittest.TestCase):
         self.assertEqual(self.tier("ros2/src/openamrobot_docking/dock.py"), "C")
         self.assertEqual(self.tier("ros2/src/safety_monitor/node.py"), "C")
         self.assertEqual(self.tier("ros2/src/x/config/twist_mux.yaml"), "C")
-        self.assertEqual(self.tier("src/main.c", "openamr-platform-fw"), "C")
+        # Owner decision of 5 Dec 2026: firmware and hardware are tiered by path; only their
+        # safety-related paths stay tier C.
+        self.assertEqual(self.tier("src/main.c", "openamr-platform-fw"), "B")
+        self.assertEqual(self.tier("firmware/drive/include/oamr/drive_safety_hooks.h", "openamr-platform-fw"), "C")
+        self.assertEqual(self.tier("boards/nucleo/OpenAMRobot.ioc", "openamr-platform-fw"), "C")
         self.assertEqual(self.tier("AGENTS.md"), "D")
         self.assertEqual(self.tier(".github/CODEOWNERS"), "D")
         self.assertEqual(self.tier(".claude/settings.json"), "D")

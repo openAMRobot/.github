@@ -29,6 +29,7 @@ def hours_ago(hours):
 def base_policy():
     policy = copy.deepcopy(hl.load_policy(ROOT))
     policy["repositories"][REPO]["proof_ready"] = True
+    policy["steward"]["freeze_windows"] = []       # the calendar is tested on its own
     return policy
 
 
@@ -36,7 +37,8 @@ def case(**over):
     data = {
         "item": {"repository": REPO, "kind": "pr", "number": 12, "created_at": days_ago(20),
                  "files": ["site/build.py", "site/pages/index.md"], "files_complete": True, "labels": [],
-                 "draft": False, "author": "contributor", "ai_disclosed": False, "base_ref": "main",
+                 "draft": False, "author": "contributor", "author_association": "MEMBER", "ai_disclosed": False,
+                 "safety_hits": [], "base_ref": "main",
                  "default_branch": "main", "reopened_after_steward_close": False, "cycles": 1},
         "verdict": {"valid": True, "errors": [], "repository": REPO, "kind": "pr", "number": 12, "head_sha": HEAD,
                     "class": "current", "action": "merge", "register_entries": [], "value_units": [],
@@ -51,7 +53,8 @@ def case(**over):
                  "statuses": {"DCO": "success", "license/cla": "success"}, "changes_requested": False,
                  "requires_code_owner_review": True, "steward_can_bypass": True, "code_owner_approved": False,
                  "notice": {"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(25)},
-                 "human_comments_after_notice": 0, "disputed_entries": [], "destinations": {}},
+                 "human_comments_after_notice": 0, "disputed_entries": [], "destinations": {}, "panel": {},
+                 "workflow_guard": None, "contract_change_request_accepted": False},
         "switches": {"master": "true", "enabled": "true", "stage": "5", "stop_repositories": "", "comment": "true",
                      "close": "true", "merge": "AB", "salvage_pr": "true", "issue_pr": "true"},
         "usage": {"prs_opened_today": 0, "open_steward_prs": {}},
@@ -114,18 +117,20 @@ class Merge(Base):
         # A rename counts with its old path: the publisher passes both names.
         self.assertAction(case(item__files=["docs/guide.md", "launch/robot.launch.py"]), "hand-to-human", "tier C")
 
-    def test_firmware_and_hardware_repositories_are_review_only(self):
+    def test_firmware_and_hardware_are_tiered_by_path_like_every_repository(self):
         for repo in ("openamr-platform-fw", "openamr-upperbody-fw", "openamr-platform-hw", "openamr-upperbody-hw"):
-            data = case(item__repository=repo, item__files=["docs/readme.md"], verdict__repository=repo)
             policy = base_policy()
             policy["repositories"][repo]["proof_ready"] = True
-            self.assertAction(data, "hand-to-human", policy=policy)
-            # Also when a later harness policy makes firmware paths tier B for supervised agent
-            # authoring (shared rules v3): the steward's own list keeps the repository review-only.
-            policy["tiers"]["C"]["repositories"] = []
-            self.assertAction(data, "hand-to-human", "review-only repository", policy=policy)
+            docs = case(item__repository=repo, item__files=["docs/readme.md"], verdict__repository=repo)
+            self.assertEqual(self.assertAction(docs, "merge", policy=policy)["tier"], "A")
+            code = case(item__repository=repo, item__files=["firmware/can/transport.c"], verdict__repository=repo)
+            self.assertEqual(self.assertAction(code, "merge", policy=policy)["tier"], "B")
+            # The per-repository brake still works when the owner sets it.
+            policy["repositories"][repo]["steward"] = "review"
+            self.assertAction(docs, "hand-to-human", "review-only repository", policy=policy)
             policy["repositories"][repo]["steward"] = "full"
-            self.assertAction(data, "hand-to-human", "review-only repository", policy=policy)
+            policy["steward"]["review_only_repositories"] = [repo]
+            self.assertAction(docs, "hand-to-human", "review-only repository", policy=policy)
 
     def test_merge_switch_per_tier(self):
         self.assertAction(case(switches__merge="A"), "comment-only", "does not allow tier B")
@@ -177,14 +182,53 @@ class Merge(Base):
         del data["live"]["default_branch_red"]
         self.assertAction(data, "wait", "red")
 
-    def test_drafts_and_own_pull_requests(self):
-        self.assertAction(case(item__draft=True), "comment-only", "draft by a person")
+    def test_a_persons_draft_merges_only_from_21_days_and_after_48_hours(self):
+        self.assertAction(case(item__draft=True), "comment-only", "younger than 21 days")
+        old = dict(item__draft=True, item__created_at=days_ago(21))
+        self.assertAction(case(**old), "wait", "merge notice running")              # the notice is 25 hours old
+        self.assertAction(case(live__notice=None, **old), "notice-merge", "48 hour notice")
+        self.assertAction(case(live__notice={"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(48)}, **old), "merge")
+        policy = base_policy()
+        policy["steward"]["drafts"]["person_authored"] = {"merge": "never", "min_age_days": 21}
+        self.assertAction(case(live__notice={"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(48)}, **old),
+                          "comment-only", "draft by a person", policy=policy)
+
+    def test_an_agent_authored_draft_merges_after_the_24_hour_notice(self):
         self.assertAction(case(item__draft=True, item__ai_disclosed=True), "merge")
         policy = base_policy()
         policy["steward"]["drafts"]["agent_authored"] = "never-merge"
-        self.assertAction(case(item__draft=True, item__ai_disclosed=True), "comment-only", "draft by a person", policy=policy)
+        self.assertAction(case(item__draft=True, item__ai_disclosed=True), "comment-only", "not merged by policy", policy=policy)
+
+    def test_own_pull_requests_need_both_independent_reviewers(self):
         for bot in ("openamrobot-steward[bot]", "openamrobot-harness[bot]"):
-            self.assertAction(case(item__author=bot), "comment-only", "adopt, adapt or reject")
+            own = dict(item__author=bot, item__draft=True, item__author_association="NONE")
+            self.assertAction(case(**own), "comment-only", "both independent reviewers")
+            self.assertAction(case(live__panel={"reviewer": "merge", "verifier": "comment-only"}, **own),
+                              "comment-only", "both independent reviewers")
+            self.assertAction(case(live__panel={"reviewer": "merge", "verifier": "merge"}, **own), "merge")
+        policy = base_policy()
+        policy["steward"]["own_work"]["merge"] = "never"
+        self.assertAction(case(item__author="openamrobot-harness[bot]", live__panel={"reviewer": "merge", "verifier": "merge"}),
+                          "comment-only", "both independent reviewers", policy=policy)
+
+    def test_a_contribution_from_outside_is_proven_then_accepted_by_a_maintainer(self):
+        for association in ("CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE", None):
+            out = self.assertAction(case(item__author_association=association), "hand-to-human", "a maintainer accepts")
+            self.assertEqual(out["tier"], "B")
+        # A failing condition is reported as such, not as a hand-over.
+        self.assertAction(case(item__author_association="NONE", live__failed_checks=["quality/test"]), "comment-only", "a check failed")
+        for association in ("OWNER", "MEMBER", "COLLABORATOR"):
+            self.assertAction(case(item__author_association=association), "merge")
+
+    def test_workflow_and_contract_changes_need_their_own_proof(self):
+        old_draft = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(22))
+        workflow = dict(item__files=["site/build.py", ".github/workflows/ci.yml"], **old_draft)
+        self.assertAction(case(**workflow), "comment-only", "workflow guard did not pass")
+        self.assertAction(case(live__workflow_guard="fail", **workflow), "comment-only", "workflow guard did not pass")
+        self.assertAction(case(live__workflow_guard="pass", **workflow), "merge")
+        contract = dict(item__files=["ros2/src/pkg/msg/State.msg"], **old_draft)
+        self.assertAction(case(**contract), "comment-only", "without an accepted contract change request")
+        self.assertAction(case(live__contract_change_request_accepted=True, **contract), "merge")
 
     def test_disputed_register_entry_and_freeze_window_wait(self):
         self.assertAction(case(verdict__register_entries=["ESTOP-SCOPE"], live__disputed_entries=["ESTOP-SCOPE", "LIFT"]),
@@ -196,6 +240,17 @@ class Merge(Base):
         self.assertAction(case(), "wait", "release freeze rc.2", policy=policy)
         self.assertAction(case(item__files=["docs/guide.md"]), "merge", policy=policy)
         self.assertAction(case(), "merge", policy=policy, now=dt.datetime(2026, 12, 19, 0, 0, 1, tzinfo=dt.timezone.utc))
+        policy["steward"]["freeze_windows"][0]["allow_labels"] = ["rc.2"]
+        self.assertAction(case(item__labels=["rc.2"]), "merge", policy=policy)
+        policy["steward"]["freeze_windows"][0]["except_repositories"] = [REPO]
+        self.assertAction(case(), "merge", policy=policy)
+
+    def test_the_committed_policy_carries_the_rc2_freeze(self):
+        policy = hl.load_policy(ROOT)
+        policy["repositories"]["openamrobot-ui"]["proof_ready"] = True
+        ui = case(item__repository="openamrobot-ui", verdict__repository="openamrobot-ui", item__files=["web/src/pages/Dashboard.jsx"])
+        self.assertAction(ui, "wait", "release freeze rc.2", policy=policy)
+        self.assertAction(ui, "merge", policy=policy, now=dt.datetime(2026, 12, 19, 12, 0, 0, tzinfo=dt.timezone.utc))
 
 
 class StopsAndLabels(Base):
@@ -236,6 +291,100 @@ class StopsAndLabels(Base):
         self.assertAction(case(verdict=verdict, item__created_at=days_ago(3)), "comment-only", "under 14 days")
 
 
+class StaleDrafts(Base):
+    """Owner decision of 5 Dec 2026: a draft of 21 days or more is tier B even when its paths are C or D."""
+
+    def old(self, days=21, **over):
+        base = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(days))
+        base.update(over)
+        return case(**base)
+
+    def test_tier_c_and_d_drafts_fall_to_tier_b_at_21_days_to_the_second(self):
+        launch = dict(item__files=["launch/robot.launch.py"])
+        out = self.assertAction(self.old(**launch), "merge")
+        self.assertEqual((out["tier"], out["path_tier"], out["demoted"], out["reserved"]), ("B", "C", True, False))
+        young = self.assertAction(self.old(21, item__created_at=days_ago(21, -1), **launch), "hand-to-human", "tier C")
+        self.assertEqual((young["tier"], young["demoted"]), ("C", False))
+        model = self.assertAction(self.old(item__files=["urdf/base.urdf.xacro"]), "merge")
+        self.assertEqual(model["path_tier"], "C")
+        workflow = self.old(item__files=[".github/workflows/ci.yml"], live__workflow_guard="pass")
+        self.assertEqual(self.assertAction(workflow, "merge")["path_tier"], "D")
+
+    def test_only_drafts_are_demoted(self):
+        ready = case(item__created_at=days_ago(40), item__files=["launch/robot.launch.py"])
+        self.assertAction(ready, "hand-to-human", "tier C")
+
+    def test_a_demoted_draft_still_needs_every_merge_condition(self):
+        launch = dict(item__files=["launch/robot.launch.py"])
+        self.assertAction(self.old(proof__merged={"result": "FAIL", "tests_executed": 41}, **launch), "comment-only", "fail on the pull request merged")
+        self.assertAction(self.old(switches__merge="A", **launch), "comment-only", "does not allow tier B")
+        self.assertAction(self.old(live__notice=None, **launch), "notice-merge")
+        self.assertAction(self.old(staleness__applies="conflicts", **launch), "comment-only", "does not apply cleanly")
+
+    def test_an_old_demoted_draft_can_be_closed_with_salvage(self):
+        verdict = dict(case()["verdict"], **{"class": "already-landed"}, action="close")
+        data = self.old(item__files=[".github/workflows/ci.yml"], verdict=verdict, staleness__landed="full",
+                        staleness__net_change=False, live__notice={"kind": "close", "head_sha": HEAD, "created_at": hours_ago(49)})
+        self.assertAction(data, "close")
+
+    def test_demotion_can_be_switched_off_in_policy(self):
+        policy = base_policy()
+        del policy["steward"]["stale_drafts"]
+        self.assertAction(self.old(item__files=["launch/robot.launch.py"]), "hand-to-human", "tier C", policy=policy)
+
+
+class ReservedCore(Base):
+    """Safety, the steward's own authority, legal texts and the register stay with people at any age."""
+
+    def old(self, repo, files, **over):
+        policy = base_policy()
+        policy["repositories"][repo]["proof_ready"] = True
+        base = dict(item__repository=repo, verdict__repository=repo, item__files=files, item__draft=True,
+                    item__ai_disclosed=True, item__created_at=days_ago(60))
+        base.update(over)
+        return case(**base), policy
+
+    def test_reserved_paths_are_never_demoted_and_are_flagged_urgent(self):
+        cases = [
+            ("openamr-platform-fw", ["firmware/drive/include/oamr/drive_safety_hooks.h"], "reserved (safety)"),
+            ("openamr-platform-fw", ["firmware/app/ESTOP_monitor.c"], "reserved (safety)"),
+            ("openamr-platform-fw", ["boards/nucleo_h723zg/OpenAMRobot.ioc"], "reserved (safety)"),
+            ("openamr-upperbody-fw", ["firmware/ctl017/monitor/main.c"], "reserved (safety)"),
+            ("openamr-platform-hw", ["electrical/wiring/harness_endpoints.csv"], "reserved (safety)"),
+            ("openamr-platform-sw", ["ros2/src/openamrobot_nav2/config/twist_mux.yaml"], "reserved (safety)"),
+            ("openamr-platform-sw", ["ros2/src/openamrobot_nav2/openamrobot_nav2/safety_stop_gate_node.py"], "reserved (safety)"),
+            ("openamrobot-ui", ["web/src/shared/motion/softwareStop.js"], "reserved (safety)"),
+            ("openamrobot-docs", ["LICENSE"], "reserved (legal)"),
+            ("openamrobot-docs", ["NOTICE.md"], "reserved (legal)"),
+            ("openamrobot-docs", ["AGENTS.md"], "reserved (authority)"),
+            ("openamrobot-docs", [".github/CODEOWNERS"], "reserved (authority)"),
+            (".github", ["harness/policy.yaml"], "reserved (authority)"),
+            (".github", ["tools/steward_gate.py"], "reserved (authority)"),
+            (".github", ["decisions.yaml"], "reserved (register)"),
+        ]
+        for repo, files, reason in cases:
+            data, policy = self.old(repo, files + ["docs/notes.md"])
+            out = self.assertAction(data, "hand-to-human", reason, policy=policy)
+            self.assertEqual((out["reserved"], out["demoted"], out["urgent"]), (True, False, True), files)
+
+    def test_a_safety_keyword_in_a_changed_line_reserves_an_innocent_file(self):
+        data, policy = self.old("openamr-platform-fw", ["firmware/app/loop.c"], item__safety_hits=["e-stop in firmware/app/loop.c"])
+        self.assertAction(data, "hand-to-human", "matches a safety keyword", policy=policy)
+        data, policy = self.old("openamr-platform-fw", ["firmware/app/loop.c"])
+        self.assertAction(data, "merge", policy=policy)
+
+    def test_a_young_reserved_item_is_not_urgent_and_a_workflow_in_a_product_repository_is_not_reserved(self):
+        data, policy = self.old("openamrobot-docs", ["LICENSE"], item__created_at=days_ago(15))
+        self.assertFalse(self.assertAction(data, "hand-to-human", "reserved (legal)", policy=policy)["urgent"])
+        data, policy = self.old("openamrobot-docs", [".github/workflows/docs.yml"], live__workflow_guard="pass")
+        self.assertFalse(self.assertAction(data, "merge", policy=policy)["reserved"])
+
+    def test_a_reserved_item_that_already_landed_is_still_closed_by_a_person(self):
+        verdict = dict(case()["verdict"], **{"class": "already-landed"}, action="close")
+        data, policy = self.old("openamrobot-docs", ["LICENSE"], verdict=verdict, staleness__landed="full")
+        self.assertAction(data, "hand-to-human", "reserved (legal)", policy=policy)
+
+
 def close_case(cls="already-landed", action="close", units=None, **over):
     verdict = dict(case()["verdict"], **{"class": cls}, action=action, value_units=units or [])
     live_notice = {"kind": "close", "head_sha": HEAD, "created_at": hours_ago(49)}
@@ -271,7 +420,7 @@ class Close(Base):
 
     def test_close_switch_tier_age_and_reopen_protection(self):
         self.assertAction(close_case(switches__close="false"), "comment-only", "close switch is off")
-        self.assertAction(close_case(item__files=["firmware/drive/main.c"]), "hand-to-human", "tier C")
+        self.assertAction(close_case(item__files=["ros2/src/pkg/msg/State.msg"]), "hand-to-human", "tier C")
         self.assertAction(close_case(item__created_at=days_ago(13)), "comment-only", "under 14 days")
         self.assertAction(close_case(item__reopened_after_steward_close=True), "hand-to-human", "never closes it again")
 

@@ -146,11 +146,28 @@ The steward takes every open pull request and issue to an end state: merged, clo
 | Policy | `harness/policy.yaml`, section `steward` | switches, stage 5, age bands (under 14 days review only; 14 days and older tier A and B; 30 days and older all queued), notice windows (24 h merge, 48 h close), caps, queue lanes, hard merge and close conditions, the three Bedrock model IDs |
 | Staleness | `tools/steward_staleness.py` | per pull request, with git only: does it apply to today's default branch, has it landed (the merged tree equals the default branch tree, which also holds after a squash merge), which files are gone, is it stacked on another branch |
 | Verdict | `harness/steward/verdict.schema.json`, `tools/steward_verdict.py` | the judge's answer as closed JSON; rejected when it cites evidence that is not in the snapshot, when the action does not fit the class, or when a close has no destination for every valuable part. An invalid verdict becomes a hand-over to a person |
-| Gate | `tools/steward_gate.py` | a pure function from verdict, tier, age, staleness, proof, live checks, labels, notices, switches and caps to one action. Tier C, D and unknown, both firmware and both hardware repositories, items under 14 days and anything labelled `hold` are never merged or closed |
+| Gate | `tools/steward_gate.py` | a pure function from verdict, tier, age, staleness, proof, live checks, labels, notices, switches and caps to one action. Items under 14 days, anything labelled `hold`, fresh tier C and D items and the reserved core are never merged or closed by the steward |
+| Reserved keywords | `harness/steward/reserved_keywords.yaml`, `tools/steward_keywords.py` | a changed line of code or configuration that matches a safety keyword makes the pull request reserved for people, whatever the file is called; removed lines count |
+| Models and budget | `tools/steward_models.py`, `tools/steward_budget.py`, `harness/steward/prompts/`, `harness/steward/review.schema.json`, `harness/steward/verification.schema.json` | the three calls on Amazon Bedrock through one transport (`invoke_model`), the verifier's evidence pack, retries, refusals, and a monthly dollar cap with a reservation before every call |
 
 Rules the gate enforces that GitHub does not: no default branch requires its test job today, so the gate itself needs a proof (`rollout/verify.sh` PASS on today's default branch and on the merged tree, executed tests not lower and above zero) and reads the status checks the branch ruleset requires. A repository merges only after `proof_ready: true` is set for it in a reviewed PR.
 
-Switches (repository variables, all unset): `AUTOPILOT_ENABLED`, `AUTOPILOT_STAGE` (5 allows writes), `AUTOPILOT_STOP_REPOS`, `AUTOPILOT_BYPASS_REPOS`, `AUTOPILOT_COMMENT`, `AUTOPILOT_CLOSE`, `AUTOPILOT_MERGE` (`A` or `AB`), `AUTOPILOT_SALVAGE_PR`, `AUTOPILOT_ISSUE_PR`, `AUTOPILOT_IMPROVE`, `AUTOPILOT_REGISTER_DRAFT`, `AUTOPILOT_DAILY_USD`, `AUTOPILOT_PRICES`, and for Amazon Bedrock `AUTOPILOT_AWS_ROLE_ARN`, `AUTOPILOT_AWS_ACCOUNT_ID`, `AUTOPILOT_AWS_REGION`. `HARNESS_ENABLED` stays the stop for everything.
+Who decides what (owner decisions of 5 Dec 2026, `harness/policy.yaml` section `steward`):
+
+| Item | The steward |
+|---|---|
+| Tier A or B, 14 days old or more | finishes it: fix, merge, salvage, close |
+| Tier C or D draft, 21 days old or more | treats it as tier B and finishes it (`stale_drafts`) |
+| Tier C or D, younger or not a draft | reviews it and hands it to the named people |
+| Reserved core: safety paths and safety keywords, the steward's own authority (`harness/`, `tools/`, rules, CODEOWNERS, maintainers), legal texts, the register | reviews, drafts, hands over; urgent from 21 days. Never merges, never authors |
+| Firmware and hardware repositories | tiered by path like every other repository; only their safety-related paths are reserved |
+| A pull request from outside the organization | reviews and proves it; a maintainer presses merge (legal acceptance) |
+| Its own pull requests | merges them only when the two other models both pass them; the author model has no vote |
+| A workflow change | merges only when the workflow guard passed |
+| A `.msg`, `.srv` or `.action` change | merges only with an accepted contract change request |
+| A new controlling document (truth path) | archives the old one, updates the register and every repository within 24 hours; safety consumers go to people as urgent |
+
+Switches (repository variables, all unset): `AUTOPILOT_ENABLED`, `AUTOPILOT_STAGE` (5 allows writes), `AUTOPILOT_STOP_REPOS`, `AUTOPILOT_BYPASS_REPOS`, `AUTOPILOT_COMMENT`, `AUTOPILOT_CLOSE`, `AUTOPILOT_MERGE` (`A` or `AB`), `AUTOPILOT_SALVAGE_PR`, `AUTOPILOT_ISSUE_PR`, `AUTOPILOT_IMPROVE`, `AUTOPILOT_TRUTH`, `AUTOPILOT_TRUTH_MODELS`, `AUTOPILOT_MONTHLY_USD`, `AUTOPILOT_DAILY_USD`, `AUTOPILOT_PRICES`, and for Amazon Bedrock `AUTOPILOT_AWS_ROLE_ARN`, `AUTOPILOT_AWS_ACCOUNT_ID`, `AUTOPILOT_AWS_REGION`. `HARNESS_ENABLED` stays the stop for everything.
 
 Autonomous merge and close also need two things only the owner can give: shared rules v3 with the steward delegation (v2 says "Never merge"), and the steward App as a bypass actor "for pull requests only" on each default-branch ruleset (every branch requires a code-owner approval).
 
@@ -191,7 +208,7 @@ Fifteen repositories are enrolled in `harness/policy.yaml` (review and build fla
 | `harness/evals/` | the 20 behaviour evaluations and their record |
 | `harness/claude/settings.json`, `harness/claude/hooks/guard_tool.py` | Claude Code tool permissions and the enforcing hook |
 | `tools/harness_*.py`, `tools/decision_impact.py`, `tools/decision_followup.py` | selection, inputs, guard, publish, review queue, merge gate, decisions impact, decision follow-up |
-| `tools/steward_staleness.py`, `tools/steward_verdict.py`, `tools/steward_gate.py`, `harness/steward/verdict.schema.json` | the steward: staleness analysis, verdict validation, action gate |
+| `tools/steward_staleness.py`, `tools/steward_verdict.py`, `tools/steward_gate.py`, `tools/steward_keywords.py`, `tools/steward_models.py`, `tools/steward_budget.py`, `harness/steward/` | the steward: staleness analysis, verdict validation, action gate, safety keywords, Bedrock model calls, budget |
 | `rollout/workflows/harness-run.yml`, `harness-merge.yml` | the workflows, design until activation |
 | `.claude-plugin/marketplace.json` | plugin marketplace for local Claude Code |
 

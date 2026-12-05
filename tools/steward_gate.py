@@ -5,7 +5,16 @@ A pure function of data, with no network and no model. The models propose (the v
 code decides what may be written, from facts the publisher re-reads right before it acts:
 tier of every changed path, age from the creation time, the staleness record, the proof on
 today's default branch, checks and required statuses on the current head, labels, notice
-comments, cycle count, switches and caps. Models never hold a write token; the publisher
+comments, cycle count, switches and caps.
+
+Who decides what (harness/policy.yaml, section steward):
+  - Tier A and B, 14 days old or more: the steward may finish the item.
+  - Tier C and D drafts, 21 days old or more: treated as tier B (stale_drafts).
+  - The reserved core (safety paths and safety keywords in changed lines, the steward's own
+    authority, legal texts, the register): always handed to people, whatever the age.
+  - A pull request from outside the organization: reviewed and proven, then a maintainer
+    presses merge (legal acceptance of a contribution).
+  - The steward's own pull requests: merged only when the two other models both pass them. Models never hold a write token; the publisher
 performs only the action this function returns.
 
 Actions:
@@ -68,9 +77,45 @@ def item_tier(item, policy):
     return hl.highest([hl.tier_of(path, repo, policy) for path in files])
 
 
-def active_freeze(policy, repo, tier, now):
+def reserved_reasons(item, policy):
+    """Why a pull request belongs to the reserved core, or an empty list. Reserved paths are
+    matched without regard to case; a safety keyword hit in a changed line counts as safety."""
+    reserved = policy["steward"].get("reserved") or {}
+    repo = item["repository"]
+    files = [f.lower() for f in item.get("files") or [] if f]
+    reasons = []
+    for kind in ("safety", "authority", "legal", "register"):
+        globs = list(reserved.get(f"{kind}_paths") or [])
+        globs += list((reserved.get(f"{kind}_repository_paths") or {}).get(repo) or [])
+        globs = [g.lower() for g in globs]
+        found = [path for path in files if hl.matches(path, globs, broad=True)]
+        if found:
+            reasons.append(f"reserved ({kind}): {', '.join(found[:3])}")
+    if item.get("safety_hits"):
+        reasons.append("reserved (safety): a changed line matches a safety keyword: "
+                       + ", ".join(str(hit) for hit in item["safety_hits"][:3]))
+    return reasons
+
+
+def effective_tier(item, policy, seconds):
+    """(tier the gate uses, tier of the paths, reserved reasons, demoted). An old draft of
+    tier C or D is treated as the tier of stale_drafts.treat_as; the reserved core never is."""
+    path_tier = item_tier(item, policy)
+    if item["kind"] != "pr":
+        return path_tier, path_tier, [], False
+    reserved = reserved_reasons(item, policy)
+    stale = policy["steward"].get("stale_drafts") or {}
+    demoted = (not reserved and path_tier in ("C", "D") and bool(item.get("draft"))
+               and "min_age_days" in stale and seconds >= stale["min_age_days"] * DAY)
+    return (stale.get("treat_as", "B") if demoted else path_tier), path_tier, reserved, demoted
+
+
+def active_freeze(policy, item, tier, now):
+    repo, labels = item["repository"], set(item.get("labels") or [])
     for window in policy["steward"].get("freeze_windows") or []:
         if window.get("repositories") and repo not in window["repositories"]:
+            continue
+        if repo in (window.get("except_repositories") or []) or labels & set(window.get("allow_labels") or []):
             continue
         if parse_time(window["from"]) <= now <= parse_time(window["to"]) and tier not in window.get("merge_tiers", []):
             return window.get("name", "freeze")
@@ -93,17 +138,36 @@ def result(action, reasons, **extra):
     return dict({"action": action, "reasons": list(reasons)}, **extra)
 
 
-def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tier):
+def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tier, seconds):
     steward, rules = policy["steward"], policy["steward"]["merge"]
     hard, waiting = [], []
+    notice_hours = steward["notice_hours"]["merge"]
     allowed = {"A": {"A"}, "AB": {"A", "B"}}.get(str(switches.get("merge")), set())
     if tier not in allowed:
         hard.append(f"the merge switch does not allow tier {tier}")
-    if item.get("author") in steward["identities"]["never_merge_authors"]:
-        hard.append("steward and harness pull requests wait for adopt, adapt or reject from the work-package owner")
-    if item.get("draft"):
-        if not item.get("ai_disclosed") or steward["drafts"]["agent_authored"] != "merge-after-notice":
-            hard.append("draft by a person: the author marks it ready, the steward never does")
+    own = item.get("author") in steward["identities"]["own_authors"]
+    if own:
+        # The judge wrote this code. It merges only when the two other models both pass it.
+        panel = live.get("panel") or {}
+        if steward["own_work"]["merge"] != "independent-panel" or not (
+                panel.get("reviewer") == "merge" and panel.get("verifier") == "merge"):
+            hard.append("a steward or harness pull request merges only when both independent reviewers pass it")
+    elif item.get("draft"):
+        person = steward["drafts"]["person_authored"]
+        if item.get("ai_disclosed"):
+            if steward["drafts"]["agent_authored"] != "merge-after-notice":
+                hard.append("agent-authored drafts are not merged by policy")
+        elif person.get("merge") != "after-notice" or seconds < person["min_age_days"] * DAY:
+            hard.append(f"draft by a person, younger than {person.get('min_age_days')} days: the author marks it ready")
+        else:
+            notice_hours = steward["notice_hours"]["merge_person_draft"]
+    files = [f for f in item.get("files") or [] if f]
+    if (rules.get("workflow_changes_need_guard") and any(hl.matches(f, [".github/workflows/**"]) for f in files)
+            and live.get("workflow_guard") != "pass"):
+        hard.append("changes a workflow file and the workflow guard did not pass")
+    if (rules.get("contract_changes_need_request") and any(f.endswith((".msg", ".srv", ".action")) for f in files)
+            and not live.get("contract_change_request_accepted")):
+        hard.append("changes a message, service or action without an accepted contract change request")
     cfg = policy["repositories"][item["repository"]]
     head = live.get("head_sha")
     if staleness.get("head_sha") != head:
@@ -147,7 +211,7 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         hard.append("the branch needs a code-owner approval and the steward App is not a bypass actor")
     if live.get("default_branch_red", True):
         waiting.append("the default branch is red or its state was not read; nothing merges onto a red main")
-    freeze = active_freeze(policy, item["repository"], tier, now)
+    freeze = active_freeze(policy, item, tier, now)
     if freeze:
         waiting.append(f"release freeze {freeze}")
     disputed = sorted(set(verdict.get("register_entries") or []) & set(live.get("disputed_entries") or []))
@@ -158,9 +222,14 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         return result("dependent" if dependent else "comment-only", hard + waiting)
     if waiting:
         return result("wait", waiting)
-    state, due = notice_state(live, "merge", head, steward["notice_hours"]["merge"], now)
+    if (not own and rules.get("external_authors") == "maintainer-accepts"
+            and item.get("author_association") not in (rules.get("member_associations") or [])):
+        return result("hand-to-human", ["every merge condition holds; the author is not a member of the organization, "
+                                        "so a maintainer accepts the contribution and presses merge (IP policy)"])
+    state, due = notice_state(live, "merge", head, notice_hours, now)
     if state == "none":
-        return result("notice-merge", ["every merge condition holds; the 24 hour notice starts"])
+        return result("notice-merge", [f"every merge condition holds; the {notice_hours} hour notice starts"],
+                      notice_hours=notice_hours)
     if state == "void":
         return result("comment-only", ["a person commented after the merge notice; the notice is void and a new cycle starts"])
     if state == "running":
@@ -298,14 +367,14 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
     if live.get("state") != "open":
         return result("none", ["the item is not open"])
 
-    tier = item_tier(item, policy)
     seconds = age_seconds(item, now)
     which = band(seconds, policy)
+    tier, path_tier, reserved, demoted = effective_tier(item, policy, seconds)
     dry = str(switches.get("stage")) != str(steward["required_stage"]) or switches.get("comment") != "true"
 
     def done(outcome):
-        return dict(outcome, tier=tier, age_days=round(seconds / DAY, 2), band=which, dry_run=dry,
-                    proposed=verdict.get("action"))
+        return dict(outcome, tier=tier, path_tier=path_tier, demoted=demoted, reserved=bool(reserved),
+                    age_days=round(seconds / DAY, 2), band=which, dry_run=dry, proposed=verdict.get("action"))
 
     if not verdict.get("valid"):
         return done(result("hand-to-human", ["invalid verdict"] + list(verdict.get("errors") or [])[:5]))
@@ -318,11 +387,11 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
         review_only.append("under 14 days old: review only, the author decides")
     if "hold" in labels:
         review_only.append("hold label")
-    protected = []
-    if tier not in steward["autonomous_tiers"]:
+    protected = list(reserved)
+    if not reserved and tier not in steward["autonomous_tiers"]:
         protected.append(f"tier {tier}: the named people decide")
     if cfg["steward"] == "review" or repo in steward["review_only_repositories"]:
-        protected.append("review-only repository (firmware or hardware)")
+        protected.append("review-only repository")
 
     if want in ("comment-only", "hand-to-human"):
         return done(result(want, ["the verdict asks for it"]))
@@ -332,11 +401,13 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
         # A label and a comment only, so it is allowed in every tier: the item is not decidable yet.
         return done(result("dependent", ["waits for: " + ", ".join(verdict.get("depends_on") or [])] + protected))
     if protected:
-        return done(result("hand-to-human", protected))
+        stale_days = (steward.get("stale_drafts") or {}).get("min_age_days")
+        urgent = bool(reserved) and stale_days is not None and seconds >= stale_days * DAY
+        return done(result("hand-to-human", protected, urgent=urgent))
     if item.get("cycles", 0) >= steward["caps"]["cycles_per_episode"] and verdict.get("required_fixes"):
         return done(result("blocked", ["three cycles used and a fix is still required; waiting for new evidence"]))
     if want == "merge":
-        return done(merge_path(item, verdict, staleness or {}, proof, live, policy, switches, now, tier))
+        return done(merge_path(item, verdict, staleness or {}, proof, live, policy, switches, now, tier, seconds))
     if want in ("close", "salvage-then-close"):
         return done(close_path(item, verdict, staleness or {}, proof, live, policy, switches, now, usage))
     if want in ("issue-close", "issue-to-pr"):

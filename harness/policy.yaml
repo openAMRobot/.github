@@ -89,6 +89,23 @@ tiers:
         - "**/RoutePage.jsx"
       openamr-platform-sw:
         - "**/openamrobot_nav2/openamrobot_nav2/**"   # nodes on the command path (stop gate, UI relay, goal proxies)
+      # Safety-related firmware and hardware files (safety map, 5 Dec 2026).
+      openamr-platform-fw:
+        - "boards/teensy_4_0/linorobot2_overlay/src/firmware.ino"
+        - "boards/teensy_4_0/linorobot2_overlay/config/lino_base_config.h"
+        - "boards/**/*.ioc"
+        - "tests/spec/**"
+        - "tools/spec/**"
+        - "tests/sim_reference/**"
+        - "**/zd_output*"
+      openamr-upperbody-fw:
+        - "firmware/ctl017/monitor/**"
+        - "firmware/ctl017/board/**"
+      openamr-platform-hw:
+        - "electrical/power_distribution/**"
+        - "electrical/wiring/**"
+        - "interfaces/electrical/**"
+        - "mechanical/cad/production_files/MMP.00.00.00.001 Front panel.*"
   D:
     description: governance, register, licences, harness and agent configuration
     paths:
@@ -324,8 +341,9 @@ private:
 # guard compares base and head counts. build becomes true only when every stage 2
 # prerequisite in harness/README.md is met; the CI owner flips it in a reviewed PR.
 # ros: the ROS 2 distribution the runner installs.
-# steward: what the Autopilot may do there. full: review everything, complete tier A and B
-# items; review: review only, every item goes to the named people (firmware and hardware).
+# steward: what the Autopilot may do there. full: review everything and complete what the
+# steward section allows; review: review only, every item goes to the named people (no
+# repository uses it since 5 Dec 2026, the value stays available as a per-repository brake).
 # proof_ready: true only after `bash rollout/verify.sh` passed on that repository's default
 # branch with a nonzero executed test count in the steward's isolated proof job; the CI owner
 # flips it in a reviewed PR. While it is false the steward never merges there (it still
@@ -342,10 +360,10 @@ repositories:
   openamrobot-comm:         {review: true,  build: false, steward: full,   proof_ready: false}
   openamrobot-docs:         {review: true,  build: false, steward: full,   proof_ready: false}
   openamrobot-release:      {review: true,  build: false, steward: full,   proof_ready: false}
-  openamr-platform-fw:      {review: true,  build: true, steward: review, proof_ready: false}
-  openamr-upperbody-fw:     {review: true,  build: true, steward: review, proof_ready: false}
-  openamr-platform-hw:      {review: false, build: false, steward: review, proof_ready: false}
-  openamr-upperbody-hw:     {review: false, build: false, steward: review, proof_ready: false}
+  openamr-platform-fw:      {review: true,  build: true, steward: full,   proof_ready: false}
+  openamr-upperbody-fw:     {review: true,  build: true, steward: full,   proof_ready: false}
+  openamr-platform-hw:      {review: false, build: false, steward: full,   proof_ready: false}
+  openamr-upperbody-hw:     {review: false, build: false, steward: full,   proof_ready: false}
 
 # ---------------------------------------------------------------------------------------------
 # The Autopilot (steward): every open pull request and issue to an end state.
@@ -372,7 +390,7 @@ steward:
       salvage_pr: AUTOPILOT_SALVAGE_PR    # "true": open consolidated steward pull requests (drafts)
       issue_pr: AUTOPILOT_ISSUE_PR        # "true": open one linked steward pull request for an actionable issue
       improve: AUTOPILOT_IMPROVE          # "true": one improvement mission a day
-      register_draft: AUTOPILOT_REGISTER_DRAFT  # "true": draft contract change requests from the truth check
+      truth: AUTOPILOT_TRUTH              # "true": the truth path: register and consumers follow an issued document
   required_stage: 5
 
   # Identities. The steward App comments, labels, closes and merges; it never pushes code.
@@ -385,9 +403,10 @@ steward:
     # environment, limited to the default branch; only the publish job names it.
     publish_environment: autopilot-publish
     author_bot_variable: HARNESS_BOT_NAME         # default openamrobot-harness[bot]
-    # Pull requests by these logins are steward or harness work: the steward never merges them.
-    # They stay drafts until the work-package owner writes adopt, adapt or reject.
-    never_merge_authors: ["openamrobot-steward[bot]", "openamrobot-harness[bot]"]
+    # Pull requests by these logins are the steward's own work. The author model is never the
+    # judge of its own code: such a pull request merges only when the two other models both
+    # pass it independently (own_work below), the proof passes and the notice has run.
+    own_authors: ["openamrobot-steward[bot]", "openamrobot-harness[bot]"]
 
   # Age from the GitHub creation time, UTC, to the second. A comment, a label or a bot push
   # never resets it. A steward pull request for an issue inherits the issue's age.
@@ -398,13 +417,109 @@ steward:
 
   # What the steward may complete by itself. Everything else is comment-only or a hand-over.
   autonomous_tiers: [A, B]
-  # Repositories that are review-only for the steward whatever the tier map says
-  # (all firmware, all hardware and electronics design files).
-  review_only_repositories:
-    - openamr-platform-fw
-    - openamr-upperbody-fw
-    - openamr-platform-hw
-    - openamr-upperbody-hw
+  # Repositories that are review-only for the steward whatever the tier map says. Empty since
+  # 5 Dec 2026 (owner decision): what is not related to safety in firmware and hardware follows
+  # the same rules as every other repository.
+  review_only_repositories: []
+
+  # Old drafts (owner decision, 5 Dec 2026): a draft pull request that is 21 days old or more
+  # is treated as tier B even when its paths are tier C or D, so the steward may finish it:
+  # fix, merge, salvage, close. The reserved core below is the only exception.
+  stale_drafts:
+    min_age_days: 21
+    treat_as: B
+
+  # The reserved core: never demoted, never merged and never authored by the steward, whatever
+  # the age. The steward reviews, writes tests in new files, drafts, and hands over (urgent from
+  # 21 days). Four kinds: safety (stopping, enabling, limiting motion and power), the steward's
+  # own authority (an agent must not widen its own powers), legal texts, and the register
+  # (changed only through the truth path from an issued document). A changed line that matches
+  # harness/steward/reserved_keywords.yaml is reserved safety too (tools/steward_keywords.py).
+  reserved:
+    safety_paths:
+      - "**/*estop*"
+      - "**/*e_stop*"
+      - "**/*emergency*"
+      - "**/*brake*"
+      - "**/*contactor*"
+      - "**/*watchdog*"
+      - "**/*motor_enable*"
+      - "**/*charge_inhibit*"
+      - "**/*safety*"
+      - "**/*permit*"
+      - "**/*lift_motion*"
+      - "**/*twist_mux*"
+      - "**/*velocity_smoother*"
+      - "**/*collision_monitor*"
+      - "**/openamrobot_nav2/config/**"
+      - "**/openamrobot_docking/**"
+      - "**/ros2_control*.xacro"
+      - "**/*joint_limits*.yaml"
+      - "**/*controllers*.yaml"
+      - "**/*_cartesian_limits.yaml"
+      - "**/openamrobot_policy_runner/**"
+      - "**/Joystick.jsx"
+      - "**/StatusBar.jsx"
+      - "**/robotActions.js"
+      - "**/*.ioc"
+    safety_repository_paths:
+      openamrobot-ui:
+        - "web/src/shared/motion/**"
+        - "**/MotionStopBanner.jsx"
+        - "**/DockingControl.jsx"
+        - "**/MissionRunner.jsx"
+        - "**/RoutePage.jsx"
+      openamr-platform-sw:
+        - "**/openamrobot_nav2/openamrobot_nav2/**"
+      openamr-platform-fw:
+        - "boards/teensy_4_0/linorobot2_overlay/src/firmware.ino"
+        - "boards/teensy_4_0/linorobot2_overlay/config/lino_base_config.h"
+        - "boards/**/*.ioc"
+        - "tests/spec/**"
+        - "tools/spec/**"
+        - "tests/sim_reference/**"
+        - "**/zd_output*"
+      openamr-upperbody-fw:
+        - "firmware/ctl017/monitor/**"
+        - "firmware/ctl017/board/**"
+      openamr-platform-hw:
+        - "electrical/power_distribution/**"
+        - "electrical/wiring/**"
+        - "interfaces/electrical/**"
+        - "mechanical/cad/production_files/MMP.00.00.00.001 Front panel.*"
+    authority_paths:
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - ".claude/**"
+      - ".claude-plugin/**"
+      - ".harness/**"
+      - "**/CODEOWNERS"
+      - "maintainers.yaml"
+      - ".openamrobot/**"
+      - "tools/verify.sh"
+    authority_repository_paths:
+      .github:
+        - "harness/**"
+        - "agent-rules/**"
+        - "tools/**"
+        - "tests/**"
+        - "rollout/**"
+        - ".github/**"
+        - "public-extract-allowlist.yaml"
+    legal_paths:
+      - "LICENSE*"
+      - "LICENSING.md"
+      - "NOTICE*"
+      - "CLA*"
+      - "DCO.md"
+      - "*CONTRIBUTOR*AGREEMENT*"
+      - "IP_POLICY.md"
+      - "TRADEMARK_POLICY.md"
+      - "CONTRIBUTOR_PRIVACY_NOTICE.md"
+      - "MINOR_CONTRIBUTOR_GUARDIAN_CONSENT.md"
+    register_paths:
+      - "decisions.yaml"
+      - "harness/baseline.yaml"
 
   # Contributor notice windows, in force from go-live. The clock starts at the creation time
   # of the steward's notice comment for the current head SHA (a GitHub timestamp; the notice
@@ -412,6 +527,7 @@ steward:
   # comments after it, when a reviewer requests changes, or when hold or no-ai is added.
   notice_hours:
     merge: 24
+    merge_person_draft: 48                # when the steward marks a person's old draft ready
     close: 48
 
   # Noise and work caps, per UTC day.
@@ -436,9 +552,16 @@ steward:
 
   # Drafts. A draft is the author's statement that the work is not ready.
   drafts:
-    person_authored: never-merge          # the steward comments and asks; it never marks a person's draft ready
-    agent_authored: merge-after-notice    # AI disclosure section not "None": after the notice window the steward
-                                          # adopts on the owner's behalf (shared rules v3, steward delegation)
+    # A person's draft: from 21 days the steward may mark it ready and merge it after a 48 hour
+    # notice; any comment by a person stops it. Younger: the author decides.
+    person_authored: {merge: after-notice, min_age_days: 21}
+    agent_authored: merge-after-notice    # AI disclosure section not "None": 24 hour notice (shared rules v3)
+
+  # The steward's own pull requests (salvage, issue, improvement, truth): merged by the steward
+  # only when the reviewer and the verifier both recommend the merge. The judge wrote the code
+  # and has no vote on it.
+  own_work:
+    merge: independent-panel
 
   # Hard conditions for a merge, all checked by tools/steward_gate.py on live data.
   merge:
@@ -455,6 +578,16 @@ steward:
     require_no_changes_requested: true
     block_when_register_entry_disputed: true
     block_when: [restores_removed_code, contradicts_decision, reverses_newer_work]
+    # A change to a workflow file merges only when the workflow guard passed: every action pinned
+    # by full commit SHA, no write-all permissions, no pull_request_target, no new secrets reference.
+    workflow_changes_need_guard: true
+    # A change to a .msg, .srv or .action file merges only with an accepted contract change request.
+    contract_changes_need_request: true
+    # Legal acceptance of a contribution stays with a maintainer (IP policy): the steward merges
+    # pull requests of organization members and collaborators; for everyone else it prepares the
+    # review and the proof and a maintainer presses merge.
+    external_authors: maintainer-accepts
+    member_associations: [OWNER, MEMBER, COLLABORATOR]
 
   # Hard conditions for a close.
   close:
@@ -467,9 +600,16 @@ steward:
     issue_close_requires_proof_on_default_branch: true
     issue_with_hardware_evidence_request: never-close
 
-  # Release freezes. Empty: none. The owner adds a window to limit merges during a freeze, e.g.
-  # {name: rc.2, from: "2026-12-11T18:00:00Z", to: "2026-12-18T23:59:59Z", merge_tiers: [A]}.
-  freeze_windows: []
+  # Release freezes, from the release plan (a controlling document). During a window only the
+  # listed tiers merge, plus any pull request that carries one of allow_labels.
+  # rc.2: code freeze 11 Dec 2026, release decision 18 Dec 2026 (RC.2 plan r5).
+  freeze_windows:
+    - name: rc.2
+      from: "2026-12-11T00:00:00+01:00"
+      to: "2026-12-18T23:59:59+01:00"
+      merge_tiers: [A]
+      allow_labels: ["rc.2"]
+      except_repositories: [".github", "openamrobot-docs"]
 
   # Register freeze: while an entry is disputed, nothing that depends on it merges.
   # Disputed: every entry named by an open change request in openAMRobot/.github, and every
@@ -495,6 +635,7 @@ steward:
       model_id: moonshotai.kimi-k3
       invoke_id: global.moonshotai.kimi-k3
       body: openai-chat
+      service_tier: flex                  # the nightly run is not time-critical; half the standard price
       reasoning_effort: high              # the model's default is max; never leave it unset
       max_output_tokens: 8000
     verifier:                             # checks every reviewer finding against the evidence
@@ -523,7 +664,11 @@ steward:
   # every model call the worst-case cost (input estimate plus max_output_tokens, at the write
   # price) is reserved against the day's remaining amount; a call that does not fit is not made.
   budget:
-    daily_usd_variable: AUTOPILOT_DAILY_USD
+    monthly_usd_variable: AUTOPILOT_MONTHLY_USD   # the cap for the calendar month, set by the owner
+    daily_usd_variable: AUTOPILOT_DAILY_USD       # optional lower cap for one day
+    # Share of each day's allowance by purpose. The day's allowance is what is left of the
+    # month divided by the days left, so a quiet day leaves more for the next.
+    shares: {review: 0.60, fix: 0.25, truth: 0.10, reserve: 0.05}
     prices_variable: AUTOPILOT_PRICES     # JSON: {"reviewer": {"in": x, "out": y, "cache_read": z, "cache_write": w}, ...}
     on_missing_or_invalid: no-model-call
     retries_are_reserved: true
@@ -532,3 +677,32 @@ steward:
   schedule:
     cron: "7 19 * * *"
     timezone: Europe/Berlin
+
+  # The truth path (owner decision, 5 Dec 2026). A controlling document that the owner issues
+  # replaces its predecessor at once. Nobody is asked what to do with the old one: it is
+  # archived, the register follows, and every repository follows the register within 24 hours.
+  truth:
+    repository: audits                    # private; documents are never copied into a public repository
+    branch: baseline
+    incoming: baseline/incoming/          # the owner (or a session with the Drive connector) puts the issued document here
+    current: baseline/current/            # exactly one file per document
+    archive: baseline/archive/            # every superseded revision, never deleted
+    index: baseline/INDEX.yaml            # document, revision, issued date, sha256, supersedes
+    sla_hours: 24                         # register and consumers updated, or flagged as overdue in the digest
+    register_merge: steward-when-proven   # every new value appears verbatim in the issued document and all three models agree
+    consumer_pull_requests: {notice_hours: 0, exempt_from_pr_caps: true, merge: when-proof-passes}
+    reserved_consumers: urgent-issue-to-owners    # safety paths: the steward lists the exact lines, people change them
+    public_quotes: never                  # quotes from a private document stay in the private repository
+    private_text_to_models_switch: AUTOPILOT_TRUTH_MODELS   # "true": changed sections, with prices and contacts removed, go to the models
+
+  # Continuous improvement toward the Software Quality and Engineering Standards, after the backlog.
+  quality:
+    standard: SOFTWARE_QUALITY_AND_ENGINEERING_STANDARDS.md
+    starts_when: {open_items_over_30_days_without_next_step: 0, open_pull_requests_below: 60}
+    missions_per_day: 1
+    same_repository_two_days_running: false
+
+  # The experts inside the steward. One or two are chosen for an item from its paths; their card
+  # (harness/steward/cards/) and role text (harness/steward/roles/) go into all three prompts.
+  roles: [system-architect, ros2-navigation, manipulation, firmware, electronics-hardware, simulation,
+          ai-ml, operator-ui, devops-ci, qa-test, security, documentation, product-owner]

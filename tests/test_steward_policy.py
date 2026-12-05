@@ -50,7 +50,7 @@ class StewardSection(unittest.TestCase):
     def test_age_bands_notice_windows_and_caps_are_the_decided_values(self):
         self.assertEqual(STEWARD["age_bands"], {"review_only_under_days": 14, "autonomous_from_days": 14,
                                                 "all_queued_from_days": 30})
-        self.assertEqual(STEWARD["notice_hours"], {"merge": 24, "close": 48})
+        self.assertEqual(STEWARD["notice_hours"], {"merge": 24, "merge_person_draft": 48, "close": 48})
         caps = STEWARD["caps"]
         self.assertEqual((caps["reviewed_items_per_day"], caps["new_prs_per_day_organization"],
                           caps["open_steward_prs_per_repository"], caps["cycles_per_episode"],
@@ -85,16 +85,71 @@ class StewardSection(unittest.TestCase):
         self.assertEqual((models["environment"], STEWARD["identities"]["publish_environment"]),
                          ("autopilot-models", "autopilot-publish"))
         self.assertEqual(models["reviewer"]["reasoning_effort"], "high")   # the model default is max
+        self.assertEqual(models["reviewer"]["service_tier"], "flex")
 
-    def test_every_repository_has_a_steward_scope_and_protected_repositories_are_review_only(self):
-        protected = set(POLICY["tiers"]["C"]["repositories"])
-        self.assertEqual(set(STEWARD["review_only_repositories"]), protected)
+    def test_firmware_and_hardware_are_tiered_by_path_and_every_repository_is_in_full_scope(self):
+        self.assertEqual(POLICY["tiers"]["C"]["repositories"], [])
+        self.assertEqual(STEWARD["review_only_repositories"], [])
         for name, cfg in POLICY["repositories"].items():
-            self.assertIn(cfg.get("steward"), ("full", "review"), name)
+            self.assertEqual(cfg.get("steward"), "full", name)
             self.assertIsInstance(cfg.get("proof_ready"), bool, name)
-            if name in protected:
-                self.assertEqual(cfg["steward"], "review", name)
-                self.assertFalse(cfg["proof_ready"], name)
+        tier = lambda path, repo: hl.tier_of(path, repo, POLICY)  # noqa: E731
+        self.assertEqual(tier("docs/build.md", "openamr-platform-fw"), "A")
+        self.assertEqual(tier("firmware/can/transport.c", "openamr-platform-fw"), "B")
+        self.assertEqual(tier("mechanical/cad/chassis/plate.step", "openamr-platform-hw"), "B")
+        self.assertEqual(tier("firmware/drive/include/oamr/drive_safety_hooks.h", "openamr-platform-fw"), "C")
+        self.assertEqual(tier("boards/nucleo_h723zg/OpenAMRobot.ioc", "openamr-platform-fw"), "C")
+        self.assertEqual(tier("firmware/ctl017/monitor/main.c", "openamr-upperbody-fw"), "C")
+        self.assertEqual(tier("electrical/wiring/harness.csv", "openamr-platform-hw"), "C")
+        self.assertEqual(tier(".github/workflows/firmware-host-tests.yml", "openamr-platform-fw"), "D")
+
+    def test_reserved_core_covers_every_safety_path_and_the_stewards_own_authority(self):
+        import harness_lib
+        reserved = STEWARD["reserved"]
+        maintainers = harness_lib.load_yaml(ROOT / "maintainers.yaml")
+        self.assertLessEqual(set(maintainers["safety_paths"]), set(reserved["safety_paths"]))
+        for glob in ("**/*twist_mux*", "**/*collision_monitor*", "**/*velocity_smoother*", "**/openamrobot_policy_runner/**", "**/*.ioc"):
+            self.assertIn(glob, reserved["safety_paths"])
+        for repo in ("openamr-platform-fw", "openamr-upperbody-fw", "openamr-platform-hw", "openamrobot-ui", "openamr-platform-sw"):
+            self.assertTrue(reserved["safety_repository_paths"][repo], repo)
+        own = reserved["authority_repository_paths"][".github"]
+        for glob in ("harness/**", "tools/**", "agent-rules/**", ".github/**"):
+            self.assertIn(glob, own)
+        self.assertIn("maintainers.yaml", reserved["authority_paths"])
+        self.assertIn("LICENSE*", reserved["legal_paths"])
+        self.assertEqual(reserved["register_paths"], ["decisions.yaml", "harness/baseline.yaml"])
+        # Every reserved safety path of a repository is also tier C for a fresh item.
+        for repo, globs in reserved["safety_repository_paths"].items():
+            both = POLICY["tiers"]["C"]["paths"] + POLICY["tiers"]["C"]["repository_paths"].get(repo, [])
+            self.assertLessEqual(set(globs), set(both), repo)
+
+    def test_stale_drafts_own_work_and_outside_authors_are_the_decided_rules(self):
+        self.assertEqual(STEWARD["stale_drafts"], {"min_age_days": 21, "treat_as": "B"})
+        self.assertEqual(STEWARD["drafts"]["person_authored"], {"merge": "after-notice", "min_age_days": 21})
+        self.assertEqual(STEWARD["drafts"]["agent_authored"], "merge-after-notice")
+        self.assertEqual(STEWARD["own_work"], {"merge": "independent-panel"})
+        self.assertEqual(STEWARD["merge"]["external_authors"], "maintainer-accepts")
+        self.assertEqual(STEWARD["merge"]["member_associations"], ["OWNER", "MEMBER", "COLLABORATOR"])
+        self.assertIs(STEWARD["merge"]["workflow_changes_need_guard"], True)
+        self.assertIs(STEWARD["merge"]["contract_changes_need_request"], True)
+
+    def test_budget_is_monthly_with_shares_and_the_freeze_follows_the_release_plan(self):
+        budget = STEWARD["budget"]
+        self.assertEqual(budget["monthly_usd_variable"], "AUTOPILOT_MONTHLY_USD")
+        self.assertAlmostEqual(sum(budget["shares"].values()), 1.0)
+        self.assertEqual(set(budget["shares"]), {"review", "fix", "truth", "reserve"})
+        window = STEWARD["freeze_windows"][0]
+        self.assertEqual((window["name"], window["merge_tiers"], window["allow_labels"]), ("rc.2", ["A"], ["rc.2"]))
+        self.assertLess(window["from"], window["to"])
+
+    def test_truth_path_never_waits_and_never_quotes_in_public(self):
+        truth = STEWARD["truth"]
+        self.assertEqual((truth["repository"], truth["branch"], truth["sla_hours"]), ("audits", "baseline", 24))
+        self.assertEqual(truth["register_merge"], "steward-when-proven")
+        self.assertEqual(truth["consumer_pull_requests"], {"notice_hours": 0, "exempt_from_pr_caps": True, "merge": "when-proof-passes"})
+        self.assertEqual(truth["reserved_consumers"], "urgent-issue-to-owners")
+        self.assertEqual(truth["public_quotes"], "never")
+        self.assertIn("audits", POLICY["private"])
 
     def test_switches_are_separate_variables(self):
         switches = STEWARD["switches"]
@@ -102,7 +157,7 @@ class StewardSection(unittest.TestCase):
                  *switches["actions"].values()]
         self.assertEqual(len(names), len(set(names)))
         self.assertTrue(all(re.fullmatch(r"AUTOPILOT_[A-Z_]+", name) for name in names), names)
-        for action in ("comment", "close", "merge", "salvage_pr", "issue_pr"):
+        for action in ("comment", "close", "merge", "salvage_pr", "issue_pr", "improve", "truth"):
             self.assertIn(action, switches["actions"])
 
     def test_no_money_figure_is_kept_in_the_policy(self):
@@ -124,7 +179,6 @@ class StewardSection(unittest.TestCase):
         self.assertIs(close["every_value_unit_needs_destination"], True)
         self.assertIs(close["never_close_again_after_reopen"], True)
         self.assertEqual(close["steward_pr_destination_counts_when"], "merged")
-        self.assertEqual(STEWARD["drafts"]["person_authored"], "never-merge")
 
 
 if __name__ == "__main__":
