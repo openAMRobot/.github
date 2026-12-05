@@ -25,6 +25,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 KEYWORDS_PATH = ROOT / "harness" / "steward" / "reserved_keywords.yaml"
 MAX_HITS = 50
+MAX_LINE_LENGTH = 1000      # longer lines are generated data, and long lines make pattern matching slow
 
 
 def load_keywords(path=KEYWORDS_PATH):
@@ -61,7 +62,7 @@ def hits(diff_text, keywords=None, skip_suffixes=None, limit=MAX_HITS):
     skip_suffixes = tuple(skip_suffixes or ())
     found = []
     for path, sign, text in changed_lines(diff_text):
-        if path.lower().endswith(skip_suffixes):
+        if path.lower().endswith(skip_suffixes) or len(text) > MAX_LINE_LENGTH:
             continue
         for name, pattern in keywords:
             if pattern.search(text):

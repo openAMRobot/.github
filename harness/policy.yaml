@@ -436,6 +436,9 @@ steward:
   # (changed only through the truth path from an issued document). A changed line that matches
   # harness/steward/reserved_keywords.yaml is reserved safety too (tools/steward_keywords.py).
   reserved:
+    # Where changed lines are scanned for reserved keywords: the repositories whose file names
+    # do not say what is safety logic. Elsewhere the path lists and the reviewers decide.
+    keyword_repositories: [openamr-platform-fw, openamr-upperbody-fw, openamr-platform-hw, openamr-upperbody-hw]
     safety_paths:
       - "**/*estop*"
       - "**/*e_stop*"
@@ -586,6 +589,8 @@ steward:
     # Legal acceptance of a contribution stays with a maintainer (IP policy): the steward merges
     # pull requests of organization members and collaborators; for everyone else it prepares the
     # review and the proof and a maintainer presses merge.
+    # Inside the organization means: the author has write access to the repository (read by the
+    # inventory from the collaborator permission), or one of the associations below.
     external_authors: maintainer-accepts
     member_associations: [OWNER, MEMBER, COLLABORATOR]
 

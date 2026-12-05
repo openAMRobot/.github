@@ -219,6 +219,8 @@ class Merge(Base):
         self.assertAction(case(item__author_association="NONE", live__failed_checks=["quality/test"]), "comment-only", "a check failed")
         for association in ("OWNER", "MEMBER", "COLLABORATOR"):
             self.assertAction(case(item__author_association=association), "merge")
+        # A private organization member shows as CONTRIBUTOR; write access to the repository decides.
+        self.assertAction(case(item__author_association="CONTRIBUTOR", item__author_has_write=True), "merge")
 
     def test_workflow_and_contract_changes_need_their_own_proof(self):
         old_draft = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(22))
@@ -371,6 +373,9 @@ class ReservedCore(Base):
         data, policy = self.old("openamr-platform-fw", ["firmware/app/loop.c"], item__safety_hits=["e-stop in firmware/app/loop.c"])
         self.assertAction(data, "hand-to-human", "matches a safety keyword", policy=policy)
         data, policy = self.old("openamr-platform-fw", ["firmware/app/loop.c"])
+        self.assertAction(data, "merge", policy=policy)
+        # The keyword scan is for firmware and hardware repositories; elsewhere the paths decide.
+        data, policy = self.old("openamrobot-docs", ["site/build.py"], item__safety_hits=["e-stop in site/build.py"])
         self.assertAction(data, "merge", policy=policy)
 
     def test_a_young_reserved_item_is_not_urgent_and_a_workflow_in_a_product_repository_is_not_reserved(self):

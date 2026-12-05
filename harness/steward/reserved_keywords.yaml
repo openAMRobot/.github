@@ -4,7 +4,10 @@
 # (documentation files are not scanned). Source and tuning against the real files:
 # safety map of 5 Dec 2026. The electrical owner extends this list; the steward never edits it.
 schema_version: 1
-skip_suffixes: [".md", ".rst", ".txt", ".pdf", ".png", ".jpg", ".svg"]
+# Not scanned: documentation, images, and bulk machine-written files (CAD exchange formats, lock
+# files) whose lines are not hand-written logic. Lines longer than 1000 characters are skipped too.
+skip_suffixes: [".md", ".rst", ".txt", ".pdf", ".png", ".jpg", ".jpeg", ".svg", ".step", ".stp", ".stl", ".dxf",
+                ".igs", ".iges", ".obj", ".dae", ".lock", "package-lock.json", ".ipynb"]
 keywords:
   - id: e-stop
     pattern: "(?<![a-z])e[-_ ]?stop"

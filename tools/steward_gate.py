@@ -91,7 +91,7 @@ def reserved_reasons(item, policy):
         found = [path for path in files if hl.matches(path, globs, broad=True)]
         if found:
             reasons.append(f"reserved ({kind}): {', '.join(found[:3])}")
-    if item.get("safety_hits"):
+    if item.get("safety_hits") and repo in (reserved.get("keyword_repositories") or []):
         reasons.append("reserved (safety): a changed line matches a safety keyword: "
                        + ", ".join(str(hit) for hit in item["safety_hits"][:3]))
     return reasons
@@ -222,8 +222,8 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         return result("dependent" if dependent else "comment-only", hard + waiting)
     if waiting:
         return result("wait", waiting)
-    if (not own and rules.get("external_authors") == "maintainer-accepts"
-            and item.get("author_association") not in (rules.get("member_associations") or [])):
+    inside = bool(item.get("author_has_write")) or item.get("author_association") in (rules.get("member_associations") or [])
+    if not own and rules.get("external_authors") == "maintainer-accepts" and not inside:
         return result("hand-to-human", ["every merge condition holds; the author is not a member of the organization, "
                                         "so a maintainer accepts the contribution and presses merge (IP policy)"])
     state, due = notice_state(live, "merge", head, notice_hours, now)

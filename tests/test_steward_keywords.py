@@ -46,6 +46,12 @@ class Keywords(unittest.TestCase):
         self.assertEqual(self.ids(diff("docs/guide.md", "+Press the E-stop and release the brake.")), [])
         self.assertEqual(self.ids(diff("README.md", "-The watchdog resets the board.")), [])
 
+    def test_bulk_files_and_very_long_lines_are_not_scanned(self):
+        self.assertEqual(self.ids(diff("mechanical/cad/part.step", "+#12=PRODUCT('brake disc','brake',$,(#3));")), [])
+        self.assertEqual(self.ids(diff("web/package-lock.json", '+    "emergency-stop": "1.0.0",')), [])
+        self.assertEqual(self.ids(diff("firmware/app/table.c", "+" + "0x00, " * 300 + "estop")), [])
+        self.assertEqual(self.ids(diff("firmware/app/table.c", "+estop_table[] = {0x00};")), ["e-stop"])
+
     def test_summary_is_one_entry_per_keyword_and_file(self):
         text = diff("firmware/app/loop.c", "+  estop();", "+  e_stop_latch = 1;") + diff("ui/a.js", "+softwareStop();")
         self.assertEqual(ss.summary(ss.hits(text)), ["e-stop in firmware/app/loop.c", "stop-lock in ui/a.js"])

@@ -116,6 +116,8 @@ class StewardSection(unittest.TestCase):
         for glob in ("harness/**", "tools/**", "agent-rules/**", ".github/**"):
             self.assertIn(glob, own)
         self.assertIn("maintainers.yaml", reserved["authority_paths"])
+        self.assertEqual(set(reserved["keyword_repositories"]), {"openamr-platform-fw", "openamr-upperbody-fw",
+                                                                 "openamr-platform-hw", "openamr-upperbody-hw"})
         self.assertIn("LICENSE*", reserved["legal_paths"])
         self.assertEqual(reserved["register_paths"], ["decisions.yaml", "harness/baseline.yaml"])
         # Every reserved safety path of a repository is also tier C for a fresh item.
