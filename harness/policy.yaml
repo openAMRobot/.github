@@ -1,7 +1,9 @@
 # Harness policy: the single machine-readable rule set for every AI agent run
 # in the openAMRobot organization. Read by tools/harness_select.py (what may run),
 # harness/claude/hooks/guard_tool.py (what an agent may touch while it runs) and
-# tools/harness_guard.py (what a finished change may contain). harness/README.md
+# tools/harness_guard.py (what a finished change may contain). The steward section at the
+# end is read by tools/steward_gate.py (what the Autopilot may merge, close or open).
+# harness/README.md
 # explains it for people. A change to this file needs the platform lead (safety
 # boundaries, tiers) or the CI owner (budgets, schedule) as code-owner reviewer.
 schema_version: 1
@@ -25,6 +27,11 @@ stages:
   2: {name: author, runs: [collect, triage, audits, build], writes: [dashboard, issues, draft-prs]}
   3: {name: review, runs: [collect, triage, audits, build, review], writes: [dashboard, issues, draft-prs, review-comments]}
   4: {name: merge-tier-a, runs: [collect, triage, audits, build, review, merge], writes: [dashboard, issues, draft-prs, review-comments, merge-tier-a]}
+  # Stage 5 is the Autopilot (steward): tier A and B merges and closes after the notice windows.
+  # It is read from the variable AUTOPILOT_STAGE by the steward workflow, not from HARNESS_STAGE,
+  # so that turning the steward on does not also start the build and review missions of stages
+  # 2 to 4. Below 5 every steward run is a dry run that writes its plan to the job summary.
+  5: {name: steward, runs: [steward], writes: [review-comments, notices, digest, close-tier-a-b, merge-tier-a, merge-tier-b, steward-prs]}
 
 # Autonomy tiers. A change takes the highest tier of any path it touches.
 #   A: agent authors; merges automatically in stage 4 after every gate passes and the
@@ -72,6 +79,16 @@ tiers:
       # Every path in these repositories is tier C: electrical and mechanical design.
       - openamr-platform-hw
       - openamr-upperbody-hw
+    # Paths that are tier C in one repository only (domain rule cards, 5 Dec 2026).
+    repository_paths:
+      openamrobot-ui:
+        - "web/src/shared/motion/**"          # stop lock, software stop, motion gate, link-loss timing
+        - "**/MotionStopBanner.jsx"
+        - "**/DockingControl.jsx"
+        - "**/MissionRunner.jsx"
+        - "**/RoutePage.jsx"
+      openamr-platform-sw:
+        - "**/openamrobot_nav2/openamrobot_nav2/**"   # nodes on the command path (stop gate, UI relay, goal proxies)
   D:
     description: governance, register, licences, harness and agent configuration
     paths:
@@ -92,6 +109,15 @@ tiers:
       - ".github/actions/**"
       - ".openamrobot/**"               # verify.env is sourced by rollout/verify.sh: it defines the test gate
       - "tools/verify.sh"               # a repository's own gate; verify.sh delegates to it
+    # Paths that are tier D in one repository only. In openAMRobot/.github the checkers, their
+    # tests, the rollout scripts and the repository settings files are the harness itself.
+    repository_paths:
+      .github:
+        - "tools/**"
+        - "tests/**"
+        - "rollout/**"
+        - ".github/**"
+        - "public-extract-allowlist.yaml"
 
 # Files whose change counts as a dependency change (tier B at least, and a
 # Dependencies section in the PR body).
@@ -255,6 +281,12 @@ labels:
   register-change: a PR that changes decisions.yaml
   no-ai: agents ignore this issue or PR
   hold: no automatic merge
+  steward: a pull request or the digest issue opened by the Autopilot
+  "steward:merge-notice": the Autopilot will merge this pull request 24 hours after its notice comment
+  "steward:close-notice": the Autopilot will close this item 48 hours after its notice comment
+  "steward:human": reviewed by the Autopilot; a named person decides (tier C or D, or an unresolved disagreement)
+  "steward:dependent": waits for another pull request or a decision, named in the Autopilot comment
+  "steward:blocked": the Autopilot stopped after three cycles; the blocker is in its comment
 
 # Stage 4 only. Check runs that must execute and succeed on the head SHA before
 # tools/harness_merge_gate.py may merge a tier A or tier B PR; skipped or neutral runs never count
@@ -292,19 +324,200 @@ private:
 # guard compares base and head counts. build becomes true only when every stage 2
 # prerequisite in harness/README.md is met; the CI owner flips it in a reviewed PR.
 # ros: the ROS 2 distribution the runner installs.
+# steward: what the Autopilot may do there. full: review everything, complete tier A and B
+# items; review: review only, every item goes to the named people (firmware and hardware).
+# proof_ready: true only after `bash rollout/verify.sh` passed on that repository's default
+# branch with a nonzero executed test count in the steward's isolated proof job; the CI owner
+# flips it in a reviewed PR. While it is false the steward never merges there (it still
+# reviews, salvages and closes). Checked on 5 Dec 2026: .github only (444 tests).
 repositories:
-  .github:                  {review: true,  build: false}
-  openamrobot-interfaces:   {review: true,  build: false, ros: jazzy}
-  openamrobot-manifest:     {review: true,  build: true}
-  openamr-platform-sw:      {review: true,  build: false, ros: jazzy}
-  openamrobot-embodied-ai:  {review: true,  build: false, ros: jazzy}
-  openamr-upperbody-sw:     {review: true,  build: false, ros: jazzy}
-  openamrobot-manipulation: {review: true,  build: false, ros: jazzy}
-  openamrobot-ui:           {review: true,  build: false}
-  openamrobot-comm:         {review: true,  build: false}
-  openamrobot-docs:         {review: true,  build: false}
-  openamrobot-release:      {review: true,  build: false}
-  openamr-platform-fw:      {review: true,  build: true}
-  openamr-upperbody-fw:     {review: true,  build: true}
-  openamr-platform-hw:      {review: false, build: false}
-  openamr-upperbody-hw:     {review: false, build: false}
+  .github:                  {review: true,  build: false, steward: full,   proof_ready: true}
+  openamrobot-interfaces:   {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
+  openamrobot-manifest:     {review: true,  build: true,  steward: full,   proof_ready: false}
+  openamr-platform-sw:      {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
+  openamrobot-embodied-ai:  {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
+  openamr-upperbody-sw:     {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
+  openamrobot-manipulation: {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
+  openamrobot-ui:           {review: true,  build: false, steward: full,   proof_ready: false}
+  openamrobot-comm:         {review: true,  build: false, steward: full,   proof_ready: false}
+  openamrobot-docs:         {review: true,  build: false, steward: full,   proof_ready: false}
+  openamrobot-release:      {review: true,  build: false, steward: full,   proof_ready: false}
+  openamr-platform-fw:      {review: true,  build: true, steward: review, proof_ready: false}
+  openamr-upperbody-fw:     {review: true,  build: true, steward: review, proof_ready: false}
+  openamr-platform-hw:      {review: false, build: false, steward: review, proof_ready: false}
+  openamr-upperbody-hw:     {review: false, build: false, steward: review, proof_ready: false}
+
+# ---------------------------------------------------------------------------------------------
+# The Autopilot (steward): every open pull request and issue to an end state.
+# Read by tools/steward_gate.py (deterministic action gate), tools/steward_staleness.py and
+# tools/steward_verdict.py. Models supply judgement; this section and the gate decide what may
+# be written. Nothing here loosens a tier, a protected path or a rule above. A change to this
+# section needs the platform lead as code-owner reviewer.
+# ---------------------------------------------------------------------------------------------
+steward:
+  # Switches: repository variables in openAMRobot/.github, flipped by the owner without a commit.
+  # Unset means off. A steward run needs HARNESS_ENABLED (the organization-wide stop) and
+  # AUTOPILOT_ENABLED both "true"; it writes only when AUTOPILOT_STAGE is "5" and the switch of
+  # the action is on. The replay of 9 Dec decides which action switches may be turned on.
+  switches:
+    enabled: AUTOPILOT_ENABLED            # "true": the steward runs at all (global stop for the steward)
+    stage: AUTOPILOT_STAGE                # "5": writes allowed; anything else: dry run, plan in the job summary
+    stop_repositories: AUTOPILOT_STOP_REPOS   # comma-separated repository names the steward must not touch
+    actions:
+      comment: AUTOPILOT_COMMENT          # "true": review comments, notices, labels, the digest
+      close: AUTOPILOT_CLOSE              # "true": close tier A and B pull requests and issues after the notice
+      merge: AUTOPILOT_MERGE              # "A": merge tier A; "AB": merge tier A and B; anything else: no merge
+      salvage_pr: AUTOPILOT_SALVAGE_PR    # "true": open consolidated steward pull requests (drafts)
+      issue_pr: AUTOPILOT_ISSUE_PR        # "true": open one linked steward pull request for an actionable issue
+      improve: AUTOPILOT_IMPROVE          # "true": one improvement mission a day
+      register_draft: AUTOPILOT_REGISTER_DRAFT  # "true": draft contract change requests from the truth check
+  required_stage: 5
+
+  # Identities. The steward App comments, labels, closes and merges; it never pushes code.
+  # Steward pull requests are pushed and opened by the harness App, so the identity that
+  # writes code is never the identity that merges (a reviewer never reviews their own commits).
+  identities:
+    steward_bot_variable: STEWARD_BOT_NAME        # default openamrobot-steward[bot]
+    steward_bot_default: "openamrobot-steward[bot]"
+    author_bot_variable: HARNESS_BOT_NAME         # default openamrobot-harness[bot]
+    # Pull requests by these logins are steward or harness work: the steward never merges them.
+    # They stay drafts until the work-package owner writes adopt, adapt or reject.
+    never_merge_authors: ["openamrobot-steward[bot]", "openamrobot-harness[bot]"]
+
+  # Age from the GitHub creation time, UTC, to the second. A comment, a label or a bot push
+  # never resets it. A steward pull request for an issue inherits the issue's age.
+  age_bands:
+    review_only_under_days: 14            # under 14 days: one useful comment, the author decides
+    autonomous_from_days: 14              # 14 days and older: tier A and B may be completed
+    all_queued_from_days: 30              # 30 days and older: every item is queued and tracked to an end state
+
+  # What the steward may complete by itself. Everything else is comment-only or a hand-over.
+  autonomous_tiers: [A, B]
+  # Repositories that are review-only for the steward whatever the tier map says
+  # (all firmware, all hardware and electronics design files).
+  review_only_repositories:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+
+  # Contributor notice windows, in force from go-live. The clock starts at the creation time
+  # of the steward's notice comment for the current head SHA (a GitHub timestamp; the notice
+  # comment is never edited). A notice is void when the head SHA changes, when a person
+  # comments after it, when a reviewer requests changes, or when hold or no-ai is added.
+  notice_hours:
+    merge: 24
+    close: 48
+
+  # Noise and work caps, per UTC day.
+  caps:
+    reviewed_items_per_day: 20            # items that reach the three-model chain
+    new_prs_per_day_organization: 2       # steward pull requests opened, all repositories together
+    open_steward_prs_per_repository: 1
+    cycles_per_episode: 3                 # then the blocker is recorded and the item waits for new evidence
+    comments_per_item_per_head: 1         # one review comment, edited in place; notices are separate
+    needs_you_items_in_digest: 5
+
+  # The day's queue. Oldest first inside a lane; a lane that does not use its share passes it on.
+  queue:
+    order: oldest-first
+    lanes:
+      - {name: actionable-prs, share: 10, kind: pr, tiers: [A, B], min_age_days: 14}
+      - {name: handover-prs,   share: 5,  kind: pr, tiers: [C, D], min_age_days: 30}
+      - {name: issues,         share: 5,  kind: issue, min_age_days: 14}
+    then: [pr-14-to-30-days-c-d, pr-under-14-days, issue-under-14-days]
+    # Per-repository order that overrides oldest-first (RC.2 plan: firmware merge order FW5).
+    hold_lists: []
+
+  # Drafts. A draft is the author's statement that the work is not ready.
+  drafts:
+    person_authored: never-merge          # the steward comments and asks; it never marks a person's draft ready
+    agent_authored: merge-after-notice    # AI disclosure section not "None": after the notice window the steward
+                                          # adopts on the owner's behalf (shared rules v3, steward delegation)
+
+  # Hard conditions for a merge, all checked by tools/steward_gate.py on live data.
+  merge:
+    method: squash
+    require_base_is_default_branch: true
+    require_clean_apply: true             # steward_staleness: applies cleanly to today's default branch
+    require_proof: true                   # rollout/verify.sh on today's default branch and on the merged tree:
+                                          # both PASS, executed tests on the merged tree not below the default branch, above zero
+    require_proof_default_sha_is_current: true
+    require_head_sha_unchanged: true      # the merge call carries the head SHA; GitHub refuses on mismatch
+    require_no_failed_check_on_head: true
+    require_ruleset_status_checks: true   # every status check the branch ruleset requires is success on the head
+    require_default_branch_green: true    # no merge into a repository whose default branch is red
+    require_no_changes_requested: true
+    block_when_register_entry_disputed: true
+    block_when: [restores_removed_code, contradicts_decision, reverses_newer_work]
+
+  # Hard conditions for a close.
+  close:
+    already_landed_requires: staleness-landed-full     # the merged tree equals today's default branch tree
+    every_value_unit_needs_destination: true
+    # A unit carried by a steward pull request counts only when that pull request is merged;
+    # until then the source stays open as dependent.
+    steward_pr_destination_counts_when: merged
+    never_close_again_after_reopen: true
+    issue_close_requires_proof_on_default_branch: true
+    issue_with_hardware_evidence_request: never-close
+
+  # Release freezes. Empty: none. The owner adds a window to limit merges during a freeze, e.g.
+  # {name: rc.2, from: "2026-12-11T18:00:00Z", to: "2026-12-18T23:59:59Z", merge_tiers: [A]}.
+  freeze_windows: []
+
+  # Register freeze: while an entry is disputed, nothing that depends on it merges.
+  # Disputed: every entry named by an open change request in openAMRobot/.github, and every
+  # entry while decisions.yaml in_force.source differs from harness/baseline.yaml p03.
+  register_freeze:
+    change_request_labels: [contract-change, register-update-needed, decision-pending]
+    all_entries_when_baseline_differs: true
+
+  # Models, all on Amazon Bedrock, one Region, one transport (bedrock-runtime InvokeModel with
+  # SigV4 from the OIDC role; no API key is stored anywhere). IDs from the AWS model cards,
+  # read on 5 Dec 2026. Kimi K3 and Claude Fable 5.2 have no in-Region option in eu-central-1;
+  # they are called through their global inference profiles. gpt-oss-120b is in-Region only.
+  models:
+    region: eu-central-1
+    reviewer:                             # first review
+      name: Kimi K3
+      model_id: moonshotai.kimi-k3
+      invoke_id: global.moonshotai.kimi-k3
+      body: openai-chat
+      reasoning_effort: high              # the model's default is max; never leave it unset
+      max_output_tokens: 8000
+    verifier:                             # checks every reviewer finding against the evidence
+      name: gpt-oss-120b
+      model_id: "openai.gpt-oss-120b-1:0"
+      invoke_id: "openai.gpt-oss-120b-1:0"
+      body: openai-chat
+      reasoning_effort: high
+      context_tokens: 128000              # it gets the findings and the cited evidence, not the whole snapshot
+      max_output_tokens: 8000
+    judge:                                # decides, and is the only model that writes code
+      name: Claude Fable 5.2
+      model_id: anthropic.claude-fable-5-2
+      invoke_id: global.anthropic.claude-fable-5-2
+      body: anthropic-messages
+      effort: high
+      max_output_tokens: 16000
+      writes_code: true
+    all_three_required: true              # a provider that is down pauses the item; never decide with two
+    on_refusal: hand-to-human             # stop_reason "refusal" is a normal answer, not an error to retry
+    on_invalid_output: hand-to-human      # after one retry
+    payload: public repository text only  # never a secret, a private document or a write token
+
+  # Money. No money figure is kept in this repository (see budgets above). The daily cap in
+  # dollars and the price table per million tokens live in two repository variables. Before
+  # every model call the worst-case cost (input estimate plus max_output_tokens, at the write
+  # price) is reserved against the day's remaining amount; a call that does not fit is not made.
+  budget:
+    daily_usd_variable: AUTOPILOT_DAILY_USD
+    prices_variable: AUTOPILOT_PRICES     # JSON: {"reviewer": {"in": x, "out": y, "cache_read": z, "cache_write": w}, ...}
+    on_missing_or_invalid: no-model-call
+    retries_are_reserved: true
+
+  # The one daily run, 19:00 Berlin (minute off the hour).
+  schedule:
+    cron: "7 19 * * *"
+    timezone: Europe/Berlin
