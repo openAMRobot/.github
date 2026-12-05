@@ -371,10 +371,14 @@ class Cli(unittest.TestCase):
             buffer = io.StringIO()
             with contextlib.redirect_stdout(buffer):
                 self.assertEqual(gate.main(["--input", str(path)]), 0)
-        # On the committed policy the docs repository has no proof job yet, so nothing merges.
+        # The command line gives exactly what the function gives on the committed policy
+        # (whatever proof_ready says for this repository on the day).
         out = json.loads(buffer.getvalue())
-        self.assertEqual(out["action"], "comment-only")
-        self.assertTrue(any("proof_ready is false" in reason for reason in out["reasons"]))
+        direct = gate.decide(data["item"], data["verdict"], data["staleness"], data["proof"], data["live"],
+                             hl.load_policy(ROOT), data["switches"], NOW, data["usage"])
+        self.assertEqual(out, json.loads(json.dumps(direct)))
+        expected = "merge" if hl.load_policy(ROOT)["repositories"][REPO]["proof_ready"] else "comment-only"
+        self.assertEqual(out["action"], expected)
 
 
 if __name__ == "__main__":
