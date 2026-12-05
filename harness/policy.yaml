@@ -363,6 +363,8 @@ steward:
     enabled: AUTOPILOT_ENABLED            # "true": the steward runs at all (global stop for the steward)
     stage: AUTOPILOT_STAGE                # "5": writes allowed; anything else: dry run, plan in the job summary
     stop_repositories: AUTOPILOT_STOP_REPOS   # comma-separated repository names the steward must not touch
+    bypass_repositories: AUTOPILOT_BYPASS_REPOS   # comma-separated repositories where the owner made the steward App a
+                                          # ruleset bypass actor "for pull requests only"; the publisher merges only there
     actions:
       comment: AUTOPILOT_COMMENT          # "true": review comments, notices, labels, the digest
       close: AUTOPILOT_CLOSE              # "true": close tier A and B pull requests and issues after the notice
@@ -379,6 +381,9 @@ steward:
   identities:
     steward_bot_variable: STEWARD_BOT_NAME        # default openamrobot-steward[bot]
     steward_bot_default: "openamrobot-steward[bot]"
+    # The steward App key is an environment secret (STEWARD_APP_ID, STEWARD_APP_PRIVATE_KEY) of this
+    # environment, limited to the default branch; only the publish job names it.
+    publish_environment: autopilot-publish
     author_bot_variable: HARNESS_BOT_NAME         # default openamrobot-harness[bot]
     # Pull requests by these logins are steward or harness work: the steward never merges them.
     # They stay drafts until the work-package owner writes adopt, adapt or reject.
@@ -479,6 +484,12 @@ steward:
   # they are called through their global inference profiles. gpt-oss-120b is in-Region only.
   models:
     region: eu-central-1
+    # Set by the owner after the AWS setup; the models job assumes this role through OIDC from the
+    # environment autopilot-models and refuses credentials of another account.
+    role_arn_variable: AUTOPILOT_AWS_ROLE_ARN
+    account_id_variable: AUTOPILOT_AWS_ACCOUNT_ID
+    region_variable: AUTOPILOT_AWS_REGION
+    environment: autopilot-models
     reviewer:                             # first review
       name: Kimi K3
       model_id: moonshotai.kimi-k3

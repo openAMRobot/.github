@@ -150,7 +150,7 @@ The steward takes every open pull request and issue to an end state: merged, clo
 
 Rules the gate enforces that GitHub does not: no default branch requires its test job today, so the gate itself needs a proof (`rollout/verify.sh` PASS on today's default branch and on the merged tree, executed tests not lower and above zero) and reads the status checks the branch ruleset requires. A repository merges only after `proof_ready: true` is set for it in a reviewed PR.
 
-Switches (repository variables, all unset): `AUTOPILOT_ENABLED`, `AUTOPILOT_STAGE` (5 allows writes), `AUTOPILOT_STOP_REPOS`, `AUTOPILOT_COMMENT`, `AUTOPILOT_CLOSE`, `AUTOPILOT_MERGE` (`A` or `AB`), `AUTOPILOT_SALVAGE_PR`, `AUTOPILOT_ISSUE_PR`, `AUTOPILOT_IMPROVE`, `AUTOPILOT_REGISTER_DRAFT`, `AUTOPILOT_DAILY_USD`, `AUTOPILOT_PRICES`. `HARNESS_ENABLED` stays the stop for everything.
+Switches (repository variables, all unset): `AUTOPILOT_ENABLED`, `AUTOPILOT_STAGE` (5 allows writes), `AUTOPILOT_STOP_REPOS`, `AUTOPILOT_BYPASS_REPOS`, `AUTOPILOT_COMMENT`, `AUTOPILOT_CLOSE`, `AUTOPILOT_MERGE` (`A` or `AB`), `AUTOPILOT_SALVAGE_PR`, `AUTOPILOT_ISSUE_PR`, `AUTOPILOT_IMPROVE`, `AUTOPILOT_REGISTER_DRAFT`, `AUTOPILOT_DAILY_USD`, `AUTOPILOT_PRICES`, and for Amazon Bedrock `AUTOPILOT_AWS_ROLE_ARN`, `AUTOPILOT_AWS_ACCOUNT_ID`, `AUTOPILOT_AWS_REGION`. `HARNESS_ENABLED` stays the stop for everything.
 
 Autonomous merge and close also need two things only the owner can give: shared rules v3 with the steward delegation (v2 says "Never merge"), and the steward App as a bypass actor "for pull requests only" on each default-branch ruleset (every branch requires a code-owner approval).
 

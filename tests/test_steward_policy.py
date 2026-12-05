@@ -80,6 +80,10 @@ class StewardSection(unittest.TestCase):
         self.assertTrue(models["judge"]["writes_code"])
         self.assertFalse(models["reviewer"].get("writes_code") or models["verifier"].get("writes_code"))
         self.assertTrue(models["all_three_required"])
+        self.assertEqual((models["role_arn_variable"], models["account_id_variable"], models["region_variable"]),
+                         ("AUTOPILOT_AWS_ROLE_ARN", "AUTOPILOT_AWS_ACCOUNT_ID", "AUTOPILOT_AWS_REGION"))
+        self.assertEqual((models["environment"], STEWARD["identities"]["publish_environment"]),
+                         ("autopilot-models", "autopilot-publish"))
         self.assertEqual(models["reviewer"]["reasoning_effort"], "high")   # the model default is max
 
     def test_every_repository_has_a_steward_scope_and_protected_repositories_are_review_only(self):
@@ -94,7 +98,8 @@ class StewardSection(unittest.TestCase):
 
     def test_switches_are_separate_variables(self):
         switches = STEWARD["switches"]
-        names = [switches["enabled"], switches["stage"], switches["stop_repositories"], *switches["actions"].values()]
+        names = [switches["enabled"], switches["stage"], switches["stop_repositories"], switches["bypass_repositories"],
+                 *switches["actions"].values()]
         self.assertEqual(len(names), len(set(names)))
         self.assertTrue(all(re.fullmatch(r"AUTOPILOT_[A-Z_]+", name) for name in names), names)
         for action in ("comment", "close", "merge", "salvage_pr", "issue_pr"):
