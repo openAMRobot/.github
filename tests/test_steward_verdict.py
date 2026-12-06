@@ -158,6 +158,17 @@ class Rules(unittest.TestCase):
         ok = pr_verdict(**{"class": "dependent"}, action="keep-open-dependent", depends_on=["openamrobot-docs#3"])
         self.assertEqual(self.errors(ok), [])
 
+    def test_a_duplicate_names_exactly_one_canonical_issue(self):
+        note = {"id": "U1", "kind": "idea", "summary": "same report", "destination": "issue-note",
+                "destination_ref": "openamrobot-docs#3", "evidence_ids": ["E1"]}
+        duplicate = {"class": "duplicate"}
+        self.assertEqual(self.errors(issue_verdict(value_units=[note], **duplicate)), [])
+        self.assertRejected(issue_verdict(**duplicate), "exactly one value unit names the canonical issue")
+        self.assertRejected(issue_verdict(value_units=[note, dict(note, id="U2", destination_ref="openamrobot-docs#4")],
+                                          **duplicate), "exactly one value unit")
+        self.assertRejected(issue_verdict(value_units=[dict(note, destination="new-issue")], **duplicate), "exactly one value unit")
+        self.assertEqual(self.errors(issue_verdict()), [])
+
     def test_issue_close_needs_proof_and_limits_hold(self):
         self.assertRejected(issue_verdict(evidence=[]), "needs the proof")
         self.assertRejected(pr_verdict(comment=" "), "comment: empty")

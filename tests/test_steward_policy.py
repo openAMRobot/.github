@@ -131,7 +131,10 @@ class StewardSection(unittest.TestCase):
         self.assertEqual(STEWARD["drafts"]["agent_authored"], "merge-after-notice")
         self.assertEqual(STEWARD["own_work"], {"merge": "independent-panel"})
         self.assertEqual(STEWARD["merge"]["external_authors"], "maintainer-accepts")
-        self.assertEqual(STEWARD["merge"]["member_associations"], ["OWNER", "MEMBER", "COLLABORATOR"])
+        # Write access is read when the action is taken; no author association opens the inside path.
+        self.assertNotIn("member_associations", STEWARD["merge"])
+        self.assertEqual(STEWARD["live_facts"], {"max_age_minutes": 30})
+        self.assertEqual(STEWARD["reserved"]["safety_map_accepted_repositories"], [])
         self.assertIs(STEWARD["merge"]["workflow_changes_need_guard"], True)
         self.assertIs(STEWARD["merge"]["contract_changes_need_request"], True)
 

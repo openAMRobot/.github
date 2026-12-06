@@ -30,7 +30,9 @@ Do this in order. Write the evidence before you choose the class and the action.
    after its base).
 7. Class. Use the definitions. Check them against the measurements: current needs
    staleness.applies "clean", net_change true and a passing proof where a proof exists;
-   already-landed needs staleness.landed "full"; dependent needs depends_on.
+   already-landed needs staleness.landed "full"; dependent needs depends_on. duplicate needs
+   exactly one value unit with destination issue-note whose destination_ref is the canonical
+   issue, written repository#number.
 8. Action. merge only for class current with no confirmed blocker, no required fix and all
    three flags false. close for already-landed or harmful. salvage-then-close for
    drifted-valuable. keep-open-dependent for dependent. issue-close for solved-on-main,

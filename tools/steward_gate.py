@@ -14,8 +14,13 @@ Who decides what (harness/policy.yaml, section steward):
     authority, legal texts, the register): always handed to people, whatever the age.
   - A pull request from outside the organization: reviewed and proven, then a maintainer
     presses merge (legal acceptance of a contribution).
-  - The steward's own pull requests: merged only when the two other models both pass them. Models never hold a write token; the publisher
-performs only the action this function returns.
+  - The steward's own pull requests: merged only when the two other models both pass them.
+Models never hold a write token; the publisher performs only the action this function returns.
+
+Inputs are evidence, and missing evidence is not permission. Every fact the gate needs is
+named with its type (ITEM_FACTS, PR_FACTS, ISSUE_FACTS, LIVE_FACTS). A fact that is missing,
+of the wrong type, read incompletely or read too long ago makes the gate wait: an empty list
+or a zero counts only when the reader put it there and says the read was complete.
 
 Actions:
   none             nothing is written (stopped, not enrolled, no-ai, closed)
@@ -31,8 +36,9 @@ Actions:
   notice-close     the 48 hour notice comment and the label steward:close-notice
   close            close with the list of where every valuable part went
   open-steward-pr  one linked draft pull request for an actionable issue
-With AUTOPILOT_STAGE below 5, or the comment switch off, the same action is returned with
-"dry_run": true and the publisher writes its plan to the job summary only.
+"planned_action" always holds the action the rules allow. With AUTOPILOT_STAGE below 5, or the
+comment switch off, "action" is "none" and "dry_run" is true, so that a caller that reads only
+"action" can never write in a dry run; the publisher prints "planned_action" to the job summary.
 
   steward_gate.py --input FILE     FILE holds {"item", "verdict", "staleness", "proof", "live", "switches", "usage", "now"}
 """
@@ -48,10 +54,59 @@ import harness_lib as hl  # noqa: E402
 PROTECTED_ISSUE_LABELS = {"tier:C", "needs-human:safety", "needs-human:contract", "needs-human:hardware",
                           "needs-human:register", "needs-human:decision", "needs-human:security"}
 DAY = 86400
+NONE = type(None)
+_MISSING = object()
+
+# Facts the gate needs before it decides anything, with their types. The inventory writes the
+# item facts; the publisher reads the live facts right before it acts.
+ITEM_FACTS = {"repository": str, "kind": str, "created_at": str, "labels": list}
+PR_FACTS = {"files": list, "files_complete": bool, "draft": bool, "author": str, "ai_disclosed": bool,
+            "base_ref": str, "default_branch": str, "reopened_after_steward_close": bool, "cycles": int}
+ISSUE_FACTS = {"reopened_after_steward_close": bool, "hardware_evidence_requested": bool, "cycles": int}
+NOTICE_FACTS = {"notice": (dict, NONE), "human_comments_after_notice": int}
+LIVE_FACTS = {
+    "merge": dict(NOTICE_FACTS, head_sha=str, default_sha=str, failed_checks=list, statuses=dict,
+                  required_status_checks=list, changes_requested=bool, default_branch_red=bool,
+                  requires_code_owner_review=bool, steward_can_bypass=bool, code_owner_approved=bool,
+                  disputed_entries=list, author_has_write=(bool, NONE)),
+    "close": dict(NOTICE_FACTS, head_sha=str, default_sha=str, destinations=dict),
+    "issue-close": dict(NOTICE_FACTS, revision=str, destinations=dict, issue_proof_on_default=bool),
+    "issue-to-pr": {"open_prs_referencing": int},
+}
+LIVE_PATH = {"merge": "merge", "close": "close", "salvage-then-close": "close",
+             "issue-close": "issue-close", "issue-to-pr": "issue-to-pr"}
 
 
 def parse_time(text):
     return dt.datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+
+
+def fact_gaps(record, facts):
+    """Names of the facts that are missing, empty text, or of the wrong type. True is not a number."""
+    gaps = []
+    for name, kind in facts.items():
+        kinds = kind if isinstance(kind, tuple) else (kind,)
+        value = (record or {}).get(name, _MISSING)
+        wrong = value is _MISSING or not isinstance(value, kinds) or (isinstance(value, bool) and bool not in kinds)
+        if wrong or (isinstance(value, str) and not value.strip()):
+            gaps.append(name)
+    return gaps
+
+
+def live_gaps(live, path, policy, now):
+    """Why the live facts cannot carry a write on this path, or an empty list: a missing or
+    mistyped fact, a read that did not finish, or a read older than live_facts.max_age_minutes."""
+    gaps = fact_gaps(live, LIVE_FACTS[path])
+    if live.get("complete") is not True:
+        gaps.append("complete: the reader did not report a finished read of every list")
+    limit = (policy["steward"].get("live_facts") or {}).get("max_age_minutes")
+    try:
+        age = (now - parse_time(live.get("read_at"))).total_seconds()
+    except (TypeError, ValueError):
+        age = None
+    if age is None or not isinstance(limit, (int, float)) or not -60 <= age <= limit * 60:
+        gaps.append("read_at: missing, in the future, or older than the allowed age")
+    return gaps
 
 
 def age_seconds(item, now):
@@ -72,7 +127,7 @@ def item_tier(item, policy):
     if item["kind"] == "issue":
         return "C" if set(item.get("labels", [])) & PROTECTED_ISSUE_LABELS else "B"
     files = [f for f in item.get("files") or [] if f]
-    if not files or not item.get("files_complete", True):
+    if not files or item.get("files_complete") is not True:
         return "unknown"
     return hl.highest([hl.tier_of(path, repo, policy) for path in files])
 
@@ -124,11 +179,13 @@ def active_freeze(policy, item, tier, now):
 
 def notice_state(live, kind, head, hours, now):
     """("none" | "void" | "running" | "passed", when it ends). A notice counts only for the
-    current head and only while no person has commented after it."""
+    current head (for an issue: its current revision) and only while no person has commented
+    after it. A comment count that was not read is treated as a comment."""
     notice = live.get("notice") or {}
-    if notice.get("kind") != kind or notice.get("head_sha") != head:
+    if not head or notice.get("kind") != kind or notice.get("head_sha") != head:
         return "none", None
-    if live.get("human_comments_after_notice", 0) > 0:
+    comments = live.get("human_comments_after_notice")
+    if not isinstance(comments, int) or isinstance(comments, bool) or comments > 0:
         return "void", None
     due = parse_time(notice["created_at"]) + dt.timedelta(hours=hours)
     return ("passed" if now >= due else "running"), due.isoformat()
@@ -172,6 +229,8 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
     head = live.get("head_sha")
     if staleness.get("head_sha") != head:
         waiting.append("the staleness analysis is for an older head")
+    if not live.get("default_sha") or staleness.get("default_sha") != live.get("default_sha"):
+        waiting.append("the staleness analysis is not for today's default branch")
     if item.get("base_ref") != item.get("default_branch") or staleness.get("stacked"):
         hard.append("based on another branch: dependent until that branch has landed")
     if staleness.get("applies") != "clean":
@@ -203,8 +262,6 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         if state == "success":
             continue
         (waiting if state == "pending" else hard).append(f"required status check {context} is {state or 'missing'} on the head")
-    if live.get("required_status_checks") is None:
-        hard.append("the branch rules were not read")
     if live.get("changes_requested"):
         hard.append("a reviewer requested changes")
     if live.get("requires_code_owner_review", True) and not (live.get("steward_can_bypass") or live.get("code_owner_approved")):
@@ -222,10 +279,12 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         return result("dependent" if dependent else "comment-only", hard + waiting)
     if waiting:
         return result("wait", waiting)
-    inside = bool(item.get("author_has_write")) or item.get("author_association") in (rules.get("member_associations") or [])
+    # Only positive evidence counts: write access to this repository, read when the action is
+    # taken. Denied, unknown and revoked access all go to the accepting maintainer.
+    inside = live.get("author_has_write") is True
     if not own and rules.get("external_authors") == "maintainer-accepts" and not inside:
-        return result("hand-to-human", ["every merge condition holds; the author is not a member of the organization, "
-                                        "so a maintainer accepts the contribution and presses merge (IP policy)"])
+        return result("hand-to-human", ["every merge condition holds; write access of the author to this repository is "
+                                        "not confirmed, so a maintainer accepts the contribution and presses merge (IP policy)"])
     state, due = notice_state(live, "merge", head, notice_hours, now)
     if state == "none":
         return result("notice-merge", [f"every merge condition holds; the {notice_hours} hour notice starts"],
@@ -267,6 +326,9 @@ def close_path(item, verdict, staleness, proof, live, policy, switches, now, usa
     head = live.get("head_sha")
     if staleness.get("head_sha") != head:
         return result("wait", ["the staleness analysis is for an older head"])
+    if not live.get("default_sha") or staleness.get("default_sha") != live.get("default_sha"):
+        # A revert on the default branch during the notice can undo "already landed".
+        return result("wait", ["the staleness analysis is not for today's default branch"])
     cls = verdict.get("class")
     if cls == "already-landed":
         if staleness.get("landed") != "full":
@@ -309,10 +371,12 @@ def close_path(item, verdict, staleness, proof, live, policy, switches, now, usa
 
 
 def caps_reached(repo, policy, usage):
-    caps, usage = policy["steward"]["caps"], usage or {}
-    if usage.get("prs_opened_today", 0) >= caps["new_prs_per_day_organization"]:
+    caps = policy["steward"]["caps"]
+    if fact_gaps(usage, {"prs_opened_today": int, "open_steward_prs": dict}):
+        return "the counters of steward pull requests were not read; no new pull request on an unknown count"
+    if usage["prs_opened_today"] >= caps["new_prs_per_day_organization"]:
         return "the daily limit of new steward pull requests is reached"
-    if (usage.get("open_steward_prs") or {}).get(repo, 0) >= caps["open_steward_prs_per_repository"]:
+    if usage["open_steward_prs"].get(repo, 0) >= caps["open_steward_prs_per_repository"]:
         return "the repository already has an open steward pull request"
     return None
 
@@ -335,11 +399,16 @@ def issue_path(item, verdict, live, policy, switches, now, usage):
         return result("hand-to-human", ["the issue asks for hardware evidence; only a person closes it"])
     if cls == "solved-on-main" and not live.get("issue_proof_on_default"):
         return result("hand-to-human", ["the proof named in the verdict was not found on the default branch"])
-    if cls == "duplicate" and not any(state in ("open", "exists", "merged") for state in (live.get("destinations") or {}).values()):
-        return result("hand-to-human", ["the canonical issue named in the verdict was not found"])
+    if cls == "duplicate":
+        # Exactly one value unit names the canonical issue; that issue, and no other, must exist.
+        named = [u["destination_ref"] for u in verdict.get("value_units") or [] if u.get("destination") == "issue-note"]
+        this = f"{item['repository']}#{item.get('number')}"
+        if len(named) != 1 or named[0] == this or (live.get("destinations") or {}).get(named[0]) not in ("open", "exists"):
+            return result("hand-to-human", ["the canonical issue named in the verdict was not found"])
     if cls == "obsolete-by-decision" and not verdict.get("register_entries"):
         return result("hand-to-human", ["obsolete by a decision needs the decision reference"])
-    state, due = notice_state(live, "close", None, steward["notice_hours"]["close"], now)
+    # An issue has no head: its notice is bound to the revision (hash of title and body) it was posted for.
+    state, due = notice_state(live, "close", live.get("revision"), steward["notice_hours"]["close"], now)
     if state == "none":
         return result("notice-close", ["the close condition is proven; the 48 hour notice starts"])
     if state == "void":
@@ -352,7 +421,7 @@ def issue_path(item, verdict, live, policy, switches, now, usage):
 def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=None):
     """The one action allowed for this item now. See the module text for the actions."""
     steward = policy["steward"]
-    repo = item["repository"]
+    repo = item.get("repository")
     cfg = policy["repositories"].get(repo)
     if switches.get("master") != "true" or switches.get("enabled") != "true":
         return result("none", ["stopped: HARNESS_ENABLED and AUTOPILOT_ENABLED must both be true"])
@@ -361,7 +430,13 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
     stopped = {name.strip() for name in str(switches.get("stop_repositories") or "").split(",") if name.strip()}
     if repo in stopped:
         return result("none", ["repository stopped by AUTOPILOT_STOP_REPOS"])
-    labels = set(item.get("labels") or [])
+    kind = item.get("kind")
+    gaps = fact_gaps(item, dict(ITEM_FACTS, **(PR_FACTS if kind == "pr" else ISSUE_FACTS)))
+    if gaps or kind not in ("pr", "issue"):
+        # Labels carry the opt-out and the hold; the draft flag and the file list carry the tier.
+        return result("wait", ["the inventory record is incomplete (" + ", ".join(gaps or ["kind"])
+                               + "); nothing is decided on a partial read"])
+    labels = set(item["labels"])
     if "no-ai" in labels:
         return result("none", ["no-ai label"])
     if live.get("state") != "open":
@@ -373,7 +448,9 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
     dry = str(switches.get("stage")) != str(steward["required_stage"]) or switches.get("comment") != "true"
 
     def done(outcome):
-        return dict(outcome, tier=tier, path_tier=path_tier, demoted=demoted, reserved=bool(reserved),
+        planned = outcome["action"]
+        return dict(outcome, action="none" if dry else planned, planned_action=planned, tier=tier,
+                    path_tier=path_tier, demoted=demoted, reserved=bool(reserved),
                     age_days=round(seconds / DAY, 2), band=which, dry_run=dry, proposed=verdict.get("action"))
 
     if not verdict.get("valid"):
@@ -392,6 +469,12 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
         protected.append(f"tier {tier}: the named people decide")
     if cfg["steward"] == "review" or repo in steward["review_only_repositories"]:
         protected.append("review-only repository")
+    scanned = (steward.get("reserved") or {}).get("keyword_repositories") or []
+    accepted = (steward.get("reserved") or {}).get("safety_map_accepted_repositories") or []
+    if repo in scanned and repo not in accepted:
+        # Unknown means protected: where file names do not say what is safety logic, the list of
+        # reserved paths and keywords counts only once the electrical owner has accepted it.
+        protected.append("the safety map of this repository is not accepted yet; until then people decide")
 
     if want in ("comment-only", "hand-to-human"):
         return done(result(want, ["the verdict asks for it"]))
@@ -406,6 +489,10 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
         return done(result("hand-to-human", protected, urgent=urgent))
     if item.get("cycles", 0) >= steward["caps"]["cycles_per_episode"] and verdict.get("required_fixes"):
         return done(result("blocked", ["three cycles used and a fix is still required; waiting for new evidence"]))
+    gaps = live_gaps(live, LIVE_PATH[want], policy, now) if want in LIVE_PATH else []
+    if gaps:
+        return done(result("wait", ["live facts incomplete or stale (" + "; ".join(gaps)
+                                    + "); nothing is written on a partial read"]))
     if want == "merge":
         return done(merge_path(item, verdict, staleness or {}, proof, live, policy, switches, now, tier, seconds))
     if want in ("close", "salvage-then-close"):

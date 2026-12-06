@@ -6,7 +6,8 @@ nothing about safety. This tool reads a unified diff and reports every added or 
 of a code or configuration file that matches a pattern of harness/steward/reserved_keywords.yaml.
 Removed lines count: deleting a stop line is the more dangerous edit. Documentation files are
 not scanned. A hit never decides what is right; it only moves the pull request to people
-(tools/steward_gate.py treats any hit as the reserved safety core).
+(tools/steward_gate.py treats any hit as the reserved safety core). A changed line that is too
+long to match is reported as a hit of its own: what was not scanned is not known to be safe.
 
 The file is not called steward_safety.py on purpose: a harness file whose name contains
 "safety" would itself match the safety path globs of maintainers.yaml.
@@ -25,7 +26,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 KEYWORDS_PATH = ROOT / "harness" / "steward" / "reserved_keywords.yaml"
 MAX_HITS = 50
-MAX_LINE_LENGTH = 1000      # longer lines are generated data, and long lines make pattern matching slow
+MAX_LINE_LENGTH = 1000      # long lines make pattern matching slow: they are reported, not matched
+NOT_SCANNED = "line-too-long-to-scan"
 
 
 def load_keywords(path=KEYWORDS_PATH):
@@ -62,7 +64,12 @@ def hits(diff_text, keywords=None, skip_suffixes=None, limit=MAX_HITS):
     skip_suffixes = tuple(skip_suffixes or ())
     found = []
     for path, sign, text in changed_lines(diff_text):
-        if path.lower().endswith(skip_suffixes) or len(text) > MAX_LINE_LENGTH:
+        if path.lower().endswith(skip_suffixes):
+            continue
+        if len(text) > MAX_LINE_LENGTH:
+            found.append({"id": NOT_SCANNED, "path": path, "sign": sign, "text": text.strip()[:160]})
+            if len(found) >= limit:
+                break
             continue
         for name, pattern in keywords:
             if pattern.search(text):

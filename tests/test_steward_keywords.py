@@ -46,10 +46,16 @@ class Keywords(unittest.TestCase):
         self.assertEqual(self.ids(diff("docs/guide.md", "+Press the E-stop and release the brake.")), [])
         self.assertEqual(self.ids(diff("README.md", "-The watchdog resets the board.")), [])
 
-    def test_bulk_files_and_very_long_lines_are_not_scanned(self):
+    def test_bulk_files_are_not_scanned_and_a_line_too_long_to_scan_is_reported(self):
         self.assertEqual(self.ids(diff("mechanical/cad/part.step", "+#12=PRODUCT('brake disc','brake',$,(#3));")), [])
         self.assertEqual(self.ids(diff("web/package-lock.json", '+    "emergency-stop": "1.0.0",')), [])
-        self.assertEqual(self.ids(diff("firmware/app/table.c", "+" + "0x00, " * 300 + "estop")), [])
+        # What was not scanned is not known to be safe: the line is a hit of its own.
+        self.assertEqual(self.ids(diff("firmware/app/table.c", "+" + "0x00, " * 300 + "estop")), [ss.NOT_SCANNED])
+        self.assertEqual(self.ids(diff("firmware/app/table.c", "-" + "0x00, " * 300)), [ss.NOT_SCANNED])
+        self.assertEqual(self.ids(diff("firmware/app/table.c", "+" + "x" * ss.MAX_LINE_LENGTH)), [])
+        self.assertEqual(self.ids(diff("mechanical/cad/part.step", "+" + "0" * 5000)), [])
+        self.assertEqual(ss.summary(ss.hits(diff("firmware/app/table.c", "+" + "0x00, " * 300))),
+                         [ss.NOT_SCANNED + " in firmware/app/table.c"])
         self.assertEqual(self.ids(diff("firmware/app/table.c", "+estop_table[] = {0x00};")), ["e-stop"])
 
     def test_summary_is_one_entry_per_keyword_and_file(self):

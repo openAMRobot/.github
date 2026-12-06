@@ -30,6 +30,8 @@ def base_policy():
     policy = copy.deepcopy(hl.load_policy(ROOT))
     policy["repositories"][REPO]["proof_ready"] = True
     policy["steward"]["freeze_windows"] = []       # the calendar is tested on its own
+    reserved = policy["steward"]["reserved"]       # the unaccepted safety map is tested on its own
+    reserved["safety_map_accepted_repositories"] = list(reserved["keyword_repositories"])
     return policy
 
 
@@ -37,9 +39,9 @@ def case(**over):
     data = {
         "item": {"repository": REPO, "kind": "pr", "number": 12, "created_at": days_ago(20),
                  "files": ["site/build.py", "site/pages/index.md"], "files_complete": True, "labels": [],
-                 "draft": False, "author": "contributor", "author_association": "MEMBER", "ai_disclosed": False,
-                 "safety_hits": [], "base_ref": "main",
-                 "default_branch": "main", "reopened_after_steward_close": False, "cycles": 1},
+                 "draft": False, "author": "contributor", "ai_disclosed": False,
+                 "safety_hits": [], "base_ref": "main", "default_branch": "main",
+                 "reopened_after_steward_close": False, "hardware_evidence_requested": False, "cycles": 1},
         "verdict": {"valid": True, "errors": [], "repository": REPO, "kind": "pr", "number": 12, "head_sha": HEAD,
                     "class": "current", "action": "merge", "register_entries": [], "value_units": [],
                     "required_fixes": [], "depends_on": [], "restores_removed_code": False,
@@ -48,7 +50,8 @@ def case(**over):
                       "landed": "none", "stacked": False},
         "proof": {"head_sha": HEAD, "default_sha": MAIN,
                   "default": {"result": "PASS", "tests_executed": 40}, "merged": {"result": "PASS", "tests_executed": 41}},
-        "live": {"state": "open", "head_sha": HEAD, "default_sha": MAIN, "default_branch_red": False,
+        "live": {"state": "open", "complete": True, "read_at": NOW.isoformat(), "author_has_write": True,
+                 "head_sha": HEAD, "default_sha": MAIN, "default_branch_red": False,
                  "failed_checks": [], "required_status_checks": ["DCO", "license/cla"],
                  "statuses": {"DCO": "success", "license/cla": "success"}, "changes_requested": False,
                  "requires_code_owner_review": True, "steward_can_bypass": True, "code_owner_approved": False,
@@ -69,6 +72,8 @@ def case(**over):
 
 
 def run(data, policy=None, now=NOW):
+    if now is not NOW and data["live"].get("read_at") == NOW.isoformat():
+        data["live"]["read_at"] = now.isoformat()      # the publisher reads right before it acts
     return gate.decide(data["item"], data["verdict"], data["staleness"], data["proof"], data["live"],
                        policy or base_policy(), data["switches"], now, data["usage"])
 
@@ -171,7 +176,7 @@ class Merge(Base):
         self.assertAction(case(live__statuses={"DCO": "failure", "license/cla": "success"}), "comment-only", "DCO is failure")
         self.assertAction(case(live__statuses={"license/cla": "success"}), "comment-only", "DCO is missing")
         self.assertAction(case(live__statuses={"DCO": "pending", "license/cla": "success"}), "wait", "DCO is pending")
-        self.assertAction(case(live__required_status_checks=None), "comment-only", "branch rules were not read")
+        self.assertAction(case(live__required_status_checks=None), "wait", "live facts incomplete")
         self.assertAction(case(live__changes_requested=True), "comment-only", "requested changes")
         self.assertAction(case(live__steward_can_bypass=False), "comment-only", "not a bypass actor")
         self.assertAction(case(live__steward_can_bypass=False, live__code_owner_approved=True), "merge")
@@ -201,7 +206,7 @@ class Merge(Base):
 
     def test_own_pull_requests_need_both_independent_reviewers(self):
         for bot in ("openamrobot-steward[bot]", "openamrobot-harness[bot]"):
-            own = dict(item__author=bot, item__draft=True, item__author_association="NONE")
+            own = dict(item__author=bot, item__draft=True, live__author_has_write=None)
             self.assertAction(case(**own), "comment-only", "both independent reviewers")
             self.assertAction(case(live__panel={"reviewer": "merge", "verifier": "comment-only"}, **own),
                               "comment-only", "both independent reviewers")
@@ -212,15 +217,12 @@ class Merge(Base):
                           "comment-only", "both independent reviewers", policy=policy)
 
     def test_a_contribution_from_outside_is_proven_then_accepted_by_a_maintainer(self):
-        for association in ("CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE", None):
-            out = self.assertAction(case(item__author_association=association), "hand-to-human", "a maintainer accepts")
-            self.assertEqual(out["tier"], "B")
+        out = self.assertAction(case(live__author_has_write=False), "hand-to-human", "a maintainer accepts")
+        self.assertEqual(out["tier"], "B")
         # A failing condition is reported as such, not as a hand-over.
-        self.assertAction(case(item__author_association="NONE", live__failed_checks=["quality/test"]), "comment-only", "a check failed")
-        for association in ("OWNER", "MEMBER", "COLLABORATOR"):
-            self.assertAction(case(item__author_association=association), "merge")
+        self.assertAction(case(live__author_has_write=False, live__failed_checks=["quality/test"]), "comment-only", "a check failed")
         # A private organization member shows as CONTRIBUTOR; write access to the repository decides.
-        self.assertAction(case(item__author_association="CONTRIBUTOR", item__author_has_write=True), "merge")
+        self.assertAction(case(item__author_association="CONTRIBUTOR", live__author_has_write=True), "merge")
 
     def test_workflow_and_contract_changes_need_their_own_proof(self):
         old_draft = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(22))
@@ -268,7 +270,7 @@ class StopsAndLabels(Base):
         self.assertAction(case(item__labels=["hold"]), "comment-only", "hold label")
 
     def test_stage_below_five_or_comment_switch_off_is_a_dry_run(self):
-        out = self.assertAction(case(switches__stage="4"), "merge")
+        out = self.assertAction(case(switches__stage="4"), "none")
         self.assertTrue(out["dry_run"])
         self.assertTrue(run(case(switches__stage=""))["dry_run"])
         self.assertTrue(run(case(switches__comment="false"))["dry_run"])
@@ -472,8 +474,8 @@ class Close(Base):
 
 def issue_case(cls="solved-on-main", action="issue-close", **over):
     verdict = dict(case()["verdict"], kind="issue", head_sha=None, **{"class": cls}, action=action)
-    data = case(verdict=verdict, item__kind="issue", item__files=None, live__head_sha=None,
-                live__notice={"kind": "close", "head_sha": None, "created_at": hours_ago(50)},
+    data = case(verdict=verdict, item__kind="issue", item__files=None, live__head_sha=None, live__revision="rev-1",
+                live__notice={"kind": "close", "head_sha": "rev-1", "created_at": hours_ago(50)},
                 live__issue_proof_on_default=True, live__open_prs_referencing=0)
     for path, value in over.items():
         target = data
@@ -498,7 +500,8 @@ class Issues(Base):
 
     def test_duplicate_and_obsolete_need_their_reference(self):
         self.assertAction(issue_case("duplicate"), "hand-to-human", "canonical issue")
-        self.assertAction(issue_case("duplicate", live__destinations={"openamrobot-docs#3": "open"}), "close")
+        self.assertAction(issue_case("duplicate", verdict__value_units=[unit("issue-note", "openamrobot-docs#3")],
+                                     live__destinations={"openamrobot-docs#3": "open"}), "close")
         self.assertAction(issue_case("obsolete-by-decision"), "hand-to-human", "decision reference")
         self.assertAction(issue_case("obsolete-by-decision", verdict__register_entries=["LIFT"]), "close")
 
@@ -509,6 +512,189 @@ class Issues(Base):
         self.assertAction(issue_case("actionable", "issue-to-pr", usage__prs_opened_today=2), "wait", "daily limit")
         self.assertAction(issue_case("actionable", "issue-to-pr", usage__open_steward_prs={REPO: 1}), "wait")
         self.assertAction(issue_case("actionable", "issue-to-pr", item__created_at=days_ago(2)), "comment-only", "under 14 days")
+
+
+class Evidence(Base):
+    """Missing evidence is not permission (outside final check, 6 Dec 2026). Each test removes or
+    ages one input and expects that nothing is written."""
+
+    def test_write_access_needs_positive_evidence_read_at_action_time(self):
+        for unproven in (False, None):
+            out = self.assertAction(case(live__author_has_write=unproven), "hand-to-human", "not confirmed")
+            self.assertEqual(out["tier"], "B")
+        # The association GitHub shows decides nothing, and neither does an older inventory record.
+        self.assertAction(case(item__author_association="MEMBER", live__author_has_write=False), "hand-to-human")
+        self.assertAction(case(item__author_association="OWNER", live__author_has_write=None), "hand-to-human")
+        self.assertAction(case(item__author_has_write=True, live__author_has_write=False), "hand-to-human", "not confirmed")
+        self.assertAction(case(item__author_association="NONE", live__author_has_write=True), "merge")
+
+    def test_every_item_fact_is_needed_before_anything_is_decided(self):
+        for name in list(gate.ITEM_FACTS) + list(gate.PR_FACTS):
+            data = case()
+            del data["item"][name]
+            out = self.assertAction(data, "none" if name == "repository" else "wait")
+            if name != "repository":
+                self.assertIn(name, out["reasons"][0])
+        wrong = {"labels": None, "draft": "false", "cycles": True, "files_complete": 1, "author": "", "created_at": 20261211}
+        for name, value in wrong.items():
+            self.assertAction(case(**{f"item__{name}": value}), "wait", "inventory record is incomplete")
+        # The opt-out lives in the labels: an unread label list stops even a comment.
+        comment = case(verdict__action="comment-only", item__labels=None)
+        self.assertAction(comment, "wait", "inventory record is incomplete")
+        self.assertAction(case(item__kind="discussion"), "wait", "kind")
+        for name in gate.ISSUE_FACTS:
+            data = issue_case()
+            del data["item"][name]
+            self.assertAction(data, "wait", name)
+
+    def test_every_live_fact_of_a_write_path_is_needed(self):
+        paths = {"merge": case, "close": close_case, "issue-close": issue_case,
+                 "issue-to-pr": lambda: issue_case("actionable", "issue-to-pr")}
+        for path, build in paths.items():
+            self.assertNotEqual(run(build())["action"], "wait", path)
+            for name in gate.LIVE_FACTS[path]:
+                data = build()
+                del data["live"][name]
+                out = self.assertAction(data, "wait")
+                if name == "head_sha" and path != "issue-close":
+                    continue      # caught one step earlier: the verdict is for a head that was not read
+                self.assertIn("live facts incomplete", out["reasons"][0], path)
+                self.assertIn(name, out["reasons"][0], path)
+        wrong = {"human_comments_after_notice": None, "statuses": [], "failed_checks": None, "changes_requested": 0,
+                 "default_branch_red": None, "disputed_entries": None, "author_has_write": "yes", "notice": []}
+        for name, value in wrong.items():
+            self.assertAction(case(**{f"live__{name}": value}), "wait", "live facts incomplete")
+        self.assertAction(case(live__human_comments_after_notice=True), "wait", "human_comments_after_notice")
+
+    def test_a_read_that_did_not_finish_or_is_old_writes_nothing(self):
+        def read(minutes):
+            return (NOW - dt.timedelta(minutes=minutes)).isoformat()
+        self.assertAction(case(live__complete=False), "wait", "finished read")
+        data = case()
+        del data["live"]["complete"]
+        self.assertAction(data, "wait", "finished read")
+        self.assertAction(case(live__read_at=read(29)), "merge")
+        self.assertAction(case(live__read_at=read(31)), "wait", "read_at")
+        self.assertAction(case(live__read_at=read(-5)), "wait", "read_at")
+        for bad in (None, "yesterday", "2026-12-11T18:00:00"):
+            self.assertAction(case(live__read_at=bad), "wait", "read_at")
+        policy = base_policy()
+        del policy["steward"]["live_facts"]
+        self.assertAction(case(), "wait", "read_at", policy=policy)
+        self.assertAction(close_case(live__complete=False), "wait", "finished read")
+        self.assertAction(issue_case(live__read_at=read(45)), "wait", "read_at")
+
+    def test_a_review_comment_and_a_hand_over_do_not_need_the_write_facts(self):
+        thin = {"state": "open", "head_sha": HEAD}
+        self.assertAction(case(verdict__action="comment-only", live=thin), "comment-only")
+        self.assertAction(case(verdict__action="hand-to-human", live=thin), "hand-to-human")
+        self.assertAction(case(live=thin), "wait", "live facts incomplete")
+
+    def test_merge_and_close_are_bound_to_todays_default_branch(self):
+        moved = "n" * 40
+        # A revert on the default branch during the notice window can undo "already landed".
+        self.assertAction(close_case(live__default_sha=moved), "wait", "not for today's default branch")
+        self.assertAction(close_case(staleness__default_sha=moved), "wait", "not for today's default branch")
+        self.assertAction(close_case("harmful", "close", staleness__landed="none", verdict__contradicts_decision=True,
+                                     live__default_sha=moved), "wait", "not for today's default branch")
+        self.assertAction(case(staleness__default_sha=moved), "wait", "not for today's default branch")
+        self.assertAction(close_case(live__default_sha=""), "wait", "default_sha")
+
+    def test_an_issue_notice_is_bound_to_the_revision_it_was_posted_for(self):
+        self.assertAction(issue_case(), "close")
+        # The issue was edited after the notice: the old notice does not count, a new one starts.
+        self.assertAction(issue_case(live__revision="rev-2"), "notice-close")
+        self.assertAction(issue_case(live__notice={"kind": "close", "head_sha": None, "created_at": hours_ago(50)}), "notice-close")
+        data = issue_case()
+        del data["live"]["revision"]
+        self.assertAction(data, "wait", "revision")
+
+    def test_a_duplicate_closes_only_on_the_canonical_issue_the_verdict_names(self):
+        note = unit("issue-note", "openamrobot-docs#3")
+        self.assertAction(issue_case("duplicate", verdict__value_units=[note],
+                                     live__destinations={"openamrobot-docs#3": "open"}), "close")
+        self.assertAction(issue_case("duplicate", verdict__value_units=[note],
+                                     live__destinations={"openamrobot-docs#3": "exists"}), "close")
+        # Another issue in the map is not the canonical one.
+        self.assertAction(issue_case("duplicate", verdict__value_units=[note],
+                                     live__destinations={"openamrobot-docs#4": "open"}), "hand-to-human", "canonical issue")
+        self.assertAction(issue_case("duplicate", live__destinations={"openamrobot-docs#3": "open"}),
+                          "hand-to-human", "canonical issue")
+        two = [note, unit("issue-note", "openamrobot-docs#4", "U2")]
+        self.assertAction(issue_case("duplicate", verdict__value_units=two, live__destinations={
+            "openamrobot-docs#3": "open", "openamrobot-docs#4": "open"}), "hand-to-human", "canonical issue")
+        itself = unit("issue-note", "openamrobot-docs#12")
+        self.assertAction(issue_case("duplicate", verdict__value_units=[itself],
+                                     live__destinations={"openamrobot-docs#12": "open"}), "hand-to-human", "canonical issue")
+
+    def test_counters_that_were_not_read_are_not_zero(self):
+        units = [unit("steward-pr", "openamrobot-docs#901")]
+        for usage in (None, {}, {"prs_opened_today": 0}, {"prs_opened_today": False, "open_steward_prs": {}}):
+            self.assertAction(close_case("drifted-valuable", "salvage-then-close", units, usage=usage), "wait", "were not read")
+            self.assertAction(issue_case("actionable", "issue-to-pr", usage=usage), "wait", "were not read")
+
+    def test_an_unread_comment_count_voids_the_notice(self):
+        notice = {"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(25)}
+        self.assertEqual(gate.notice_state({"notice": notice, "human_comments_after_notice": 0}, "merge", HEAD, 24, NOW)[0], "passed")
+        for unread in ({"notice": notice}, {"notice": notice, "human_comments_after_notice": None},
+                       {"notice": notice, "human_comments_after_notice": True}):
+            self.assertEqual(gate.notice_state(unread, "merge", HEAD, 24, NOW)[0], "void")
+        self.assertEqual(gate.notice_state({"notice": dict(notice, head_sha=None), "human_comments_after_notice": 0},
+                                           "merge", None, 24, NOW)[0], "none")
+
+    def test_a_dry_run_returns_no_action_and_keeps_the_plan(self):
+        for switches in (dict(switches__stage="4"), dict(switches__stage=""), dict(switches__comment="false")):
+            out = run(case(**switches))
+            self.assertEqual((out["action"], out["planned_action"], out["dry_run"]), ("none", "merge", True))
+        out = run(close_case(switches__stage="0"))
+        self.assertEqual((out["action"], out["planned_action"]), ("none", "close"))
+        live = run(case())
+        self.assertEqual((live["action"], live["planned_action"], live["dry_run"]), ("merge", "merge", False))
+
+
+class SafetyMap(Base):
+    """Unknown means protected: in the repositories whose file names do not say what is safety
+    logic, the steward finishes nothing until the electrical owner has accepted the safety map."""
+
+    FW = "openamr-platform-fw"
+
+    def firmware(self, policy, **over):
+        policy["repositories"][self.FW]["proof_ready"] = True
+        policy["steward"]["freeze_windows"] = []
+        base = dict(item__repository=self.FW, verdict__repository=self.FW, item__files=["tools/release/pack.py"])
+        base.update(over)
+        return case(**base)
+
+    def test_the_committed_policy_accepts_no_safety_map_yet(self):
+        reserved = hl.load_policy(ROOT)["steward"]["reserved"]
+        self.assertEqual(reserved["safety_map_accepted_repositories"], [])
+        self.assertEqual(len(reserved["keyword_repositories"]), 4)
+
+    def test_firmware_and_hardware_are_handed_over_until_their_safety_map_is_accepted(self):
+        policy = hl.load_policy(ROOT)
+        data = self.firmware(policy)
+        out = self.assertAction(data, "hand-to-human", "safety map of this repository is not accepted", policy=policy)
+        self.assertEqual((out["tier"], out["reserved"]), ("B", False))
+        self.assertAction(self.firmware(policy, verdict__action="close", **{"verdict__class": "already-landed"}),
+                          "hand-to-human", "safety map", policy=policy)
+        # A review comment is still written, and a young item is still review only.
+        self.assertAction(self.firmware(policy, verdict__action="comment-only"), "comment-only", policy=policy)
+        self.assertAction(self.firmware(policy, item__created_at=days_ago(3)), "comment-only", "under 14 days", policy=policy)
+
+    def test_an_accepted_repository_follows_the_same_rules_as_every_other(self):
+        policy = hl.load_policy(ROOT)
+        policy["steward"]["reserved"]["safety_map_accepted_repositories"] = [self.FW]
+        self.assertAction(self.firmware(policy), "merge", policy=policy)
+        other = "openamr-upperbody-fw"
+        policy["repositories"][other]["proof_ready"] = True
+        data = self.firmware(policy, item__repository=other, verdict__repository=other)
+        self.assertAction(data, "hand-to-human", "safety map", policy=policy)
+
+    def test_repositories_outside_the_keyword_scan_are_not_touched_by_the_rule(self):
+        policy = hl.load_policy(ROOT)
+        policy["repositories"][REPO]["proof_ready"] = True
+        policy["steward"]["freeze_windows"] = []
+        self.assertAction(case(), "merge", policy=policy)
 
 
 class Cli(unittest.TestCase):

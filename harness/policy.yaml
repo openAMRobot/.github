@@ -429,6 +429,12 @@ steward:
     min_age_days: 21
     treat_as: B
 
+  # Evidence must be complete and fresh. The publisher reads the live facts of an item right
+  # before it acts and says whether every list was read to its last page. The gate writes
+  # nothing on facts that are missing, incomplete or older than this.
+  live_facts:
+    max_age_minutes: 30
+
   # The reserved core: never demoted, never merged and never authored by the steward, whatever
   # the age. The steward reviews, writes tests in new files, drafts, and hands over (urgent from
   # 21 days). Four kinds: safety (stopping, enabling, limiting motion and power), the steward's
@@ -439,6 +445,12 @@ steward:
     # Where changed lines are scanned for reserved keywords: the repositories whose file names
     # do not say what is safety logic. Elsewhere the path lists and the reviewers decide.
     keyword_repositories: [openamr-platform-fw, openamr-upperbody-fw, openamr-platform-hw, openamr-upperbody-hw]
+    # Unknown means protected. The reserved paths and keywords of those repositories were derived
+    # by reading the code. Until the electrical owner has accepted the safety map of a repository,
+    # the steward reviews and hands over there and finishes nothing. He adds the repository name
+    # here in the pull request that carries his review; from then on it follows the same rules as
+    # every other repository (owner decision of 5 Dec 2026).
+    safety_map_accepted_repositories: []
     safety_paths:
       - "**/*estop*"
       - "**/*e_stop*"
@@ -587,12 +599,11 @@ steward:
     # A change to a .msg, .srv or .action file merges only with an accepted contract change request.
     contract_changes_need_request: true
     # Legal acceptance of a contribution stays with a maintainer (IP policy): the steward merges
-    # pull requests of organization members and collaborators; for everyone else it prepares the
-    # review and the proof and a maintainer presses merge.
-    # Inside the organization means: the author has write access to the repository (read by the
-    # inventory from the collaborator permission), or one of the associations below.
+    # only for an author whose write access to that repository is confirmed when the action is
+    # taken (collaborator permission write, maintain or admin, read by the publisher). Denied,
+    # unknown and revoked access all mean: the steward prepares the review and the proof and a
+    # maintainer presses merge. The author association shown by GitHub decides nothing.
     external_authors: maintainer-accepts
-    member_associations: [OWNER, MEMBER, COLLABORATOR]
 
   # Hard conditions for a close.
   close:

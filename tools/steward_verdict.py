@@ -182,6 +182,11 @@ def check_rules(v):
             errors.append("drifted-valuable: no value unit listed")
     if action == "issue-close" and not v["evidence"]:
         errors.append("issue-close needs the proof (commit, pull request or test) as evidence")
+    if cls == "duplicate" and action == "issue-close":
+        named = [u for u in v["value_units"] if u["destination"] == "issue-note" and u["destination_ref"].strip()]
+        if len(named) != 1:
+            errors.append("duplicate: exactly one value unit names the canonical issue "
+                          "(destination issue-note, destination_ref repository#number)")
     return errors
 
 
