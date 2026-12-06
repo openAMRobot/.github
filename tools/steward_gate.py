@@ -264,8 +264,6 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         (waiting if state == "pending" else hard).append(f"required status check {context} is {state or 'missing'} on the head")
     if live.get("changes_requested"):
         hard.append("a reviewer requested changes")
-    if live.get("requires_code_owner_review", True) and not (live.get("steward_can_bypass") or live.get("code_owner_approved")):
-        hard.append("the branch needs a code-owner approval and the steward App is not a bypass actor")
     if live.get("default_branch_red", True):
         waiting.append("the default branch is red or its state was not read; nothing merges onto a red main")
     freeze = active_freeze(policy, item, tier, now)
@@ -279,12 +277,18 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         return result("dependent" if dependent else "comment-only", hard + waiting)
     if waiting:
         return result("wait", waiting)
+    if live.get("requires_code_owner_review", True) and not (live.get("steward_can_bypass") or live.get("code_owner_approved")):
+        # The steward has no review exception here: the repository is not qualified for steward
+        # merges yet. Everything is proven, so a code owner approves and merges (the canary).
+        return result("hand-to-human", ["every merge condition holds; the steward has no review exception in this "
+                                        "repository, so a code owner approves and merges"], ready=True)
     # Only positive evidence counts: write access to this repository, read when the action is
     # taken. Denied, unknown and revoked access all go to the accepting maintainer.
     inside = live.get("author_has_write") is True
     if not own and rules.get("external_authors") == "maintainer-accepts" and not inside:
         return result("hand-to-human", ["every merge condition holds; write access of the author to this repository is "
-                                        "not confirmed, so a maintainer accepts the contribution and presses merge (IP policy)"])
+                                        "not confirmed, so a maintainer accepts the contribution and presses merge (IP policy)"],
+                      ready=True)
     state, due = notice_state(live, "merge", head, notice_hours, now)
     if state == "none":
         return result("notice-merge", [f"every merge condition holds; the {notice_hours} hour notice starts"],

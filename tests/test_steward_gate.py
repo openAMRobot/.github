@@ -178,7 +178,13 @@ class Merge(Base):
         self.assertAction(case(live__statuses={"DCO": "pending", "license/cla": "success"}), "wait", "DCO is pending")
         self.assertAction(case(live__required_status_checks=None), "wait", "live facts incomplete")
         self.assertAction(case(live__changes_requested=True), "comment-only", "requested changes")
-        self.assertAction(case(live__steward_can_bypass=False), "comment-only", "not a bypass actor")
+        out = self.assertAction(case(live__steward_can_bypass=False), "hand-to-human", "no review exception")
+        self.assertIs(out["ready"], True)
+        # A failing condition is reported as such, not as a ready hand-over.
+        self.assertAction(case(live__steward_can_bypass=False, live__failed_checks=["quality/test"]), "comment-only", "a check failed")
+        self.assertAction(case(live__steward_can_bypass=False, live__notice=None), "hand-to-human", "no review exception")
+        self.assertAction(case(live__steward_can_bypass=False, live__requires_code_owner_review=False), "merge")
+        self.assertIs(self.assertAction(case(live__author_has_write=False), "hand-to-human")["ready"], True)
         self.assertAction(case(live__steward_can_bypass=False, live__code_owner_approved=True), "merge")
 
     def test_red_or_unread_default_branch_blocks_every_merge(self):

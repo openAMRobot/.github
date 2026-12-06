@@ -162,6 +162,7 @@ Who decides what (owner decisions of 5 Dec 2026, `harness/policy.yaml` section `
 | Reserved core: safety paths and safety keywords, the steward's own authority (`harness/`, `tools/`, rules, CODEOWNERS, maintainers), legal texts, the register | reviews, drafts, hands over; urgent from 21 days. Never merges, never authors |
 | Firmware and hardware repositories | tiered by path like every other repository; only their safety-related paths are reserved. Until the electrical owner has accepted the safety map of a repository (`reserved.safety_map_accepted_repositories`), the steward reviews and hands over there and finishes nothing |
 | A pull request whose author has no confirmed write access to the repository (denied, unknown or revoked, read when the action is taken) | reviews and proves it; a maintainer presses merge (legal acceptance) |
+| A repository where the steward has no review exception yet (not qualified for steward merges) | reviews and proves the pull request, then hands it over as ready; a code owner approves and merges. Three such merges without a change or a revert qualify the repository |
 | A close | bound to today's default branch and, for an issue, to the revision the notice was posted for; a duplicate closes only on the one canonical issue the verdict names |
 | Its own pull requests | merges them only when the two other models both pass them; the author model has no vote |
 | A workflow change | merges only when the workflow guard passed |
