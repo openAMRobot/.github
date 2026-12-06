@@ -7,6 +7,24 @@ whole path. Engineering detail lives in the
 [Engineering Quality Standard](ENGINEERING_QUALITY_STANDARD.md); the rules the checks enforce
 are in [AGENTS.md](AGENTS.md).
 
+## Start here
+
+You do not need hardware to start. The whole robot runs in Gazebo, MuJoCo and Isaac Sim, so
+a first contribution fits on a laptop and often in an evening.
+
+- **Ten tracks are open:** simulation and digital twins, robot learning and embodied AI,
+  perception, manipulation, navigation and ROS 2, firmware, electronics, mechanical design,
+  operator UI, QA, DevOps and documentation. Each is described with its repositories on
+  [botshare.ai/contribute](https://botshare.ai/contribute).
+- **We answer fast.** A maintainer replies to a new pull request or question within two
+  working days.
+- **You are credited.** Contributors appear on the [Team page](https://botshare.ai/team), in
+  release notes and in the repository history.
+- **You can grow.** One issue, then a feature, then a module you own, then a team you lead.
+  Long-term contributors become maintainers and join our Berlin hackathons and build crew.
+
+The steps below are the whole path from first issue to merged pull request.
+
 ## 1. Find a task
 
 - Look for issues labelled
@@ -16,13 +34,16 @@ are in [AGENTS.md](AGENTS.md).
 
   | Area | Repository |
   |---|---|
-  | documentation | openamrobot-docs |
+  | simulation and digital twins (Gazebo, MuJoCo, Isaac Sim, Isaac Lab) | openamr-platform-sw, openamr-upperbody-sw |
+  | robot learning and embodied AI | openamrobot-embodied-ai |
+  | perception and computer vision | openamr-platform-sw, openamrobot-embodied-ai |
+  | manipulation | openamrobot-manipulation, openamr-upperbody-sw |
   | navigation and bring-up | openamr-platform-sw |
-  | base firmware | openamr-platform-fw |
-  | hardware (CAD, BOM, wiring) | openamr-platform-hw, openamr-upperbody-hw |
   | interfaces (messages, schemas) | openamrobot-interfaces |
-  | manipulation | openamrobot-manipulation |
+  | base and upper-body firmware | openamr-platform-fw, openamr-upperbody-fw |
+  | hardware (CAD, BOM, wiring) | openamr-platform-hw, openamr-upperbody-hw |
   | operator UI | openamrobot-ui |
+  | documentation | openamrobot-docs |
   | manifest and release | openamrobot-manifest, openamrobot-release |
   | CI and this harness | .github |
 
