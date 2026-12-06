@@ -18,6 +18,51 @@ Prices, packages and pre-orders: https://botshare.ai/openamrobot
 
 <img src="nvidia-inception.jpg" alt="Botshare LTD is a member of the NVIDIA Inception Program" height="70"/>
 
+> [!TIP]
+> ### Join the team: we are looking for contributors
+> OpenAMRobot is built in the open by engineers from six countries, and the whole robot already runs in simulation. Start on your laptop today, grow into owning a module, and build your own team around it.
+>
+> **[Pick one of ten tracks →](https://botshare.ai/contribute)** · **[Good first issues →](https://github.com/search?q=org%3AopenAMRobot+label%3A%22good+first+issue%22+state%3Aopen&type=issues)** · **[Contributing guide →](https://github.com/openAMRobot/.github/blob/main/CONTRIBUTING.md)**
+
+## Join the team
+
+OpenAMRobot 2.0 is an open-source dual-arm mobile manipulator that customers order and use. We build it in the open, and we want more engineers, researchers and students on board. Join a module team, or take ownership of a module and build your own team around it.
+
+**Why people join**
+
+- **Real robot, real users.** Your code runs on a robot people buy, not on a demo that ends with the semester.
+- **Your name on the work.** Contributors are credited on the [Team page](https://botshare.ai/team), in release notes and in the repository history. Ask us for a reference.
+- **A portfolio that speaks.** Merged pull requests in ROS 2, Isaac Sim, MuJoCo, firmware or CAD, reviewed by senior engineers.
+- **Learn from people who build robots.** Code reviews, design reviews and weekly calls with engineers who have taken robots from idea to market.
+- **Ownership, not tickets.** Start with one issue, then own a feature, then a module, then lead the team around it.
+- **Hackathons and the core team.** Join our [Berlin hackathons](https://botshare.ai/hackathon) and the build crew. Most of today's team started as contributors.
+
+**Ten tracks, all active now**
+
+| Track | What you will work on | Repository |
+|---|---|---|
+| **1. Simulation and digital twins** | Gazebo, MuJoCo, Isaac Sim and Isaac Lab models of the whole robot, and digital twins of customer sites in the cloud. Every new skill starts here. | [openamr-platform-sw](https://github.com/openAMRobot/openamr-platform-sw) · [openamr-upperbody-sw](https://github.com/openAMRobot/openamr-upperbody-sw) |
+| **2. Robot learning and embodied AI** | Synthetic demonstrations, LeRobot datasets, imitation learning, reinforcement learning and VLA policies such as NVIDIA GR00T. | [openamrobot-embodied-ai](https://github.com/openAMRobot/openamrobot-embodied-ai) |
+| **3. Perception and computer vision** | Multi-camera calibration, depth, object detection and pose estimation for grasping. | [openamr-platform-sw](https://github.com/openAMRobot/openamr-platform-sw) · [openamrobot-embodied-ai](https://github.com/openAMRobot/openamrobot-embodied-ai) |
+| **4. Manipulation** | Two OpenArm 2.0 arms on a 350 mm lift: MoveIt 2, whole-body coordination, grippers and tools. | [openamrobot-manipulation](https://github.com/openAMRobot/openamrobot-manipulation) · [openamr-upperbody-sw](https://github.com/openAMRobot/openamr-upperbody-sw) |
+| **5. Navigation and ROS 2** | Nav2, localization, sensor fusion and the interfaces that hold the robot together. | [openamr-platform-sw](https://github.com/openAMRobot/openamr-platform-sw) · [openamrobot-interfaces](https://github.com/openAMRobot/openamrobot-interfaces) |
+| **6. Firmware and embedded** | STM32 controllers, CAN and CANopen drives, micro-ROS, the lift and the sensors, tested in the Renode emulator. | [openamr-platform-fw](https://github.com/openAMRobot/openamr-platform-fw) · [openamr-upperbody-fw](https://github.com/openAMRobot/openamr-upperbody-fw) |
+| **7. Electronics** | Power distribution, wiring, the harness and the electronics BOM of a robot that ships. | [openamr-platform-hw](https://github.com/openAMRobot/openamr-platform-hw) · [openamr-upperbody-hw](https://github.com/openAMRobot/openamr-upperbody-hw) |
+| **8. Mechanical and chassis design** | Chassis, lift mounting, docking, enclosures, CAD and the URDF that simulation uses. | [openamr-platform-hw](https://github.com/openAMRobot/openamr-platform-hw) |
+| **9. Operator UI** | The web app operators use to drive, teach and monitor the robot. | [openamrobot-ui](https://github.com/openAMRobot/openamrobot-ui) |
+| **10. QA, DevOps and documentation** | CI, tests, releases, AI-assisted code review and the docs new users read first. | [openamrobot-release](https://github.com/openAMRobot/openamrobot-release) · [openamrobot-docs](https://github.com/openAMRobot/openamrobot-docs) |
+
+**How to start**
+
+1. Pick a track and open its repository. Most tracks start in simulation, no hardware needed.
+2. Read the [contributing guide](https://github.com/openAMRobot/.github/blob/main/CONTRIBUTING.md) and take a [good first issue](https://github.com/search?q=org%3AopenAMRobot+label%3A%22good+first+issue%22+state%3Aopen&type=issues), or propose your own idea.
+3. Open a draft pull request. A maintainer answers within two working days.
+4. Keep going: own a feature, then a module, then lead its team.
+
+More on every track: **[botshare.ai/contribute](https://botshare.ai/contribute)**
+
+---
+
 The project began as an autonomous dual-arm mobile robot platform and is now evolving toward a full-cycle infrastructure for:
 
 - mobile manipulation
@@ -380,23 +425,13 @@ Whether you're building your first robot or expanding an existing product, OpenA
 
 ---
 
-### Quick Start for Contributors
-
-1. Fork the relevant repository
-2. Create a new branch
-3. Make changes following project guidelines
-4. Submit a Pull Request
-
-Please read the repository-specific `CONTRIBUTING.md` before submitting contributions.
-
----
-
 ## Recognition of Contributors
 
 OpenAMRobot is built by people, and contributors are always credited.
 
 We recognize contributors through:
 
+- the [Team page](https://botshare.ai/team) on botshare.ai
 - GitHub commit history
 - pull requests
 - contributors lists
@@ -434,42 +469,9 @@ A sincere thank you to our contributors for their valuable time, effort, and con
 
 ## Support OpenAMRobot
 
-Support:
+The best support is a pull request: **[join the team](#join-the-team)**.
 
-- open-source robotics
-- ROS 2 development
-- AI robotics education
-- dual-arm mobile robot research
-- affordable robotics infrastructure
-
-## 💜 Support OpenAMRobot
-
-Support open-source robotics, ROS 2 development, AI robotics education, and dual-arm mobile robot research.
-
-### ⚡ Back the build — one-time, no strings
-
-| Tier | What it says about you | Link |
-|---|---|---|
-| ⚡ **First Mover - €5** | You got here first, and you didn't overthink it. Your name goes on the backers wall - permanently - as one of the people who moved before it was obvious. Five euros, one good instinct. | <a href="https://buy.stripe.com/eVqcN5b99eeAaSd7WPgUM06" target="_blank" rel="noopener noreferrer">💳&nbsp;Back&nbsp;it&nbsp;→</a> |
-| 🎯 **Sharpshooter - €25** | You spotted it early and called it. Name on the wall + a shareable "OpenAMRobot Backer" badge - proof you saw it coming while everyone else was still scrolling. | <a href="https://buy.stripe.com/4gMdR9ell1rO2lH90TgUM07" target="_blank" rel="noopener noreferrer">💳&nbsp;Back&nbsp;it&nbsp;→</a> |
-| 🕶️ **Insider - €50** | You want in behind the curtain. Everything above + the backer-only build log and early files - every breakthrough, every faceplant, unfiltered. You see it before the internet does. | <a href="https://buy.stripe.com/eVq14nfpp4E0gcx2CvgUM08" target="_blank" rel="noopener noreferrer">💳&nbsp;Back&nbsp;it&nbsp;→</a> |
-| 🔩 **Immortal - €100** | Your name goes on the actual robot. Physically. Forever. A machine will roll around carrying your name long after any of us remember why - and you'll have the photo to prove you were there. | <a href="https://buy.stripe.com/00w00jdhhb2o4tPfphgUM09" target="_blank" rel="noopener noreferrer">💳&nbsp;Back&nbsp;it&nbsp;→</a> |
-| 🏆 **Founding Backer - €250** | Not merely a supporter — a founding backer. Everything above + a personal thank-you in a build video. When this becomes something, you were one of the people who decided it would. | <a href="https://buy.stripe.com/28EeVdcdddawaSdeldgUM0a" target="_blank" rel="noopener noreferrer">💳&nbsp;Back&nbsp;it&nbsp;→</a> |
-
-### 🔁 Monthly subscriptions — build it with us, every month
-
-| Tier | What you get | Link |
-|---|---|---|
-| 😇 **Benefactor - €5/mo** | This month, officially not wasted. €5 to help build an open robot for everyone - cheaper than the coffee you'll forget you bought. Your name goes on the wall. History will remember you - well, me for sure. 🤖 | <a href="https://buy.stripe.com/9B6cN5dhh9Yk7G1cd5gUM05" target="_blank" rel="noopener noreferrer">💳&nbsp;Subscribe&nbsp;→</a> |
-| ❤️ **Community - €19/mo** | You're in. Community access, project & roadmap updates, basic documentation, and community Q&A. (Private consultation not included.) | <a href="https://buy.stripe.com/6oUcN55OPc6s3pL4KDgUM00" target="_blank" rel="noopener noreferrer">💳&nbsp;Subscribe&nbsp;→</a> |
-| 🔧 **Builder - €79/mo** | For the ones who actually build. Everything in Community + builder docs, monthly group Q&A, selected tutorials, early design updates, and discounts on digital packs. (Private consultation not included.) | <a href="https://buy.stripe.com/14A28r0uvdaw9O9eldgUM01" target="_blank" rel="noopener noreferrer">💳&nbsp;Subscribe&nbsp;→</a> |
-| 🚀 **Pro Support - €299/mo** | Expert support for advanced builders, early founders, and small labs. Includes 1 private consulting call per month and up to 3 hours/month of technical guidance. | <a href="https://buy.stripe.com/dRm4gz4KLdaw6BX4KDgUM02" target="_blank" rel="noopener noreferrer">💳&nbsp;Subscribe&nbsp;→</a> |
-| 🏢 **Startup Support - €750/mo** | For robotics startups and teams heading toward a prototype. Includes 2 private consulting calls per month, roadmap support, GitHub/documentation review, supplier review, and up to 6 hours/month. | <a href="https://buy.stripe.com/7sY8wPfpp8Ugf8t90TgUM03" target="_blank" rel="noopener noreferrer">💳&nbsp;Subscribe&nbsp;→</a> |
-| 🔬 **Lab Support - €1,500/mo** | For universities, corporate labs, and training centers. Includes 4 private sessions per month, lab implementation support, architecture reviews, training-roadmap support, and up to 10 hours/month. | <a href="https://buy.stripe.com/eVq14ndhh2vSaSda4XgUM04" target="_blank" rel="noopener noreferrer">💳&nbsp;Subscribe&nbsp;→</a> |
-
-**❤️ GitHub Sponsors:** <a href="https://github.com/sponsors/openAMRobot" target="_blank" rel="noopener noreferrer"> 🐙 &nbsp;github.com/sponsors/openAMRobot&nbsp;→</a>
-
-*Every contribution - €5 or €1,500 - literally builds this robot. No billion-dollar lab required. **You're not merely donating. You're helping build it.** 🤖*
+To back the build with money: one-time <a href="https://buy.stripe.com/eVqcN5b99eeAaSd7WPgUM06" target="_blank" rel="noopener noreferrer">€5</a> · <a href="https://buy.stripe.com/4gMdR9ell1rO2lH90TgUM07" target="_blank" rel="noopener noreferrer">€25</a> · <a href="https://buy.stripe.com/eVq14nfpp4E0gcx2CvgUM08" target="_blank" rel="noopener noreferrer">€50</a> · <a href="https://buy.stripe.com/00w00jdhhb2o4tPfphgUM09" target="_blank" rel="noopener noreferrer">€100, your name on the robot</a> · <a href="https://buy.stripe.com/28EeVdcdddawaSdeldgUM0a" target="_blank" rel="noopener noreferrer">€250, founding backer</a>; monthly <a href="https://buy.stripe.com/9B6cN5dhh9Yk7G1cd5gUM05" target="_blank" rel="noopener noreferrer">€5</a>; or <a href="https://github.com/sponsors/openAMRobot" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a>. Monthly support plans with expert time for builders, startups and labs (€19 to €1,500) are on <a href="https://botshare.ai/services" target="_blank" rel="noopener noreferrer">botshare.ai/services</a>.
 
 ---
 
