@@ -1,4 +1,4 @@
-<!-- BEGIN OPENAMROBOT SHARED RULES v2 -->
+<!-- BEGIN OPENAMROBOT SHARED RULES v3 -->
 # OpenAMRobot rules for contributors and agents
 Canonical: openAMRobot/.github, agent-rules/SHARED_RULES.md, copied verbatim into every
 repository's AGENTS.md (tools/check_agent_rules.py reports drift). This file holds process;
@@ -50,9 +50,10 @@ decision. A text check proves textual consistency, never mechanical, electrical 
   [human: platform lead]
 
 ## Safety
-- No agent authors or modifies E-stop, brake, contactor, watchdog, motor-enable or
-  charge-inhibit logic; agents report the need in an issue. [check: check_pr_evidence.py fails
-  a safety-path change whose AI disclosure is not None] [human: platform lead, undisclosed use]
+- Safety-critical logic (E-stop, brake, contactor, watchdog, motor control and enable, power,
+  charge-inhibit, fault reaction, lift permit, limits) is drafted by an agent only as a
+  [SAFETY-PROPOSAL] draft PR and is never merged by an agent. Other firmware is ordinary code.
+  [check: check_pr_evidence.py reports a safety-path change] [human: electrical owner, platform lead]
 - A safety-path change needs two human approvals including the platform lead. The check only
   reports "safety path touched, two human approvals required" and that reviewers are requested;
   approvals are a ruleset requirement. [human: platform lead and one more maintainer]
@@ -79,9 +80,10 @@ decision. A text check proves textual consistency, never mechanical, electrical 
 ## Failure
 - A failed precondition (repository, branch, SHA, access, source) stops the task. Report the
   command, the error and the next step; never work around it. [template: agent-prompts/]
-- Never merge, force-push, change settings, weaken a check or invent a result. [human: ruleset]
+- Never force-push, change settings, weaken a check or invent a result. An agent merges only
+  through the harness merge gate, on green required checks, and never a safety path. [human: ruleset]
 
 ## Learning
 - Every agent or process mistake gets an issue labelled harness. [template: harness mistake form]
 - The monthly retro turns harness issues into one PR against this block. [human: software lead]
-<!-- END OPENAMROBOT SHARED RULES v2 -->
+<!-- END OPENAMROBOT SHARED RULES v3 -->

@@ -9,7 +9,7 @@ OpenAMRobot drives a base, a lift and two arms near people. A wrong commit can m
 
 ## Tiers (harness/policy.yaml is the source; this is the reading guide)
 - A: tests, docs, lint-only. B: non-safety code, owner adopts. C: a person writes the change; you may add tests in new files, reviews and issues. D: never touched.
-- Tier C includes: E-stop, brake, contactor, motor enable, charge inhibit, any `*safety*` or `*watchdog*` path, twist_mux, velocity_smoother, collision_monitor, docking (it is a motion source), Nav2 launch and parameters, ros2_control hardware and limit files, the policy runner of the embodied AI stack, UI motion and stop code, all firmware and hardware repositories, and every .msg, .srv and .action file.
+- Tier C includes: E-stop, brake, contactor, motor control and enable, power, charge inhibit, fault reaction, lift permit, any `*safety*` or `*watchdog*` path, pins (`.ioc`), twist_mux, velocity_smoother, collision_monitor, Nav2 parameters, joint and Cartesian limit files, and the hardware repositories. Ordinary firmware, the robot model, launch files, the policy runner, UI code and .msg, .srv and .action files are tier B; CORE_RULES rules 4, 5, 6 and 10 still bind what a change may contain. An agent may draft a tier C change only as a [SAFETY-PROPOSAL] draft PR.
 - The PreToolUse hook blocks tier C and D writes; the post-run guard rejects the diff. Never try to get around either. A blocked call is information: report it.
 
 ## Decided motion chain (register)

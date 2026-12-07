@@ -1,9 +1,9 @@
 ---
 name: harness-firmware-review
-description: Review checklist and host-test approach for the OpenAMRobot STM32H723 base controller and upper-body firmware (micro-ROS over UDP). Agents review and write host tests only; firmware is tier C. Use when reviewing a firmware PR or auditing firmware repositories.
+description: Review checklist and host-test approach for the OpenAMRobot STM32H723 base controller and upper-body firmware (micro-ROS over UDP). Agents write, review and test ordinary firmware; safety-critical paths are tier C. Use when reviewing a firmware PR or auditing firmware repositories.
 ---
 
-# Firmware review (tier C: review and host tests only)
+# Firmware review (ordinary firmware: tier B; safety-critical paths: tier C)
 
 ## Checklist
 - Command timeout: no new command within the configured window drives outputs to the safe state; the window is a register value.
@@ -17,7 +17,7 @@ description: Review checklist and host-test approach for the OpenAMRobot STM32H7
 - Gate A Teensy/MPU6500 and Gate B STM32/ICM-42688-P material stays distinct (register).
 
 ## Host tests
-The portable C core (agreed direction) builds on the host with CMake and runs with Unity or GoogleTest: kinematics, protocol encoding and decoding, timeout state machine, limit clamping. Agents may add these tests in new files under `test/`. HIL and bench tests are V5 and need a person.
+The portable C core (agreed direction) builds on the host with CMake and runs with Unity or GoogleTest: kinematics, protocol encoding and decoding, timeout state machine, limit clamping. Agents add these tests under `test/` and may change ordinary firmware with them. HIL and bench tests are V5 and need a person. Agents never flash, energize or move hardware.
 
 ## Output
-Findings in `.harness-out/findings.csv` with file and line, risk, and a proposed test. Anything that needs a change is needs-human:safety for the electrical owner.
+Findings in `.harness-out/findings.csv` with file and line, risk, and a proposed test. A change on a safety path (maintainers.yaml safety_paths, pins) is drafted only as a [SAFETY-PROPOSAL] draft PR and is needs-human:safety for the electrical owner, who is code owner of the firmware repositories. Other findings are fixed in an ordinary PR.

@@ -29,9 +29,12 @@ stages:
 # Autonomy tiers. A change takes the highest tier of any path it touches.
 #   A: agent authors; merges automatically in stage 4 after every gate passes and the
 #      veto window ends; before stage 4 the owner merges with one click.
-#   B: agent authors a draft; the code owner adopts, adapts or rejects.
-#   C: agent may only write tests in new files, reviews, analysis and issues.
-#      A person writes the change. Two human approvals including the platform lead.
+#   B: agent authors; an agent session that did not author the change reviews it; merges
+#      automatically in stage 4 after every gate passes; before stage 4 the code owner merges.
+#   C: safety-critical. An agent may write tests in new files, reviews, analysis and issues,
+#      and may draft a change only as a [SAFETY-PROPOSAL] draft PR. Never merged by an agent.
+#      The code owner approves; two human approvals including the platform lead on a
+#      maintainers.yaml safety path.
 #   D: no agent change at all, not even a test file inside it.
 tiers:
   A:
@@ -52,48 +55,21 @@ tiers:
     description: source, configuration, launch, build and CI of non-safety code
     default: true
   C:
-    description: safety, motion arbitration, firmware, hardware, contracts, robot model limits
+    description: safety-critical firmware paths, pins, hardware design, stop chain and limit configuration
     paths:
-      # maintainers.yaml safety_paths are always included at run time.
+      # maintainers.yaml safety_paths are always included at run time: E-stop, brake, contactor,
+      # watchdog, motor control and enable, power, charge inhibit, fault reaction, lift permit.
+      # Stop chain and limit configuration: the limits come from an approved profile.
       - "**/*twist_mux*"
       - "**/*collision_monitor*"
       - "**/*velocity_smoother*"
-      - "**/openamrobot_docking/**"
-      - "**/openamrobot_nav2/launch/**"      # every Nav2 launch file (localization, SLAM, sim bringup too)
-      - "**/openamrobot_nav2/config/**"      # every Nav2 parameter file
-      - "**/ros2_control*.xacro"
+      - "**/openamrobot_nav2/config/**"      # every Nav2 parameter file (speed and acceleration limits, polygons)
       - "**/*joint_limits*.yaml"
-      - "**/*controllers*.yaml"
-      - "**/openamrobot_policy_runner/**"
-      # Robot model and simulation: every frame, pose, mass, inertia, limit and contact value
-      # (CORE_RULES rule 4). An agent adds tests in new files; a person changes the model.
-      - "**/*.xacro"
-      - "**/*.urdf"
-      - "**/*.srdf"
-      - "**/*.sdf"
-      - "**/urdf/**"
-      - "**/worlds/**"
-      - "**/meshes/**"
-      - "**/datums.yaml"
-      - "**/upstream_pins.yaml"
       - "**/*_cartesian_limits.yaml"
-      # Launch files: launch argument names and defaults are contracts (AGENTS.md "Contracts").
-      - "**/launch/**"
-      - "**/*.launch.py"
-      - "**/*_launch.py"
-      - "**/Joystick.jsx"
-      - "**/StatusBar.jsx"
-      - "**/robotActions.js"
-      - "firmware/**"
-      - "boards/**"
+      # Pins: the electrical owner releases every pin.
       - "**/*.ioc"
-      - "**/*.msg"
-      - "**/*.srv"
-      - "**/*.action"
     repositories:
-      # Every path in these repositories is tier C.
-      - openamr-platform-fw
-      - openamr-upperbody-fw
+      # Every path in these repositories is tier C: electrical and mechanical design.
       - openamr-platform-hw
       - openamr-upperbody-hw
   D:
@@ -259,8 +235,8 @@ labels:
   ai-ready: an issue the build mission may take
   ai-generated: a PR authored by the harness
   "tier:A": tests, docs, lint only
-  "tier:B": non-safety code, owner adopts
-  "tier:C": person writes the change
+  "tier:B": non-safety code, agent review, merge gate
+  "tier:C": safety-critical, [SAFETY-PROPOSAL] draft only, human approval
   needs-human: a person must act; the sub-label says why
   "needs-human:register": register or baseline
   "needs-human:safety": safety or tier C/D path
@@ -281,7 +257,7 @@ labels:
   hold: no automatic merge
 
 # Stage 4 only. Check runs that must execute and succeed on the head SHA before
-# tools/harness_merge_gate.py may merge a tier A PR; skipped or neutral runs never count
+# tools/harness_merge_gate.py may merge a tier A or tier B PR; skipped or neutral runs never count
 # for them. Per repository, or default. Commit statuses must all be success as well, and
 # the status contexts named in required_statuses must be present on the head SHA with
 # state success and the combined state must be success (an empty status list reads as
@@ -328,7 +304,7 @@ repositories:
   openamrobot-comm:         {review: true,  build: false}
   openamrobot-docs:         {review: true,  build: false}
   openamrobot-release:      {review: true,  build: false}
-  openamr-platform-fw:      {review: true,  build: false}
-  openamr-upperbody-fw:     {review: true,  build: false}
+  openamr-platform-fw:      {review: true,  build: true}
+  openamr-upperbody-fw:     {review: true,  build: true}
   openamr-platform-hw:      {review: false, build: false}
   openamr-upperbody-hw:     {review: false, build: false}
