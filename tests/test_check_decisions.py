@@ -473,7 +473,8 @@ class RealRegister(unittest.TestCase):
         # Owner review of docs #84 (10 Nov 2026): the public roadmap parts extract comes from BOM Issue 7.15; Issue 7.14 stays the
         # canonical procurement baseline until the BOM owner confirms 7.15.
         d = {d["id"]: d for d in self.decisions}["BOM-ISSUE-IN-FORCE"]
-        self.assertIn("Issue 7.14", d["value"])
+        self.assertIn("7.17-F", d["value"])   # the reference from 5 Dec 2026; Issue 7.14 is kept in supersedes
+        self.assertTrue(any("Issue 7.14" in s["value"] for s in d["supersedes"]))
         self.assertEqual(d["public_extract"]["source"], "BOM-Issue-7.15")
         self.assertTrue(d["public_extract"]["canonical"].startswith("no:"))
         data = yaml.load((ROOT / "decisions.yaml").read_text(encoding="utf-8"), Loader=cd.RegisterLoader)
@@ -529,10 +530,14 @@ class RealRegister(unittest.TestCase):
         for text in ("The canonical BOM is Issue 7.\n", "BOM Issue 7.1 is the BOM of record.\n",
                      "BOM Issue 7.8 is canonical.\n", "BOM Issue 7.9 is canonical.\n",
                      "BOM Issue 7.10 is canonical.\n", "BOM Issue 7.11 is the BOM in force.\n",
-                     "The canonical BOM is Issue 7.11.\n"):
+                     "The canonical BOM is Issue 7.11.\n",
+                     # owner plan of 5 Dec 2026: BOM 7.17-F is the reference; Issue 7.14 and 7.16 are superseded
+                     "BOM Issue 7.14 is canonical.\n", "The canonical BOM is Issue 7.14.\n", "BOM Issue 7.16 is canonical.\n",
+                     "BOM 7.17-F is the final BOM.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), ["BOM-ISSUE-IN-FORCE"], text)
-        for text in ("BOM Issue 7.14 is canonical.\n", "Issue 7.10 was canonical until Issue 7.14 superseded it.\n",
-                     "The earlier canonical BOM was Issue 7.11.\n", "The canonical BOM is Issue 7.14.\n"):
+        for text in ("BOM 7.17-F is the reference.\n", "Issue 7.10 was canonical until Issue 7.14 superseded it.\n",
+                     "The earlier canonical BOM was Issue 7.11.\n", "Issue 7.14 was canonical until BOM 7.17-F replaced it.\n",
+                     "BOM 7.17-F is not final.\n", "BOM Issue 7.17-F is the BOM in force, a design issue.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
         by_id = {d["id"]: d for d in self.decisions}
         retired = [s["value"] for s in by_id["BOM-ISSUE-IN-FORCE"]["supersedes"]]
@@ -555,7 +560,7 @@ class RealRegister(unittest.TestCase):
         for text in ("K1 and K2 are automotive relays.\n", "Use automotive relays for the E-stop contactors.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), ["SAFETY-PROCUREMENT"], text)
         for text in ("Automotive relays as K1 and K2 (superseded; v0.0.1 only).\n",
-                     "K1 and K2 are Gigavac GX11CAC contactors.\n"):
+                     "K1 and K2 were Gigavac GX11CAC contactors (removed on 28 Nov 2026).\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 
     def test_edm_variant_is_gate_edm_stop(self):
@@ -565,8 +570,9 @@ class RealRegister(unittest.TestCase):
 
     # P-03 rev19.6 item 22 (E-01 rev1.3): Gigavac GX11CAC contactors, linked auxiliaries in the PNOZ reset loop.
     def test_linked_auxiliary_variant_is_the_gx11cac(self):
+        # owner decision of 28 Nov 2026: the GX11CAC contactors are removed, so this sentence is a finding again
         self.assertEqual(self.ids("docs/a.md", "The EDM variant is selected: Gigavac GX11CAC, BUY-32 pending.\n",
-                                  "x"), [])
+                                  "x"), ["SAFETY-PROCUREMENT"])
 
     def test_lev100h_is_superseded(self):
         for text in ("K1 and K2 are TE KILOVAC LEV100H contactors.\n", "Contactor: LEV100 family, normally open.\n"):
@@ -580,7 +586,7 @@ class RealRegister(unittest.TestCase):
                      "The STM32 monitors K1/K2 feedback.\n", "Contactor feedback goes to an STM32 GPIO.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), ["SAFETY-CHAIN-IO"], text)
         for text in ("K1/K2 feedback to the firmware (superseded by P-03 rev19.6 item 22).\n",
-                     "The K1 and K2 auxiliaries sit in the PNOZ reset loop; the firmware reads Y32.\n",
+                     "The K1 and K2 auxiliaries sat in the PNOZ reset loop (removed on 28 Nov 2026); the firmware read Y32.\n",
                      "There is no K1/K2 feedback input to the firmware.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 
@@ -621,9 +627,13 @@ class RealRegister(unittest.TestCase):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
         by_id = {d["id"]: d for d in self.decisions}
         values = " ".join(by_id["CHARGING"]["values"])
-        for phrase in ("prepared in OpenAMRobot 2.0", "170 x 150 x 52 mm", "bottom 2 mm below the base sheet (about 50 mm above the floor)",
-                       "KCHG", "installed physically later", "available at any time", "turns 180 degrees"):
+        for phrase in ("not fitted in this cycle", "170 x 150 x 52 mm", "bottom 2 mm below the base sheet (about 50 mm above the floor)",
+                       "KCHG", "space for the receiver stays reserved", "available at any time", "turns 180 degrees"):
             self.assertIn(phrase, values)
+        history = " ".join(s["value"] for s in by_id["CHARGING"]["supersedes"])   # owner decision of 28 Nov 2026
+        for phrase in ("prepared in OpenAMRobot 2.0", "installed physically later", "designed and wired"):
+            self.assertIn(phrase, history)
+            self.assertNotIn(phrase, values)
         self.assertIn("turns 180 degrees", by_id["DOCK-NO-CONTACTS"]["value"])
 
     def test_battery_in_two_trays(self):
@@ -643,8 +653,9 @@ class RealRegister(unittest.TestCase):
             ("docs/a.md", "Jetson Orin NX 8 GB on the Robotics 104 (was 16 GB on the Robotics J401).\n", "x", []),
             ("docs/a.md", "The foot is fixed with four screws on a 224 x 40 mm pattern.\n", "x", ["LIFT"]),
             ("docs/a.md", "The foot is fixed through the 260 x 30 mm tabs; 224 x 40 mm is DOLD-internal.\n", "x", []),
-            ("docs/a.md", "Stop sensors IME12-04BNSZC0S, PNP 24 V.\n", "openamr-upperbody-fw", ["UPPERBODY-CONTROLLER"]),
-            ("docs/a.md", "Stop sensors IME12-04BNSZC0S, NPN NO, 10 to 30 V.\n", "openamr-upperbody-fw", []),
+            ("docs/a.md", "Stop sensors IME12-04BNSZC0S, PNP 24 V.\n", "openamr-upperbody-fw", ["LIFT", "UPPERBODY-CONTROLLER"]),
+            ("docs/a.md", "Stop sensors IME12-04BNSZC0S, NPN NO, 10 to 30 V.\n", "openamr-upperbody-fw", ["LIFT"]),   # removed 26 Nov 2026
+            ("docs/a.md", "The stop sensors IME12-04BNSZC0S (NPN NO) were removed on 26 Nov 2026.\n", "openamr-upperbody-fw", []),
             ("docs/a.md", "Build 1 uses a 0.3 m/s cap.\n", "x", ["SPEED-CEILING"]),
             ("docs/a.md", "Resume restarts the last goal.\n", "openamr-platform-sw", ["STOP-RELEASE"]),
             ("docs/a.md", "Resume never restarts the last goal; the operator sends a new goal.\n", "openamr-platform-sw", []),
@@ -663,22 +674,30 @@ class RealRegister(unittest.TestCase):
         refined_3_nov = ("SAFETY-PROCUREMENT", "BATTERY-PLACEMENT")  # Alex decision 2026-11-03
         refined_8_nov = ("TABLET-MOUNT", "HEAD-CAMERA-IDENTITY", "CHARGING", "LIFT")  # P-03 rev20.4 item 28 to rev20.6 item 30 (8 Nov 2026)
         doc_8_nov = {"CHARGING": "P-03-rev20.5", "LIFT": "P-03-rev20.6"}  # LIFT: D-20 and D-21 (rev20.6 item 30)
+        # owner decisions of 26 Nov to 7 Dec 2026 (test_owner_decisions_of_26_nov_to_7_dec_2026_recorded)
+        later = {"CHARGING": ("Owner decision 2026-11-28", "2026-11-28"), "SAFETY-PROCUREMENT": ("Owner decision 2026-11-28", "2026-11-28"),
+                 "LIFT": ("Owner decision 2026-12-07", "2026-12-07")}
         for did in changed:
             day = "2026-11-08" if did in refined_8_nov else "2026-11-03" if did in refined_3_nov else "2026-11-02"
             doc = doc_8_nov.get(did, "P-03-rev20.4") if did in refined_8_nov else "Alex decision " + day
+            doc, day = later.get(did, (doc, day))
             self.assertEqual(by_id[did]["source"]["document"], doc, did)
             self.assertEqual(by_id[did]["date"], cd.as_date(day), did)
             self.assertTrue(any("Alex decision 2026-11-02" in s["source"] for s in by_id[did]["supersedes"]), did)
         lift = " ".join(by_id["LIFT"]["values"])
-        for phrase in ("verified in simulation", "IME12-04BNSZC0S", "120 / 295 / 470 mm",
-                       "425 x 100 x 10 mm, 6082-T6", "centre-frame arch", "260 x 30 mm", "DIN 7984 M8 x 14",
-                       "224 x 40 mm pattern is DOLD-internal", "350 x 140 x 10 mm", "NPN, normally open"):
+        for phrase in ("verified in simulation", "centre-frame arch", "260 x 30 mm", "DIN 7984 M8 x 14",
+                       "224 x 40 mm pattern is DOLD-internal", "350 x 140 x 10 mm"):
             self.assertIn(phrase, lift)
+        lift_history = " ".join(s["value"] for s in by_id["LIFT"]["supersedes"])   # removed on 26 Nov 2026, kept as history
+        for phrase in ("IME12-04BNSZC0S", "120 / 295 / 470 mm", "425 x 100 x 10 mm, 6082-T6", "NPN, normally open"):
+            self.assertIn(phrase, lift_history)
+            self.assertNotIn(phrase, lift)
         self.assertEqual(by_id["COMPUTE"]["source"]["document"], "P-03-rev20.5")
         self.assertIn("Orin NX 8 GB", by_id["COMPUTE"]["value"])
         self.assertIn("the EKF reads /imu/data_raw directly", " ".join(by_id["IMU-TOPIC-OWNERSHIP"]["values"]))
-        for did in ("STOP-RELEASE", "UI-LINK-LOSS", "UPPERBODY-CONTROLLER", "MASS-LEDGER"):
+        for did in ("STOP-RELEASE", "UI-LINK-LOSS", "MASS-LEDGER"):
             self.assertEqual(by_id[did]["source"]["document"], "P-03-rev20.6", did)
+        self.assertEqual(by_id["UPPERBODY-CONTROLLER"]["source"]["document"], "Owner decision 2026-12-07")
         self.assertNotIn("lift approved in principle", by_id["LIFT"]["values"])
         self.assertTrue(any("wheel radius 0.100 m" in v and "2 mm tyre compression" in v
                             for v in by_id["FRAMES-REP105"]["values"]))
@@ -690,14 +709,15 @@ class RealRegister(unittest.TestCase):
         data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
         self.assertIn("Alex decision 2026-11-03", data["sources"])
         by_id = {d["id"]: d for d in self.decisions}
-        safety = " ".join(by_id["SAFETY-PROCUREMENT"]["values"])
+        # the GX11CAC contactors are removed (owner decision of 28 Nov 2026); the 3 Nov values are kept as history
+        safety = " ".join(s["value"] for s in by_id["SAFETY-PROCUREMENT"]["supersedes"])
         for phrase in ("K1/K2 decided: Gigavac GX11CAC", "LC1D80BD", "3RT2045", "do not fit"):
             self.assertIn(phrase, safety)
         battery = " ".join(by_id["BATTERY-PLACEMENT"]["values"])
         for phrase in ("164 x 66 x 21 mm", "right side wall", "SafetyHub 150", "Blue Sea 5046", "busbars", "nothing on top of the cells"):
             self.assertIn(phrase, battery)
         self.assertIn("15 mm above its top", " ".join(by_id["CHARGING"]["values"]))   # 3 Nov gap above the receiver, kept on 8 Nov
-        self.assertIn("open U-ring guide", " ".join(by_id["LIFT"]["values"]))
+        self.assertIn("open U-ring guide", " ".join(s["value"] for s in by_id["LIFT"]["supersedes"]))   # flag rod removed 26 Nov 2026
 
     def test_2026_11_08_item_30_values_recorded(self):
         """P-03 rev20.6 item 30: D-20 lift fixing, D-21 backing plate (LIFT) and D-01 compute (COMPUTE)."""
@@ -744,9 +764,20 @@ class RealRegister(unittest.TestCase):
                                   repo), [])
 
     def test_release_milestones(self):
-        self.assertEqual(self.ids("docs/a.md", "OpenAMRobot 2.0 final release: 18 December 2026.\n", "x"), [])
-        self.assertEqual(self.ids("docs/a.md", "OpenAMRobot 2.0 final release: 30 November 2026.\n", "x"),
-                         ["RELEASE-MILESTONES"])
+        # owner plan of 5 Dec 2026: v2.0.0 on 22 January 2027, contingency 29 January 2027; 18 December 2026 is the rc.2 target
+        for text in ("OpenAMRobot 2.0 final release: 22 January 2027.\n", "2.0 final release at the latest 29 January 2027.\n",
+                     "The 2.0 final release was 18 December 2026 (superseded on 5 Dec 2026).\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
+        for text in ("OpenAMRobot 2.0 final release: 18 December 2026.\n", "OpenAMRobot 2.0 final release: 30 November 2026.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), ["RELEASE-MILESTONES"], text)
+        by_id = {d["id"]: d for d in self.decisions}
+        values = " ".join(by_id["RELEASE-MILESTONES"]["values"])
+        for phrase in ("29 November 2026: v2.0.0-rc.1 published", "18 December 2026: v2.0.0-rc.2 target, conditional",
+                       "code freeze 11 December 2026", "qualification freeze 16 December 2026", "8 January 2027: M1",
+                       "15 January 2027: M2", "22 January 2027: OpenAMRobot 2.0 final release", "contingency 29 January 2027"):
+            self.assertIn(phrase, values)
+        self.assertTrue(any("18 December 2026: OpenAMRobot 2.0 final release" in s["value"]
+                            for s in by_id["RELEASE-MILESTONES"]["supersedes"]))
 
     def test_base_controller_io(self):
         repo = "openamrobot-docs"
@@ -883,7 +914,9 @@ class RealRegister(unittest.TestCase):
         data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
         self.assertEqual((data["in_force"]["source"], data["in_force"]["date"]), ("P-03-rev20.6", cd.as_date("2026-11-08")))
         by_id = {d["id"]: d for d in self.decisions}
-        self.assertTrue(any("DDR-240B-24" in v and "F-LIFT 15 A" in v for v in by_id["POWER-RAILS"]["values"]))
+        # the SAFE 24 V converter is removed (owner decision of 28 Nov 2026) and kept as history
+        self.assertTrue(any("DDR-240B-24" in s["value"] and "F-LIFT 15 A" in s["value"] for s in by_id["POWER-RAILS"]["supersedes"]))
+        self.assertFalse(any("DDR-240B-24" in v for v in by_id["POWER-RAILS"]["values"]))
         self.assertTrue(any("6 Nm holding" in v for v in by_id["DRIVETRAIN"]["values"]))
         self.assertNotIn("pending", by_id["DRIVETRAIN"]["fix_hint"])
         self.assertTrue(any("holding test on the delivered unit" in v for v in by_id["LIFT"]["values"]))
@@ -1049,7 +1082,9 @@ class RealRegister(unittest.TestCase):
                      "The second E-stop was on the static lift column (superseded).\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
         by_id = {d["id"]: d for d in self.decisions}
-        self.assertIn("0.90 / 1.08 / 1.25 m", " ".join(by_id["SAFETY-PROCUREMENT"]["values"]))
+        # the 2 Nov position is kept as history; the position is under review against the CAD (owner decision of 7 Dec 2026)
+        self.assertIn("0.90 / 1.08 / 1.25 m", " ".join(s["value"] for s in by_id["SAFETY-PROCUREMENT"]["supersedes"]))
+        self.assertIn("under review against the CAD (owner decision of 7 Dec 2026)", " ".join(by_id["SAFETY-PROCUREMENT"]["values"]))
 
     def test_p03_rev20_1_values_are_cited(self):
         # Owner decision 30 Oct 2026: P-03 rev20.1 values stay cited (30 degrees, hp30, ZX80 panel);
@@ -1158,6 +1193,86 @@ class RealRegister(unittest.TestCase):
     def test_legacy_label_exempts_compute(self):
         self.assertEqual(self.ids("README.md", "Legacy build: Raspberry Pi 5.\n", "openamr-platform-hw"), [])
         self.assertEqual(self.ids("README.md", "Compute: Raspberry Pi 5.\n", "openamr-platform-hw"), ["COMPUTE"])
+
+    def test_owner_decisions_of_26_nov_to_7_dec_2026_recorded(self):
+        """Owner decisions of 26 Nov to 7 Dec 2026: values, dates, sources and history; in_force stays P-03-rev20.6."""
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        for key in ("Owner decision 2026-11-26", "Owner decision 2026-11-28", "Owner decision 2026-12-02", "Owner decision 2026-12-03",
+                    "Owner decision 2026-12-04", "Owner plan 2026-12-05", "Owner decision 2026-12-07", "BOM-7.17-F"):
+            self.assertIn(key, data["sources"])
+        self.assertEqual(data["in_force"]["source"], "P-03-rev20.6")
+        self.assertIn("are to be entered in P-03", data["in_force"]["note"])
+        by_id = {d["id"]: d for d in self.decisions}
+        want = {
+            "BOM-ISSUE-IN-FORCE": ("Owner plan 2026-12-05", "2026-12-05", ["7.17-F", "not final", "no harness cut, power-on or powered motion"]),
+            "DRIVETRAIN": ("Owner decision 2026-12-07", "2026-12-07", ["Option A, the main layout", "ZLLG80ASM250-L-B2", "Option B, the M1-Legacy bench path",
+                                                                      "no date set", "hub-motor brake supply: a 24 V DC-DC converter"]),
+            "BASE-CONTROLLER-GATES": ("Owner decision 2026-12-03", "2026-12-03", ["moves fully to the STM32", "command-capable",
+                                                                                 "monitor-only CAN build is no longer acceptable"]),
+            "POWER-RAILS": ("Owner decision 2026-12-07", "2026-12-07", ["external 24 V DC-DC converters are removed", "hub-motor brake supply: a 24 V DC-DC converter",
+                                                                       "lift is supplied directly from the battery bus", "no 12 V rail"]),
+            "SAFETY-PROCUREMENT": ("Owner decision 2026-11-28", "2026-11-28", ["Pilz PNOZ safety relay unit and the Gigavac GX11CAC contactors are removed",
+                                                                              "two independent normally closed contacts", "two normally open relays in series",
+                                                                              "hardwired, without the microcontroller", "precharge is kept", "candidates on hold",
+                                                                              "no approved start, latch, stop and release sequence"]),
+            "ESTOP-SCOPE": ("Owner decision 2026-12-07", "2026-12-07", ["a stop removes power from traction, both arms and the lift",
+                                                                       "supersedes the traction-only stop of 1 Dec 2026", "are to be corrected"]),
+            "RESET-BUTTON": ("Owner decision 2026-11-28", "2026-11-28", ["short press resets", "held 5 s requests an electronics reboot"]),
+            "CHARGING": ("Owner decision 2026-11-28", "2026-11-28", ["charging in this cycle is manual, through the SB50 connector",
+                                                                    "not fitted in this cycle", "space for the receiver stays reserved"]),
+            "RELEASE-MILESTONES": ("Owner plan 2026-12-05", "2026-12-05", ["22 January 2027"]),
+            "LIFT": ("Owner decision 2026-12-07", "2026-12-07", ["530 mm is the retracted lift, 520 mm, plus the 10 mm plate that carries the arm post",
+                                                                "no inductive stop sensors and no flag rod", "Hall sensors inside the lift column",
+                                                                "limit switches at the top and bottom positions", "supplied directly from the battery bus"]),
+            "UPPERBODY-CONTROLLER": ("Owner decision 2026-12-07", "2026-12-07", ["no inductive stop sensors"]),
+            "ARM-MOUNT": ("Owner decision 2026-12-07", "2026-12-07", ["upper-body geometry follows the latest full-robot CAD", "arm post 60 x 60 mm",
+                                                                     "mutual arrangement of the arm maker's original OpenArm 2.0 model",
+                                                                     "under review against the CAD (owner decision of 7 Dec 2026)"]),
+        }
+        for did, (doc, day, phrases) in want.items():
+            d = by_id[did]
+            self.assertEqual((d["source"]["document"], d["date"]), (doc, cd.as_date(day)), did)
+            self.assertGreater(d["review_by"], d["date"], did)
+            text = d["value"] if "value" in d else " ".join(d["values"])
+            for phrase in phrases:
+                self.assertIn(phrase, text, did)
+            self.assertTrue(d["supersedes"], did)   # the replaced values are kept as history
+        for did in ("TABLET-MOUNT", "HEAD-CAMERA-IDENTITY"):
+            self.assertIn("under review against the CAD (owner decision of 7 Dec 2026)", " ".join(by_id[did]["values"]), did)
+        self.assertIn("under review", " ".join(by_id["SAFETY-CHAIN-IO"]["values"]))
+        for did, phrase in (("ESTOP-SCOPE", "traction-only stop"), ("POWER-RAILS", "driver brake outputs, no converter"),
+                            ("ARM-MOUNT", "HFS6-60120"), ("RESET-BUTTON", "PNOZ monitored reset"),
+                            ("BASE-CONTROLLER-GATES", "legacy Teensy/PWM build"), ("SAFETY-PROCUREMENT", "Pilz PNOZ s3 24 V DC (750103)")):
+            self.assertTrue(any(phrase in s["value"] for s in by_id[did]["supersedes"]), did)
+
+    def test_owner_decisions_of_26_nov_to_7_dec_2026_checks(self):
+        """New and changed patterns of the owner decisions of 26 Nov to 7 Dec 2026."""
+        cases = [
+            ("Dual channel into a Pilz PNOZ s3 with monitored reset.\n", "x", ["SAFETY-PROCUREMENT"]),
+            ("K1 and K2 are Gigavac GX11CAC contactors.\n", "x", ["SAFETY-PROCUREMENT"]),
+            ("The Pilz PNOZ and the GX11CAC contactors are removed (28 Nov 2026).\n", "x", []),
+            ("Two E-stop buttons and two normally open relays in series, hardwired coil control.\n", "x", []),
+            ("Three SICK IME12-04BNSZC0S sensors read the flag rod.\n", "x", ["LIFT"]),
+            ("The lift has inductive stop sensors.\n", "x", ["LIFT"]),
+            ("The inductive stop sensors and the flag rod were removed on 26 Nov 2026.\n", "x", []),
+            ("Referencing uses the Hall sensors inside the column and its limit switches.\n", "x", []),
+            ("The SAFE 24 V converter is a MEAN WELL DDR-240B-24.\n", "openamr-platform-hw", ["POWER-RAILS"]),
+            ("RSD-100B-24 feeds the auxiliary rail.\n", "openamr-platform-hw", ["POWER-RAILS"]),
+            ("The DDR-240B-24 was removed on 28 Nov 2026.\n", "openamr-platform-hw", []),
+            ("A 24 V DC-DC converter supplies the hub-motor brakes.\n", "openamr-platform-hw", []),
+            ("ZLTECH hub motors are an option.\n", "openamr-platform-hw", ["DRIVETRAIN"]),
+            ("ZLTECH hub motors (Option A, the main layout).\n", "openamr-platform-hw", []),
+            ("Hub motor ZLLG80ASM250-L-B2.\n", "openamr-platform-hw", []),
+            ("Hub motor ZLLG80ASM250-L without brake.\n", "openamr-platform-hw", ["DRIVETRAIN"]),
+            ("CAN1 runs monitor-only in this build.\n", "x", ["BASE-CONTROLLER-GATES"]),
+            ("Monitor-only CAN is no longer acceptable; the firmware commands the drive.\n", "x", []),
+            ("The arm post is a MISUMI HFS6-60120.\n", "openamrobot-docs", ["ARM-MOUNT"]),
+            ("Arm post 60 x 120 mm.\n", "openamrobot-docs", ["ARM-MOUNT"]),
+            ("Arm post 60 x 60 mm.\n", "openamrobot-docs", []),
+            ("The arm post was 60 x 120 mm (HFS6-60120) until 4 Dec 2026.\n", "openamrobot-docs", []),
+        ]
+        for text, repo, want in cases:
+            self.assertEqual(self.ids("docs/a.md", text, repo), want, text)
 
 
 if __name__ == "__main__":

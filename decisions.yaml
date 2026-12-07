@@ -55,9 +55,33 @@ schema_version: 1
 in_force:
   source: P-03-rev20.6
   date: 2026-11-08
-  note: P-03 rev20.6 item 30 records the Build 1 decision baseline of 8 November 2026 (decisions D-01 to D-34, platform-lead rulings A1 to A9); P-03 rev20.4 item 28 and rev20.5 item 29 stay in force where item 30 does not change them; the roadmap model (openamrobot-docs) is the reference for component selection and placement; mass is under ledger review (MASS-LEDGER)
+  note: P-03 rev20.6 item 30 records the Build 1 decision baseline of 8 November 2026 (decisions D-01 to D-34, platform-lead rulings A1 to A9); P-03 rev20.4 item 28 and rev20.5 item 29 stay in force where item 30 does not change them; the roadmap model (openamrobot-docs) is the reference for component selection and placement; mass is under ledger review (MASS-LEDGER); the owner decisions of 26 November to 7 December 2026 (sources Owner decision 2026-11-26 to 2026-12-07, Owner plan 2026-12-05 and BOM-7.17-F) are recorded in the entries they change and are to be entered in P-03, which is still rev20.6
 
 sources:
+  Owner decision 2026-12-07:
+    title: "Platform decision of 7 December 2026 (hub-motor brake supply from a 24 V DC-DC converter; a stop removes power from traction, both arms and the lift; lift supplied directly from the battery bus; lift referencing by the Hall sensors inside the column and its limit switches at the top and bottom positions; upper-body geometry follows the latest full-robot CAD; arm post 60 x 60 mm; 530 mm is the retracted lift, 520 mm, plus the 10 mm plate that carries the arm post; the two arms keep the mutual arrangement of the arm maker's original OpenArm 2.0 model; the register is to be updated)"
+    evidence: decision record, not held in any repository; provenance only, CI never reads it; to be entered in P-03 (in_force stays P-03-rev20.6)
+  Owner plan 2026-12-05:
+    title: "Platform plan of record of 5 December 2026 (BOM 7.17-F is the reference; v2.0.0-rc.2 target 18 December 2026, conditional on its gates, with the code freeze on 11 December and the qualification freeze on 16 December; M1 8 January 2027; M2 15 January 2027; v2.0.0 22 January 2027; contingency 29 January 2027)"
+    evidence: plan document, not held in any repository; provenance only, CI never reads it; to be entered in P-03 (in_force stays P-03-rev20.6)
+  Owner decision 2026-12-04:
+    title: Platform decision of 4 December 2026 (arm post 60 x 60 mm), confirmed on 7 December 2026
+    evidence: decision record, not held in any repository; provenance only, CI never reads it; to be entered in P-03 (in_force stays P-03-rev20.6)
+  Owner decision 2026-12-03:
+    title: "Platform decision of 3 December 2026 (the base controller firmware moves fully to the STM32 and must be command-capable; a monitor-only CAN build is no longer acceptable)"
+    evidence: decision record, not held in any repository; provenance only, CI never reads it; to be entered in P-03 (in_force stays P-03-rev20.6)
+  Owner decision 2026-12-02:
+    title: "Platform decision stated on 2 December 2026 (drive Option A is the main layout; Option B, the existing lab robot, is the M1-Legacy bench path), carried by BOM 7.17-F of 3 December 2026"
+    evidence: decision record, not held in any repository; provenance only, CI never reads it; to be entered in P-03 (in_force stays P-03-rev20.6)
+  Owner decision 2026-11-28:
+    title: "Platform decision of 28 November 2026 (the Pilz PNOZ safety relay unit and the GX11CAC contactors are removed; two emergency-stop buttons and two normally open relays in series, coil control hardwired without the microcontroller, precharge kept; RESET short press resets, held 5 s requests an electronics reboot; the external 24 V DC-DC converters are removed; manual charging through the connector, wireless charging not fitted in this cycle with its space kept)"
+    evidence: decision record, not held in any repository; provenance only, CI never reads it; to be entered in P-03 (in_force stays P-03-rev20.6)
+  Owner decision 2026-11-26:
+    title: Platform decision of 26 November 2026 (no inductive stop sensors and no flag rod on the lift)
+    evidence: decision record, not held in any repository; provenance only, CI never reads it; to be entered in P-03 (in_force stays P-03-rev20.6)
+  BOM-7.17-F:
+    title: "OpenAMRobot 2.0 hardware BOM 7.17-F, 3 December 2026, with its drawings (Options A and B; a design issue that is not final: it releases no harness cut, power-on or powered motion; the reference issue per the owner plan of 5 December 2026)"
+    evidence: not held in any repository; provenance only, CI never reads it
   P-03-rev20.4:
     title: "OpenAMRobot 2.0 Decision Addendum rev20.4, 8 November 2026 (the addendum in force; item 27: K1/K2 GX11CAC under a sourcing exception, 4 Nov; item 28: owner decisions of 2, 3 and 8 Nov 2026: two battery trays, rear power module, K1/K2 without the Siemens fallback, receiver 15 mm offset, second E-stop on the adapter plate, fixed portrait ZX80 55 mm lower, head camera 60 mm, DOLD supplier CAD, arch backing plate, wiring rules)"
     evidence: plan-set document, not held in any repository; provenance only, CI never reads it
@@ -197,21 +221,23 @@ exclude:
 
 decisions:
   - id: BOM-ISSUE-IN-FORCE
-    title: Canonical hardware BOM issue for OpenAMRobot 2.0
-    summary: "BOM Issue 7.14 is the canonical 2.0 procurement BOM; Issue 7.15 is the source of the public roadmap parts extract."
-    fix_hint: "Name Issue 7.14 as canonical; Issue 7.15 only as the roadmap parts extract source; label older issues as superseded."
+    title: Hardware BOM issue in force for OpenAMRobot 2.0
+    summary: "BOM 7.17-F of 3 Dec 2026 is the reference BOM: a design issue, not final (no harness cut, power-on or motion release)."
+    fix_hint: "Name BOM 7.17-F (3 Dec 2026) as the reference, a design issue that is not final; label Issue 7 to 7.16 as superseded."
     kind: value
     status: recorded
-    value: OpenAMRobot 2.0 Detailed Hardware BOM, Issue 7.14 (27 October 2026, with the 1 November 2026 changes)
+    value: "OpenAMRobot 2.0 hardware BOM 7.17-F (3 December 2026, Options A and B): the reference issue; a design issue that is not final (it releases no harness cut, power-on or powered motion)"
     public_extract:
       source: BOM-Issue-7.15
       scope: "the public roadmap parts extract in openamrobot-docs (hardware page PARTS, embedded part details, bom_coverage.csv, mass_export.yaml bom_issue) is imported from BOM Issue 7.15"
-      canonical: "no: Issue 7.14 stays the canonical procurement baseline until the BOM owner confirms Issue 7.15 (not recorded in this register as of 2026-11-10)"
+      canonical: "no: Issue 7.15 is only the source of the parts extract on the documentation site; the reference BOM is 7.17-F (owner plan of 5 Dec 2026) and the extract is to follow it"
     unit: none
-    date: 2026-11-01
-    review_by: 2026-12-13
-    source: {document: P-03-rev20.2, item: "item 26 (BOM Issue 7.14)"}
+    date: 2026-12-05
+    review_by: 2027-01-16
+    source: {document: Owner plan 2026-12-05, item: "BOM 7.17-F is the reference (BOM-7.17-F, 3 Dec 2026: a design issue, no harness cut, power-on or motion release); to be entered in P-03"}
     supersedes:
+      - {value: "Issue 7.16 (28 November 2026)", source: "working issue that carried the owner decisions of 26 and 28 Nov 2026 (never recorded in this register); replaced by BOM 7.17-F (Owner plan 2026-12-05)"}
+      - {value: "Issue 7.14 (27 October 2026, with the 1 November 2026 changes), the canonical procurement BOM", source: "P-03-rev20.2 item 26; replaced by BOM 7.17-F as the reference (Owner plan 2026-12-05)"}
       - {value: Issue 7.11, source: "earlier issue; replaced by Issue 7.14 per P-03-rev20.2 item 26"}
       - {value: Issue 7.10, source: "P-03-rev19.6 BOM issue in force (BOM Issue 7.10)"}
       - {value: Issue 7.8, source: "P-03-rev19.2 BOM issue in force (BOM Issue 7.8)"}
@@ -227,16 +253,19 @@ decisions:
     check:
       - pattern: '(?P<found>(?:canonical|in force|of record)[^\n]{0,40}\bIssue\s*6\b|\bIssue\s*6\b[^\n]{0,40}\b(?:canonical|in force|of record))'
         unless: 'supersed|replaced|previous|earlier'
-        message: BOM Issue 7.14 is the canonical hardware BOM (P-03 rev20.2 item 26)
+        message: BOM 7.17-F of 3 Dec 2026 is the reference hardware BOM (owner plan of 5 Dec 2026)
       - pattern: '(?P<found>B-01[^\n]{0,60}\b(?:canonical|current))'
         unless: 'supersed'
         message: B-01 is superseded
-      - pattern: '(?P<found>(?:canonical|in force|of record)[^\n]{0,40}\bIssue\s*7(?!\.14\b)(?:\.\d+)?\b|\bIssue\s*7(?!\.14\b)(?:\.\d+)?\b[^\n]{0,40}\b(?:canonical|in force|of record))'
+      - pattern: '(?P<found>(?:canonical|in force|of record)[^\n]{0,40}\bIssue\s*7(?!\.17\b)(?:\.\d+)?\b|\bIssue\s*7(?!\.17\b)(?:\.\d+)?\b[^\n]{0,40}\b(?:canonical|in force|of record))'
         unless: 'supersed|replaced|previous|earlier|historical'
-        message: BOM Issue 7.14 is the canonical hardware BOM; Issue 7 to 7.13 (including 7.10 and 7.11) are retired, and Issue 7.15 is the roadmap parts extract source, not canonical (P-03 rev20.2 item 26)
+        message: BOM 7.17-F of 3 Dec 2026 is the reference hardware BOM (a design issue, not final); Issue 7 to 7.16 are superseded, and Issue 7.15 is only the roadmap parts extract source (owner plan of 5 Dec 2026)
+      - pattern: '(?P<found>\b7\.17-?F\b[^\n]{0,40}\b(?:is|as) (?:the )?final\b|\bfinal BOM\b[^\n]{0,20}\b7\.17-?F\b)'
+        unless: '\bnot\b|\bno\b|until|before|once'
+        message: BOM 7.17-F is a design issue and is not final (no harness cut, power-on or motion release)
     verification:
-      machine: Issue 6, Issue 7 to 7.13 (including 7.10 and 7.11) or B-01 presented as the canonical BOM; citations of P-03 rev18.1 line 7
-      human: {reviewer: platform-lead, evidence: the BOM file header and issue number in the released BOM}
+      machine: Issue 6, Issue 7 to 7.16 or B-01 presented as the canonical BOM; BOM 7.17-F presented as final; citations of P-03 rev18.1 line 7
+      human: {reviewer: platform-lead, evidence: "the BOM 7.17-F workbook header, its issue date and its release statement"}
     owner: platform-lead
 
   - id: MAST-INSTALL-HEIGHT
@@ -527,28 +556,32 @@ decisions:
 
   - id: DRIVETRAIN
     title: Drivetrain
-    summary: "Two ZLTECH ZLLG80ASM250-L-B hub motors with brakes, one ZLAC8015D driver on CAN1."
-    fix_hint: "Name the ZLLG80ASM250-L-B; brakes 6 Nm per ZLTECH 18 Oct 2026 (5 vs 6 Nm open, D-25); fail-safe needs evidence."
+    summary: "Option A (main): two ZLTECH ZLLG80ASM250-L-B2 hub motors, one ZLAC8015D on CAN1; Option B: M1-Legacy bench path."
+    fix_hint: "Name the ZLLG80ASM250-L-B2 (Option A, main layout); Option B is the M1-Legacy bench path; fail-safe needs evidence."
     kind: value
     status: recorded
     values:
-      - Two ZLTECH ZLLG80ASM250-L-B hub motors with brakes, one ZLAC8015D V4.2 driver on CAN1 (CANopen), 200 mm wheels
+      - "Option A, the main layout (owner decision stated 2 Dec 2026, carried by BOM 7.17-F): two ZLTECH ZLLG80ASM250-L-B2 hub motors with brakes, one ZLAC8015D V4.2 driver on CAN1 (CANopen), 200 mm wheels, STM32H723 base controller (see BASE-CONTROLLER-IO)"
+      - "Option B, the M1-Legacy bench path: the existing lab robot with two ZD ZBLD drives and AS5040 encoders; no date set"
+      - "hub-motor brake supply: a 24 V DC-DC converter (owner decision of 7 Dec 2026, see POWER-RAILS)"
       - "hub-motor brakes (ZLTECH 18 Oct 2026): 24 V, 12.5 W per motor, 6 Nm holding, release at most 100 ms, engagement at most 30 ms without diode"
       - "open question (decision D-25, openamr-platform-hw issue #14): 5 Nm (ZLTECH email 21 Sep 2026) and 100 kg per pair (drawing) against 6 Nm and 120 kg per pair (written answer 18 Oct 2026); the dynamic-stop duty of the brake is not answered; brake release gating is decided by the electrical owner"
     unit: none
-    date: 2026-11-08
-    review_by: 2026-12-13
-    source: {document: P-03-rev20.6, item: "item 30 (D-25 evidence hold, 8 Nov 2026); hub-motor brake data per P-03-rev20.2 item 26 (ZLTECH 18 Oct 2026); motors and driver per P-00-rev18.1 txt 16"}
+    date: 2026-12-07
+    review_by: 2027-01-18
+    source: {document: Owner decision 2026-12-07, item: "hub-motor brake supply; drive Option A (main layout) and Option B (M1-Legacy bench path) per Owner decision 2026-12-02 and BOM-7.17-F (motor part ZLLG80ASM250-L-B2); D-25 evidence hold per P-03-rev20.6 item 30; hub-motor brake data per P-03-rev20.2 item 26 (ZLTECH 18 Oct 2026)"}
     supersedes:
+      - {value: "Two ZLTECH ZLLG80ASM250-L-B hub motors with brakes, one ZLAC8015D V4.2 driver on CAN1 (CANopen), 200 mm wheels (one drivetrain, no drive options)", source: "P-00-rev18.1 txt 16; replaced by Owner decision 2026-12-02 and BOM-7.17-F (Option A with the motor part ZLLG80ASM250-L-B2 as the main layout, Option B as the bench path)"}
       - {value: "brake ratings pending supplier evidence", source: "P-00-rev18.1 txt 16 (register fix_hint until P-03-rev20.2 item 26)"}
     applies_to:
       repositories: ["openamr-platform-*", "openamr-upperbody-*", "openamrobot-docs", "openamrobot-release", ".github"]
       files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.xacro", "**/*.urdf"]
     check:
       - pattern: '(?P<found>ZLLG80ASM250-L)(?!-B)\b'
-        message: the selected motor variant is ZLLG80ASM250-L-B
+        message: the Option A motor is the ZLLG80ASM250-L-B2, the variant with brakes (BOM 7.17-F)
       - pattern: '(?P<found>ZL ?TECH[^\n]{0,40}\b(?:alternative|option(?:al)?)\b)'
-        message: ZLTECH is the selected 2.0 drivetrain, not an option
+        unless: 'Option A\b|main (?:layout|option)'
+        message: the ZLTECH drivetrain is Option A, the main layout, not an optional extra (owner decision stated 2 Dec 2026)
       - pattern: '(?P<found>fail-safe brakes?)'
         unless: 'pending|F2A|verif|not yet|unverified'
         message: brake ratings are recorded (ZLTECH 18 Oct 2026); the fail-safe behaviour still needs verification evidence
@@ -593,26 +626,30 @@ decisions:
       - Gate B, Jetson with the STM32H723ZG (NUCLEO-H723ZG bench board) and the ZLTECH drivers
       - the ICM-42688-P on the TDK EV_ICM-42688-P board (SPI4, Mode 0) is the OpenAMRobot 2.0 IMU, WHO_AM_I 0x47 at boot; it replaces the MIKROE-4237 board (same sensor); the MPU6500 stays the Gate A (legacy) IMU
       - no click shield on the NUCLEO-H723ZG; the IMU board and the CAN isolator are wired directly to SPI4 and FDCAN2
-      - STM32 go/no-go 6 November 2026; fallback is the validated legacy Teensy/PWM build behind I8
+      - "the base controller firmware moves fully to the STM32 (owner decision of 3 Dec 2026); it must be command-capable; a monitor-only CAN build is no longer acceptable"
     unit: none
-    date: 2026-11-01
-    review_by: 2026-12-13
-    source: {document: P-03-rev20.2, item: "item 26 (IMU board TDK EV_ICM-42688-P, no click shield); Gate A/B distinction and IMU per P-03-rev19.0 item 19 (base-controller IMU)"}
+    date: 2026-12-03
+    review_by: 2027-01-14
+    source: {document: Owner decision 2026-12-03, item: "base controller firmware fully on the STM32 and command-capable; IMU board TDK EV_ICM-42688-P and no click shield per P-03-rev20.2 item 26; Gate A/B distinction and IMU per P-03-rev19.0 item 19 (base-controller IMU)"}
     supersedes:
+      - {value: "STM32 go/no-go 6 November 2026; fallback is the validated legacy Teensy/PWM build behind I8", source: "P-03-rev19.0 item 19; replaced by Owner decision 2026-12-03 (the firmware moves fully to the STM32)"}
       - {value: "the ICM-42688-P (MIKROE-4237, SPI) is the OpenAMRobot 2.0 IMU", source: "P-03-rev19.0 item 19 (base-controller IMU); board replaced by P-03-rev20.2 item 26"}
       - {value: "ICM-42688-P enters the manufacturing BOM only after side-by-side robot evidence; adoption decision 20 November 2026", source: "P-00-rev18.1 txt 63, 101, 106, 344; I8-WP adoption gate"}
     applies_to: {repositories: ["*"], files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]}
     check:
       - pattern: '(?P<found>Teensy[^\n]{0,20}\bbench target)'
-        message: Teensy is the Gate A controller and the release fallback, not a bench target
+        message: Teensy is the Gate A (legacy) controller, not a bench target; the firmware moves fully to the STM32 (owner decision of 3 Dec 2026)
       - pattern: '\b(?P<found>MPU6050)\b'
         unless: 'would return|labeled|labelled|assumed|not a real|instead of|USE_MPU6050|driver'
         message: the Gate A IMU is the MPU6500
       - pattern: '(?P<found>\bMIKROE-?4237\b)'
         unless: 'supersed|replac|historical|legacy|earlier|previous|no longer|\bwas\b|instead of'
         message: the 2.0 IMU board is the TDK EV_ICM-42688-P on SPI4; MIKROE-4237 is superseded (P-03 rev20.2 item 26)
+      - pattern: '(?P<found>\bmonitor[- ]only\b[^\n]{0,40}\bCAN ?[123]?\b|\bCAN ?[123]?\b[^\n]{0,40}\bmonitor[- ]only\b)'
+        unless: 'no longer|\bnot\b|supersed|historical|earlier|previous|stale|to be corrected'
+        message: the base controller firmware must be command-capable; monitor-only CAN is no longer acceptable (owner decision of 3 Dec 2026)
     verification:
-      machine: Teensy called a bench target, MPU6050 named as the IMU, MIKROE-4237 presented as the current IMU board
+      machine: Teensy called a bench target, MPU6050 named as the IMU, MIKROE-4237 presented as the current IMU board, a monitor-only CAN build presented as acceptable
       human: {reviewer: platform-lead, evidence: "Gate A test log, STM32 go/no-go record, ICM-42688-P WHO_AM_I 0x47 boot log on the EV_ICM-42688-P over SPI4"}
     owner: platform-lead
 
@@ -745,10 +782,11 @@ decisions:
       - mounted on the lift carriage, held at its ends by the mount supplied with the OpenArm set, on a pitch bracket on the arm-profile top
       - lens 0.060 m ahead of and 0.223 m above the arm mount point, centred; 1223 mm at L1000 and 1573 mm at L1350 (height unchanged)
       - pitch 15 to 35 degrees down in 5 degree steps about the lens line, baseline 30 degrees
+      - "under review against the CAD (owner decision of 7 Dec 2026): upper-body geometry follows the latest full-robot CAD, which supersedes the owner corrections of 2 and 8 Nov 2026 where they differ"
     unit: none
     date: 2026-11-08
     review_by: 2026-12-20
-    source: {document: P-03-rev20.4, item: "item 28 (owner decision 8 Nov 2026): lens 0.060 m ahead of the arm mount, height unchanged; pitch per P-03-rev20.1 item 15 (value of the P-03-rev20.0 28 Oct 2026 correction, unchanged); camera identity per P-03-rev18.7 item 15"}
+    source: {document: P-03-rev20.4, item: "item 28 (owner decision 8 Nov 2026): lens 0.060 m ahead of the arm mount, height unchanged; pitch per P-03-rev20.1 item 15 (value of the P-03-rev20.0 28 Oct 2026 correction, unchanged); camera identity per P-03-rev18.7 item 15; under review per Owner decision 2026-12-07"}
     supersedes:
       - {value: "lens 0.057 m ahead of and 0.223 m above the arm mount point", source: "Alex decision 2026-11-02; replaced by P-03-rev20.4 item 28 (8 Nov 2026)"}
       - {value: "lens 0.042 m ahead of and 0.223 m above the arm mount point", source: "P-03-rev20.1 item 18; replaced by Alex decision 2026-11-02"}
@@ -773,21 +811,25 @@ decisions:
 
   - id: POWER-RAILS
     title: Power rails; no 12 V rail
-    summary: "25.6 V battery bus, regulated 24 V and 5 V branches; there is no 12 V rail."
-    fix_hint: "Remove the 12 V rail from 2.0 text, or label it as legacy."
+    summary: "25.6 V battery bus and regulated 5 V; one 24 V DC-DC converter, for the hub-motor brakes only; no 12 V rail."
+    fix_hint: "Remove the 12 V rail and the removed 24 V converters from 2.0 text, or label them as legacy or removed."
     kind: exclusion
     status: recorded
     values:
       - main battery bus 25.6 V nominal (not a regulated 24 V rail)
-      - regulated 24 V branch (safety relay, peripherals); the brake-release supply comes from the actuator side, see ESTOP-SCOPE
+      - "the external 24 V DC-DC converters are removed (owner decision of 28 Nov 2026, BOM 7.17-F); there is no general regulated 24 V rail"
+      - "hub-motor brake supply: a 24 V DC-DC converter (owner decision of 7 Dec 2026); it is the only 24 V converter; the part is to be named in the BOM; BOM 7.17-F (driver brake outputs, no converter) and its drawings are to follow"
+      - "the lift is supplied directly from the battery bus (owner decision of 7 Dec 2026), see LIFT"
       - regulated 5 V (includes the navigation LiDAR)
-      - "SAFE 24 V converter for lift and brake release: MEAN WELL DDR-240B-24 (16.8 to 33.6 V in, 24 V 10 A, 240 W) behind F-LIFT 15 A, 2.5 mm2 (P-03 rev20.2 item 26)"
       - no 12 V rail
     unit: V
-    date: null
-    review_by: 2026-12-13  # six weeks after this register update (2026-11-01)
-    source: {document: P-03-rev18.1, item: "item 2 line 10; P-03-rev18.4 item 13; brake-release supply per P-03-rev19.2 item 20; SAFE 24 V converter per P-03-rev20.2 item 26"}
+    date: 2026-12-07
+    review_by: 2027-01-18
+    source: {document: Owner decision 2026-12-07, item: "hub-motor brake supply from a 24 V DC-DC converter and the lift directly from the battery bus; external 24 V converters removed per Owner decision 2026-11-28; no 12 V rail per P-03-rev18.1 item 2 line 10"}
     supersedes:
+      - {value: "regulated 24 V branch (safety relay, peripherals); the brake-release supply comes from the actuator side, see ESTOP-SCOPE", source: "P-03-rev18.4 item 13 and P-03-rev19.2 item 20; replaced by Owner decision 2026-11-28 (no external 24 V converters) and Owner decision 2026-12-07 (24 V DC-DC converter for the hub-motor brakes)"}
+      - {value: "SAFE 24 V converter for lift and brake release: MEAN WELL DDR-240B-24 (16.8 to 33.6 V in, 24 V 10 A, 240 W) behind F-LIFT 15 A, 2.5 mm2 (P-03 rev20.2 item 26)", source: "P-03-rev20.2 item 26; replaced by Owner decision 2026-11-28 (converter removed) and Owner decision 2026-12-07 (lift directly from the battery bus)"}
+      - {value: "hub-motor brake release from the driver brake outputs, no converter", source: "BOM-7.17-F (state of 3 Dec 2026); replaced by Owner decision 2026-12-07"}
       - {value: "regulated 24 V branch (safety relay, brake coils, peripherals)", source: "P-03-rev18.4 item 13"}
     applies_to:
       repositories: ["openamr-platform-*", "openamr-upperbody-*", "openamrobot-docs"]
@@ -799,9 +841,12 @@ decisions:
       - pattern: '(?P<found>24\s*V?\s*(?:->|→|to)\s*5\s*V?\s*/\s*12\s*V)'
         unless: 'legacy|Gate A'
         message: there is no 12 V rail in 2.0
+      - pattern: '(?P<found>\bDDR-240B-24\b|\bRSD-100B-24\b|\bSAFE 24 V converter\b)'
+        unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|replaced|\bwas\b|\bwere\b|\bnot\b|(?-i:\b[Nn]o\b)|without'
+        message: the external 24 V DC-DC converters are removed (owner decision of 28 Nov 2026); only the hub-motor brakes have a 24 V DC-DC converter (owner decision of 7 Dec 2026)
     verification:
-      machine: a 12 V rail or a 24 V to 5/12 V converter in text
-      human: {reviewer: platform-lead, evidence: "power distribution schematic, including the DDR-240B-24 SAFE 24 V branch behind F-LIFT"}
+      machine: a 12 V rail or a 24 V to 5/12 V converter in text; the removed 24 V converters presented as current
+      human: {reviewer: platform-lead, evidence: "power distribution schematic showing no external 24 V converter except the hub-motor brake converter, and the lift on the battery bus"}
     owner: platform-lead
 
   - id: DOCK-NO-CONTACTS
@@ -888,22 +933,29 @@ decisions:
 
   - id: SAFETY-PROCUREMENT
     title: Safety-chain procurement boundary (record only; this register implements no safety function)
-    summary: "Two E-stops into a Pilz PNOZ s3 with monitored reset; K1, K2 Gigavac GX11CAC with linked NC auxiliaries."
-    fix_hint: "Name the PNOZ s3 and Gigavac GX11CAC K1/K2; label LEV100H and K1/K2 firmware feedback as superseded."
+    summary: "Two E-stops (two NC contacts each), two NO relays in series, hardwired coils, precharge; no PNOZ, no GX11CAC."
+    fix_hint: "Label the Pilz PNOZ and the GX11CAC contactors as removed (28 Nov 2026); the relay parts are candidates on hold."
     kind: limit
     status: recorded
     values:
-      - "exactly two E-stops; base front Schneider XB4BS8445 with one ZBE-102 block; second Schneider XB4BS8445 with ZBE-102 on top of the moving adapter plate, centred, behind the arm post, button up (about 0.90 / 1.08 / 1.25 m above the floor at L1000 / L1175 / L1350); no longer on the static column"
-      - dual channel into a Pilz PNOZ s3 24 V DC (750103) with monitored manual reset
-      - K1 and K2 Gigavac GX11CAC (150 A, 24 V coil with internal suppression), normally open, in series; each with one SPST-NC auxiliary, mechanically linked, in the PNOZ reset loop
-      - "K1/K2 decided: Gigavac GX11CAC (option A); the industrial contactors of option B (Schneider LC1D80BD, 186 mm deep; Siemens 3RT2045, 152 mm deep) are rejected because they do not fit under the cover above the rear power plate (about 165 mm)"
-      - ordering (BUY-32) is gated on the GX11CAC datasheet checks
+      - "the Pilz PNOZ safety relay unit and the Gigavac GX11CAC contactors are removed (owner decision of 28 Nov 2026)"
+      - "exactly two emergency-stop buttons, each with two independent normally closed contacts"
+      - "two normally open relays in series; their coil control is hardwired, without the microcontroller; precharge is kept"
+      - "the relay parts are candidates on hold (BOM 7.17-F); none is a released part"
+      - "there is no approved start, latch, stop and release sequence yet; this register defines none (electrical owner)"
+      - "E-stop buttons as recorded on 3 Nov 2026: Schneider XB4BS8445 with ZBE-102; BOM 7.17-F leaves the assembled button part open (electrical owner)"
+      - "second E-stop position: the top of the moving adapter plate, centred, behind the arm post, button up (owner decision of 2 Nov 2026) is under review against the CAD (owner decision of 7 Dec 2026); not on the static column"
       - CTL-004 is bench-only until an installed solution is qualified (P-03-rev18.1 item 5, unchanged)
     unit: none
-    date: 2026-11-03
-    review_by: 2026-12-15
-    source: {document: Alex decision 2026-11-03, item: "builds on the decision of 2 Nov 2026; second E-stop position on the moving adapter plate; K1/K2 option A decided 3 Nov 2026 on the rear power owner's layout report rev 2 (option B does not fit the plate height); contactors per P-03-rev19.6 item 22; E-stops and PNOZ per P-03-rev19.2 items 5 and 20; detail in E-01-rev1.3"}
+    date: 2026-11-28
+    review_by: 2027-01-09
+    source: {document: Owner decision 2026-11-28, item: "no Pilz PNOZ and no GX11CAC contactors; two E-stop buttons and two normally open relays in series, hardwired coil control without the microcontroller, precharge kept; relay parts on hold per BOM-7.17-F; second E-stop position under review per Owner decision 2026-12-07; CTL-004 per P-03-rev18.1 item 5"}
     supersedes:
+      - {value: "dual channel into a Pilz PNOZ s3 24 V DC (750103) with monitored manual reset", source: "P-03-rev19.2 items 5 and 20; removed by Owner decision 2026-11-28"}
+      - {value: "K1 and K2 Gigavac GX11CAC (150 A, 24 V coil with internal suppression), normally open, in series; each with one SPST-NC auxiliary, mechanically linked, in the PNOZ reset loop", source: "P-03-rev19.6 item 22; removed by Owner decision 2026-11-28"}
+      - {value: "K1/K2 decided: Gigavac GX11CAC (option A); the industrial contactors of option B (Schneider LC1D80BD, 186 mm deep; Siemens 3RT2045, 152 mm deep) are rejected because they do not fit under the cover above the rear power plate (about 165 mm)", source: "Alex decision 2026-11-03; removed by Owner decision 2026-11-28"}
+      - {value: "ordering (BUY-32) is gated on the GX11CAC datasheet checks", source: "P-03-rev19.6 item 22; no longer applies after Owner decision 2026-11-28"}
+      - {value: "exactly two E-stops; base front Schneider XB4BS8445 with one ZBE-102 block; second Schneider XB4BS8445 with ZBE-102 on top of the moving adapter plate, centred, behind the arm post, button up (about 0.90 / 1.08 / 1.25 m above the floor at L1000 / L1175 / L1350); no longer on the static column", source: "Alex decision 2026-11-03; contacts restated by Owner decision 2026-11-28, position under review per Owner decision 2026-12-07"}
       - {value: "second E-stop: Schneider XB4BS8445 with ZBE-102 on the rear face of the static lift column, close to its upper edge (placeholder position until M-09)", source: "P-03-rev20.0 item 24; replaced by Alex decision 2026-11-02"}
       - {value: "second E-stop: chest button from the OpenArm kit", source: "P-03-rev19.2 items 5 and 20; replaced by P-03-rev20.0 item 24"}
       - {value: "K1 and K2 TE KILOVAC LEV100H, normally open, in series; auxiliary NC contacts in the reset circuit (EDM); the linked-auxiliary variant is gate EDM-STOP before ordering", source: "P-03-rev19.2 items 5 and 20, E-01-rev1.1"}
@@ -912,8 +964,8 @@ decisions:
     applies_to: {repositories: ["*"], files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]}
     check:
       - pattern: '(?P<found>(?:EDM|linked[- ]feedback) variant[^\n]{0,30}\b(?:selected|chosen|decided))'
-        unless: '\bnot\b|unselected|open|EDM-STOP|GX11CAC|BUY-32'
-        message: the linked-auxiliary contactor is the Gigavac GX11CAC; ordering (BUY-32) is gated on the datasheet checks (P-03 rev19.6 item 22)
+        unless: '\bnot\b|unselected|open|EDM-STOP'
+        message: no linked-auxiliary (EDM) contactor variant is selected; the GX11CAC contactors are removed and the relay parts are candidates on hold (owner decision of 28 Nov 2026)
       - pattern: '(?P<found>fine for prototyp\w*|single[- ]contact[^\n]{0,30}e-?stop)'
         message: no single-channel or uncertified E-stop recommendation
       - pattern: '(?P<found>CTL-004[^\n]{0,60}\b(?:installed|robot interface))'
@@ -921,19 +973,22 @@ decisions:
         message: CTL-004 is bench-only
       - pattern: '(?P<found>automotive relays?[^\n]{0,40}\b(?:E-?stop|K1|K2|contactors?)\b|\b(?:E-?stop|K1|K2)\b[^\n]{0,40}automotive relays?)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|v0\.0\.1|\bnot\b|never|Gate A'
-        message: K1 and K2 are Gigavac GX11CAC contactors; automotive relays are not the 2.0 E-stop (P-03 rev19.6 item 22)
+        message: automotive relays are not the 2.0 E-stop; the two series relays are candidates on hold in BOM 7.17-F (owner decision of 28 Nov 2026)
       - pattern: '(?P<found>\bLEV100H?\b)'
         unless: 'supersed|legacy|historical|replaced|removed|dropped|no longer|earlier|previous|v0\.0\.1'
-        message: K1 and K2 are Gigavac GX11CAC contactors; label LEV100H material as superseded (P-03 rev19.6 item 22)
+        message: label LEV100H material as superseded; the GX11CAC that replaced it is removed as well (owner decision of 28 Nov 2026)
       - pattern: '(?P<found>\bOpenArm(?:[- ][\w.]+)?[- ]kit\b[^\n]{0,50}\b(?:E-?stop|button)\b|\b(?:chest|second) (?:E-?stop|button)\b[^\n]{0,50}\bOpenArm(?:[- ][\w.]+)?[- ]kit\b)'
         unless: 'supersed|historical|\bwas\b|replac'
-        message: the second E-stop is a Schneider XB4BS8445 with ZBE-102 on the moving adapter plate, not the OpenArm kit button (P-03 rev20.0 item 24, Alex decision 2026-11-02)
+        message: the second E-stop is not the OpenArm kit button (P-03 rev20.0 item 24)
       - pattern: '(?P<found>\b(?:second|upper|column|lift) E-?stop\b[^\n]{0,80}\bstatic (?:lift )?column\b|\bE-?stop\b[^\n]{0,40}\bon (?:the )?(?:rear face of the )?static (?:lift )?column\b)'
         unless: 'supersed|historical|\bwas\b|replac|no longer|earlier|previous|\bnot\b'
-        message: the second E-stop sits on top of the moving adapter plate, behind the arm post, button up; no longer on the static column (Alex decision 2026-11-02)
+        message: the second E-stop is no longer on the static column (owner decision of 2 Nov 2026); its position is under review against the CAD (owner decision of 7 Dec 2026)
+      - pattern: '(?P<found>\bPNOZ\b|\bGX11CAC\b)'
+        unless: 'supersed|legacy|historical|replaced|removed|dropped|no longer|earlier|previous|\bwas\b|\bwere\b|\bnot\b|(?-i:\b[Nn]o\b)|without'
+        message: the Pilz PNOZ safety relay unit and the GX11CAC contactors are removed (owner decision of 28 Nov 2026); label them as removed
     verification:
-      machine: text claiming the EDM variant is chosen without the GX11CAC or BUY-32, recommending a single-channel or uncertified E-stop, presenting CTL-004 as installed, naming automotive relays as the 2.0 E-stop, LEV100H outside superseded or historical context, the OpenArm kit button as the chest or second E-stop, or the second E-stop on the static column
-      human: {reviewer: platform-lead, evidence: "safety-chain design, GX11CAC datasheet checks for BUY-32 and component certificates; two human approvals per the repository ruleset"}
+      machine: the Pilz PNOZ or the GX11CAC outside removed or historical context, text claiming an EDM variant is chosen, recommending a single-channel or uncertified E-stop, presenting CTL-004 as installed, naming automotive relays as the 2.0 E-stop, LEV100H outside superseded or historical context, the OpenArm kit button as the chest or second E-stop, or the second E-stop on the static column
+      human: {reviewer: platform-lead, evidence: "the electrical owner's approved safety-chain circuit and sequence, relay datasheet checks and component certificates; two human approvals per the repository ruleset"}
     owner: electrical-owner
 
   - id: SAFETY-CHAIN-IO
@@ -943,6 +998,7 @@ decisions:
     kind: configuration
     status: recorded
     values:
+      - "under review (electrical owner): the Pilz PNOZ and the charge relay KCHG are not fitted (owner decision of 28 Nov 2026, BOM 7.17-F); the lines below describe the controller I/O of the earlier chain, and the controller I/O for the new chain is not approved"
       - Y32 read through one ISO1212 module
       - base E-stop spare NO contact as a diagnostic input
       - RESET NC contact input
@@ -953,7 +1009,7 @@ decisions:
     unit: none
     date: 2026-11-08
     review_by: 2026-12-20
-    source: {document: P-03-rev20.5, item: "item 29 (decision D-09: TPL7407LDR on Adafruit 1207, platform-lead Slack 4 Nov 2026); controller I/O per P-03-rev19.6 item 22, detail in E-01-rev1.3"}
+    source: {document: P-03-rev20.5, item: "item 29 (decision D-09: TPL7407LDR on Adafruit 1207, platform-lead Slack 4 Nov 2026); controller I/O per P-03-rev19.6 item 22, detail in E-01-rev1.3; under review after Owner decision 2026-11-28"}
     supersedes:
       - {value: "separate K1/K2 contactor feedback read by the firmware", source: "earlier contactor design; replaced by the linked auxiliaries in the PNOZ reset loop, P-03-rev19.6 item 22"}
     applies_to: {repositories: ["*"], files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]}
@@ -968,21 +1024,25 @@ decisions:
 
   - id: ESTOP-SCOPE
     title: E-stop scope; actuator power only
-    summary: "An E-stop cuts actuator power only (traction, arms, lift); Jetson, 5 V and regulated 24 V stay powered."
-    fix_hint: "Say the E-stop removes actuator power and engages the brakes; the Jetson and logic rails stay powered."
+    summary: "An E-stop removes actuator power only (traction, both arms, lift); the Jetson and the 5 V rail stay powered."
+    fix_hint: "Say the E-stop removes power from traction, both arms and the lift; the Jetson and the 5 V rail stay powered."
     kind: limit
     status: recorded
     values:
       - an E-stop cuts actuator power only (traction, both arms, lift)
-      - the Jetson, the 5 V rail and the regulated 24 V rail stay powered
+      - "confirmed by the owner decision of 7 Dec 2026: a stop removes power from traction, both arms and the lift; this supersedes the traction-only stop of 1 Dec 2026 shown on the BOM 7.17-F drawings, which are to be corrected (electrical owner); how the arms and the lift are switched is not defined here"
+      - "the Jetson and the 5 V rail stay powered"
+      - "under review (electrical owner): the hub-motor brakes are supplied by a 24 V DC-DC converter (owner decision of 7 Dec 2026, see POWER-RAILS); what a stop does to the brakes in the new chain is not approved, and the brake and Category 0 lines below record P-03 rev20.5 item 29"
       - brake release is fed from the actuator side, so an E-stop engages the brakes
       - "the E-stop is Category 0: motor power is cut and the two spring-applied holding brakes stop the robot; normal and software stops are made by the ZLAC8015D"
       - "stop distance at most 0.15 m is a physical acceptance test (evidence hold, see SPEED-CEILING)"
     unit: none
-    date: 2026-11-08
-    review_by: 2026-12-20
-    source: {document: P-03-rev20.5, item: "item 29 (decision D-07: Category 0 E-stop on the holding brakes); scope per P-03-rev19.2 item 20, detail in E-01-rev1.1"}
+    date: 2026-12-07
+    review_by: 2027-01-18
+    source: {document: Owner decision 2026-12-07, item: "a stop removes power from traction, both arms and the lift (confirms the scope of P-03-rev19.2 item 20); Category 0 per P-03-rev20.5 item 29 (decision D-07), under review; detail in E-01-rev1.1"}
     supersedes:
+      - {value: "traction-only stop: the arms and the lift stay powered (state of 1 Dec 2026, BOM 7.17-F drawings)", source: "BOM-7.17-F drawings; replaced by Owner decision 2026-12-07 (traction, both arms and the lift)"}
+      - {value: "the Jetson, the 5 V rail and the regulated 24 V rail stay powered", source: "P-03-rev19.2 item 20; the regulated 24 V rail is removed by Owner decision 2026-11-28"}
       - {value: "dynamic stopping on E-stop stays with the ZLAC8015D", source: "P-03-rev20.2 item 21 and E-01 rev1.7 section 4; replaced by P-03-rev20.5 item 29 (Category 0 on the holding brakes)"}
     applies_to:
       repositories: ["openamr-platform-*", "openamr-upperbody-*", "openamrobot-docs", "openamrobot-ui"]
@@ -990,7 +1050,7 @@ decisions:
     check:
       - pattern: '(?P<found>\bE-?stop\b[^\n]{0,40}\b(?:cuts|removes|kills|disconnects) (?:all|the whole robot|system) power\b|\bE-?stop\b[^\n]{0,40}\b(?:powers? (?:down|off)|shuts? down) the Jetson\b)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|v0\.0\.1|\bnot\b|never|actuator'
-        message: an E-stop cuts actuator power only; the Jetson, 5 V and regulated 24 V stay powered (P-03 rev19.2 item 20)
+        message: an E-stop removes actuator power only (traction, both arms, lift); the Jetson and the 5 V rail stay powered (owner decision of 7 Dec 2026)
     verification:
       machine: text saying an E-stop cuts all power or shuts down the Jetson
       human: {reviewer: platform-lead, evidence: "E-01 rev1.1 power distribution, the hardwired safety-chain test record and the measured E-stop stop distance and delay chain; two human approvals per the repository ruleset"}
@@ -998,19 +1058,23 @@ decisions:
 
   - id: RESET-BUTTON
     title: One RESET button
-    summary: "One RESET button (Schneider XB4BW36B5): short press = PNOZ reset; hold 5 s = Jetson reboot, then controller reset."
+    summary: "One RESET button: short press resets; held 5 s requests an electronics reboot; no separate electronics-reset button."
     fix_hint: "Describe the single RESET button; there is no separate electronics-reset button; disconnect OFF/ON is the hard restart."
     kind: configuration
     status: recorded
     values:
       - one RESET button, Schneider XB4BW36B5 (1NO + 1NC)
-      - short press is the PNOZ monitored reset; motion still needs a command
-      - hold 5 s and the controller requests a Jetson reboot, then resets itself
+      - "short press resets (the safety reset; there is no PNOZ); motion still needs a command"
+      - "held 5 s requests an electronics reboot"
+      - "the button part above is as recorded on 15 Oct 2026; BOM 7.17-F leaves the button part and its contacts open (electrical owner)"
       - no separate electronics-reset button; disconnect OFF/ON is the hard restart
     unit: none
-    date: 2026-10-15
-    review_by: 2026-11-26
-    source: {document: P-03-rev19.2, item: "item 20; detail in E-01-rev1.1"}
+    date: 2026-11-28
+    review_by: 2027-01-09
+    source: {document: Owner decision 2026-11-28, item: "RESET: short press resets, held 5 s requests an electronics reboot; one button per P-03-rev19.2 item 20, detail in E-01-rev1.1"}
+    supersedes:
+      - {value: "short press is the PNOZ monitored reset; motion still needs a command", source: "P-03-rev19.2 item 20; replaced by Owner decision 2026-11-28 (no PNOZ)"}
+      - {value: "hold 5 s and the controller requests a Jetson reboot, then resets itself", source: "P-03-rev19.2 item 20; replaced by Owner decision 2026-11-28 (held 5 s requests an electronics reboot)"}
     applies_to:
       repositories: ["openamr-platform-*", "openamr-upperbody-*", "openamrobot-docs", "openamrobot-ui"]
       files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
@@ -1024,31 +1088,35 @@ decisions:
     owner: electrical-owner
 
   - id: CHARGING
-    title: Wireless charging prepared in 2.0; manual SB50 charging at any time
-    summary: "TZBOT WCM-500-24 prepared in 2.0, receiver installed later; manual SB50 charging with the Daly charger at any time."
-    fix_hint: "Say the WCM-500-24 is prepared (receiver later) and the Daly charges through SB50 at any time; PWR-019/020 removed."
+    title: Manual charging through the SB50 connector; wireless charging not fitted in this cycle, space reserved
+    summary: "Manual charging through the SB50 connector; wireless charging (WCM-500-24) not fitted in this cycle, space reserved."
+    fix_hint: "Say charging is manual through SB50; wireless charging is not fitted in this cycle and only its space is reserved."
     kind: configuration
     status: recorded
     values:
-      - TZBOT WCM-500-24 wireless charging is prepared in OpenAMRobot 2.0; output ordered at 28.4 V after written TZBOT confirmation
+      - "charging in this cycle is manual, through the SB50 connector (owner decision of 28 Nov 2026, BOM 7.17-F)"
+      - "wireless charging (TZBOT WCM-500-24) is not fitted in this cycle; the space for the receiver stays reserved (owner decision of 28 Nov 2026)"
+      - "not fitted in this cycle (BOM 7.17-F): the charge relay KCHG, the start and fault lines, the receiver output branch and the receiver frame"
+      - "the receiver lines below describe the reserved space and a later installation; nothing of them is built in this cycle"
       - "receiver (170 x 150 x 52 mm, about 1.5 kg, TZBOT manual V2.5) position reserved at the rear panel on the centre line, bottom 2 mm below the base sheet (about 50 mm above the floor), with the base-sheet cut-out; the 240 x 210 x 65 mm, 5 kg envelope is withdrawn"
-      - SB50 connector, F-CHG 30 A charge branch, KCHG charge relay and the start and fault lines are designed and wired
-      - "the charger is bought later (decision D-05): the robot is wired complete for it, and Build 1 charges manually through SB50"
-      - the receiver unit is installed physically later
       - "charging air gap 20 +-10 mm between the floor transmitter and the receiver (TZBOT manual V2.5): it sets the receiver height above the floor and does not change the enclosure or the chassis"
       - "no metal within 20 mm of the receiver sides (TZBOT manual V2.5, Figure 4, A >= 2 cm): the receiver sits in a plastic frame screwed to the steel base sheet that gives exactly 20 mm on every side (not above or below); the receiver is screwed or otherwise fixed in the frame; first iteration 3D printed, designed by the mechanical owner"
       - "the receiver sits in the base-sheet cut-out (receiver plus the 20 mm frame), flush with the bottom surface, and takes 50 mm of the inside height"
       - "parts above the receiver sit 15 mm above its top (owner decision 8 Nov 2026; TZBOT recommends 20 mm); the 15 mm applies above the receiver only, never to its sides"
       - the release 001 build uses the same WCM-500-24 path (SHARED-BASE, Alex decision 20 Oct 2026); the WCM-300 on the release 001 robot today is an existing unit, not the design
-      - the charge relay NC contact opens the PNOZ supply, so actuators cannot be enabled while charging and a RESET is needed after
       - wired inlet PWR-019 and plug-presence switch PWR-020 are removed
       - manual charging through the SB50 connector with the Daly 28.4 V / 20 A charger (PWR-005) is available at any time
       - docking for wireless charging approaches the station, turns 180 degrees and reverses onto the transmitter (see DOCK-NO-CONTACTS)
     unit: none
-    date: 2026-11-08
-    review_by: 2026-12-15
-    source: {document: P-03-rev20.5, item: "item 29 (owner decision 8 Nov 2026, supersedes item 28 on the receiver; decisions D-02, D-03, D-05, restated in P-03-rev20.6 item 30): receiver frame 20 mm on the sides, 15 mm above; builds on the decisions of 2 and 3 Nov 2026; receiver gap and flag rod guide 3 Nov 2026 (openamrobot-docs #71); wireless charging prepared, receiver installed later, manual SB50 charging, docking approach; charging path per P-03-rev19.2 item 20, detail in E-01-rev1.1"}
+    date: 2026-11-28
+    review_by: 2027-01-09
+    source: {document: Owner decision 2026-11-28, item: "manual charging through the connector; wireless charging not fitted in this cycle, space kept (BOM-7.17-F: wireless parts not fitted); reserved receiver space per P-03-rev20.5 item 29 and P-03-rev20.6 item 30; manual SB50 charging per Alex decision 2026-11-02; charging path per P-03-rev19.2 item 20"}
     supersedes:
+      - {value: "TZBOT WCM-500-24 wireless charging is prepared in OpenAMRobot 2.0; output ordered at 28.4 V after written TZBOT confirmation", source: "Alex decision 2026-11-02; replaced by Owner decision 2026-11-28 (wireless charging not fitted in this cycle, space reserved)"}
+      - {value: "SB50 connector, F-CHG 30 A charge branch, KCHG charge relay and the start and fault lines are designed and wired", source: "Alex decision 2026-11-02; replaced by Owner decision 2026-11-28 and BOM-7.17-F (KCHG and the start and fault lines not fitted)"}
+      - {value: "the charger is bought later (decision D-05): the robot is wired complete for it, and Build 1 charges manually through SB50", source: "P-03-rev20.6 item 30 (decision D-05); replaced by Owner decision 2026-11-28 (manual charging only in this cycle)"}
+      - {value: "the receiver unit is installed physically later", source: "Alex decision 2026-11-02; replaced by Owner decision 2026-11-28 (not fitted in this cycle)"}
+      - {value: "the charge relay NC contact opens the PNOZ supply, so actuators cannot be enabled while charging and a RESET is needed after", source: "P-03-rev19.2 item 20; replaced by Owner decision 2026-11-28 (no PNOZ, no KCHG)"}
       - {value: "no metal within 15 mm of any side of the receiver", source: "P-03-rev20.4 item 28 (8 Nov 2026); replaced by P-03-rev20.5 item 29 the same day: the 20 mm plastic frame on the sides and 15 mm above"}
       - {value: "TZBOT WCM-500-24 wireless charger is the 2.0 charging path; receiver, SB50 connector, F-CHG 30 A, charge relay and fault input are designed in", source: "P-03-rev19.2 item 20; refined by Alex decision 2026-11-02 (prepared and wired, receiver installed later)"}
       - {value: "Daly 28.4 V / 20 A charger (PWR-005) is bench only, through the same SB50 connector with the E-stop pressed", source: "P-03-rev19.2 item 20; replaced by Alex decision 2026-11-02"}
@@ -1062,7 +1130,7 @@ decisions:
         message: no metal within 20 mm of the receiver sides (plastic frame); 15 mm applies above the receiver only (P-03 rev20.5 item 29)
       - pattern: '(?P<found>\b(?:charge[- ])?plug[- ]presence\b)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|v0\.0\.1|\bno\b|\bnot\b|without'
-        message: the plug-presence switch PWR-020 is removed; charging is the TZBOT wireless path (P-03 rev19.2 item 20)
+        message: the plug-presence switch PWR-020 is removed; charging is manual through SB50 (owner decision of 28 Nov 2026)
       - pattern: '(?P<found>\bPWR-0?(?:19|20)\b)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|v0\.0\.1'
         message: the wired inlet PWR-019 and plug-presence switch PWR-020 are removed (P-03 rev19.2 item 20)
@@ -1071,7 +1139,7 @@ decisions:
         message: manual charging through SB50 with the Daly 28.4 V / 20 A charger is available at any time, not bench only (Alex decision 2026-11-02)
     verification:
       machine: a plug-presence input, PWR-019 or PWR-020 presented as a 2.0 requirement; the Daly charger presented as bench only
-      human: {reviewer: platform-lead, evidence: "written TZBOT confirmation of the 28.4 V output, E-01 rev1.1 charge-relay wiring into the PNOZ supply, the rear-panel drawing with the reserved receiver position and base-sheet cut-out"}
+      human: {reviewer: platform-lead, evidence: "the rear-panel drawing with the SB50 connector and the reserved receiver space; the BOM 7.17-F rows of the manual charger and of the wireless parts that are not fitted"}
     owner: electrical-owner
 
   - id: SHARED-BASE
@@ -1273,33 +1341,39 @@ decisions:
 
   - id: RELEASE-MILESTONES
     title: OpenAMRobot 2.0 release milestones
-    summary: "v2.0.0-rc.1 on 20 November 2026; v2.0.0 final release on 18 December 2026."
-    fix_hint: "Use 20 November (v2.0.0-rc.1) and 18 December 2026 (v2.0.0); label v0.2 or 13 November as superseded."
+    summary: "v2.0.0-rc.1 published 29 Nov 2026; rc.2 target 18 Dec 2026 (conditional); v2.0.0 final release on 22 January 2027."
+    fix_hint: "Use 29 November 2026 (rc.1 published), 18 December 2026 (rc.2 target, conditional) and 22 January 2027 (v2.0.0)."
     kind: value
     status: recorded
     values:
-      - "20 November 2026: OpenAMRobot 2.0 pre-release, version v2.0.0-rc.1 (GitHub pre-release; full readiness, frozen platform baseline, end of development cycle 2)"
-      - "23 November to 18 December 2026: physical integration, testing and acceptance"
-      - "18 December 2026: OpenAMRobot 2.0 final release, version v2.0.0"
+      - "29 November 2026: v2.0.0-rc.1 published (GitHub pre-release)"
+      - "18 December 2026: v2.0.0-rc.2 target, conditional on its gates (code freeze 11 December 2026, qualification freeze 16 December 2026)"
+      - "8 January 2027: M1"
+      - "15 January 2027: M2"
+      - "22 January 2027: OpenAMRobot 2.0 final release, version v2.0.0; contingency 29 January 2027"
     unit: none
-    date: 2026-10-01
-    review_by: 2026-11-12
-    source: {document: P-03-rev18.6, item: item 12}
+    date: 2026-12-05
+    review_by: 2027-01-16
+    source: {document: Owner plan 2026-12-05, item: "release milestones (rc.2, M1, M2, v2.0.0, contingency); v2.0.0-rc.1 publication date from the public pre-release in openamrobot-release (29 Nov 2026)"}
+    supersedes:
+      - {value: "20 November 2026: OpenAMRobot 2.0 pre-release, version v2.0.0-rc.1 (GitHub pre-release; full readiness, frozen platform baseline, end of development cycle 2)", source: "P-03-rev18.6 item 12; replaced by Owner plan 2026-12-05"}
+      - {value: "23 November to 18 December 2026: physical integration, testing and acceptance", source: "P-03-rev18.6 item 12; replaced by Owner plan 2026-12-05"}
+      - {value: "18 December 2026: OpenAMRobot 2.0 final release, version v2.0.0", source: "P-03-rev18.6 item 12; replaced by Owner plan 2026-12-05"}
     applies_to: {repositories: ["*"], files: ["**/*.md", "**/*.html", "**/*.yaml", "**/*.yml"]}
     check:
       # The schema requires at least one check: a 2.0 final release given another date.
-      - pattern: '(?P<found>2\.0 final release[^\n]{0,20}?\b(?!18 December 2026)\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4})'
+      - pattern: '(?P<found>2\.0 final release[^\n]{0,20}?\b(?!22 January 2027|29 January 2027)\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4})'
         unless: 'supersed|previous|earlier|historical'
-        message: the OpenAMRobot 2.0 final release is 18 December 2026
+        message: the OpenAMRobot 2.0 final release is 22 January 2027, contingency 29 January 2027 (owner plan of 5 Dec 2026)
       - pattern: '(?P<found>\bv0\.2\b[^\n]{0,40}\brelease\b|\brelease\b[^\n]{0,20}\bv0\.2\b|\breadiness declaration for v0\.2\b)'
         unless: 'supersed|historical|earlier|previous'
-        message: there is no v0.2 release; development cycle 2 ends 20 November 2026 with v2.0.0-rc.1, and v2.0.0 follows on 18 December 2026
+        message: there is no v0.2 release; development cycle 2 ended with v2.0.0-rc.1 (published 29 November 2026), and v2.0.0 follows on 22 January 2027
       - pattern: '(?P<found>\bcycle\b[^\n]{0,60}\b13 November(?: 2026)?\b|\b13 November(?: 2026)?\b[^\n]{0,60}\bcycle\b)'
         unless: 'supersed|historical|earlier|previous'
-        message: development cycle 2 ends 20 November 2026 with v2.0.0-rc.1, not 13 November
+        message: development cycle 2 ended with v2.0.0-rc.1, published 29 November 2026, not 13 November
     verification:
-      machine: text giving the 2.0 final release a date other than 18 December 2026; a v0.2 release or a development cycle ending 13 November 2026 without a superseded label
-      human: {reviewer: platform-lead, evidence: the release plan and versions in P-03 rev18.6 item 12}
+      machine: text giving the 2.0 final release a date other than 22 January 2027 or the 29 January 2027 contingency; a v0.2 release or a development cycle ending 13 November 2026 without a superseded label
+      human: {reviewer: platform-lead, evidence: "the owner plan of 5 Dec 2026 and the published pre-release v2.0.0-rc.1 in openamrobot-release"}
     owner: platform-lead
 
   - id: LIFT
@@ -1311,25 +1385,30 @@ decisions:
     values:
       - "status: the combined model including the lift is implemented and verified in simulation; physical hardware build and acceptance are in progress; release gates still open"
       - DOLD Hexalift V4 350 mm (800 N push, 18 mm/s, order code BS-HM240G350530-MFF24) primary; TiMOTION TL3 400 mm fallback
-      - column 530 mm retracted, 880 mm extended, mounted with its 240 mm side fore-aft
+      - "530 mm is the retracted lift, 520 mm, plus the 10 mm plate that carries the arm post (owner decision of 7 Dec 2026); the lift is mounted with its 240 mm side fore-aft"
+      - "the extended length, the shoulder stack and the supplier CAD figures in the lines below are under review against the CAD (owner decision of 7 Dec 2026)"
+      - "no inductive stop sensors and no flag rod on the lift (owner decision of 26 Nov 2026)"
+      - "referencing: the Hall sensors inside the lift column and its limit switches at the top and bottom positions (owner decision of 7 Dec 2026); the Hall input wiring is on hold in the BOM 7.17-F drawings until the supplier confirms the interface"
+      - "the lift is supplied directly from the battery bus (owner decision of 7 Dec 2026), see POWER-RAILS"
       - shoulder 1000 to 1350 mm (304 + 530 or 880 + 166 mm), see ARM-MOUNT
       - lift base plate fore-aft positions centre and +50 mm (bp000, bp050)
       - "lift base plate MEC-019 (6082-T6, 350 x 140 x 10 mm, 10 mm longer at each end than the foot) on the centre-frame arch, bolted with 4 x M8 class 8.8 through the arch top sheet into a backing plate under the sheet (GI-082): one laser-cut tapped steel plate if the mechanical owner confirms the space, otherwise 5 mm S235 with press-in nuts (PEM) (decision D-21)"
       - "DOLD supplier CAD (Hexalift EB530 Hub350 with mounting tabs): foot 280 x 60.4 x 10 mm; static profile 240 x 60 mm, top 505 mm above the column base; inner stage 209.5 x 53.3 x 470 mm, top 530 mm retracted, 880 mm extended"
       - "robot fixing of the foot (decision D-20): from above through the four mounting-tab holes on a 260 x 30 mm pattern with 4 x DIN 7984 M8 x 14 class 8.8, medium threadlocker, no washer, no inserts, into M8 threads tapped in MEC-019 (9.5 mm engagement); the 224 x 40 mm pattern is DOLD-internal (internal to the DOLD assembly, not a robot fixing); machining is released only after the DOLD drawing and a dry fit"
       - "assembly order (owner decision 9 Nov 2026): the column is screwed to MEC-019 on the bench, then column and plate go onto the arch as one unit and are bolted from above into the backing plate; service removes column and plate together at the plate-to-arch bolts (steel threads), so the column-to-plate joint stays assembled; the backing plate is held in place under the arch before assembly (fixing method by the mechanical owner)"
-      - "lift stop sensors: 3 x SICK IME12-04BNSZC0S (NPN, normally open, 10 to 30 V) on the rear face of the static column at z 120 / 295 / 470 mm above the column base, read by CTL-017 (see UPPERBODY-CONTROLLER)"
-      - "flag rod bolted to a rear extension of a one-piece adapter plate (425 x 100 x 10 mm, 6082-T6); supersedes the rear-flush rule (P-03 rev20.1 item 25 D2)"
-      - "flag rod second support: an open U-ring guide (PTFE liner) on the head of the static column, open toward the stop sensors and the flag; the rod slides in it over the full travel"
       - lift motion only in the stowed or carry safe pose with the base stopped
       - hold-and-move limits 0.05 m/s (drawer reversal) and 0.3 m/s (carrying)
       - "DOLD written confirmation received 14 Oct 2026: 800 N held with power off"
       - "release gates: the holding test on the delivered unit after an E-stop during motion and after power loss, supplier CAD, weighed mass, the CTL-017 controller and its fixture tests, and the F2S rerun"
     unit: none
-    date: 2026-11-08
-    review_by: 2026-12-15
-    source: {document: P-03-rev20.6, item: "item 30 (decisions D-20 and D-21, platform-lead ruling A3: most COTS, fewest operations, fewest custom parts; D-11 CTL-017); earlier lift decisions per Alex decision 2026-11-03, which builds on the decision of 2 Nov 2026; flag rod guide 3 Nov 2026 (openamrobot-docs #71); lift status, stop sensors, adapter plate and base plate; DOLD confirmation of 14 Oct 2026 and holding-test release gate per P-03-rev20.2 item 26; lift, motion rules and other release gates per P-03-rev18.9 items 6, 8, 14, 15, 16 and 18"}
+    date: 2026-12-07
+    review_by: 2027-01-18
+    source: {document: Owner decision 2026-12-07, item: "lift supply, referencing and the 530 mm reading; no inductive stop sensors and no flag rod per Owner decision 2026-11-26; lift fixing per P-03-rev20.6 item 30 (decisions D-20 and D-21, platform-lead ruling A3: most COTS, fewest operations, fewest custom parts; D-11 CTL-017); earlier lift decisions per Alex decision 2026-11-03, which builds on the decision of 2 Nov 2026; flag rod guide 3 Nov 2026 (openamrobot-docs #71); lift status, stop sensors, adapter plate and base plate; DOLD confirmation of 14 Oct 2026 and holding-test release gate per P-03-rev20.2 item 26; lift, motion rules and other release gates per P-03-rev18.9 items 6, 8, 14, 15, 16 and 18"}
     supersedes:
+      - {value: "column 530 mm retracted, 880 mm extended, mounted with its 240 mm side fore-aft", source: "P-03-rev18.9 item 16; replaced by Owner decision 2026-12-07 (530 mm is the retracted lift, 520 mm, plus the 10 mm plate; the extended length is under review against the CAD)"}
+      - {value: "lift stop sensors: 3 x SICK IME12-04BNSZC0S (NPN, normally open, 10 to 30 V) on the rear face of the static column at z 120 / 295 / 470 mm above the column base, read by CTL-017 (see UPPERBODY-CONTROLLER)", source: "Alex decision 2026-11-02; removed by Owner decision 2026-11-26"}
+      - {value: "flag rod bolted to a rear extension of a one-piece adapter plate (425 x 100 x 10 mm, 6082-T6); supersedes the rear-flush rule (P-03 rev20.1 item 25 D2)", source: "Alex decision 2026-11-02; removed by Owner decision 2026-11-26"}
+      - {value: "flag rod second support: an open U-ring guide (PTFE liner) on the head of the static column, open toward the stop sensors and the flag; the rod slides in it over the full travel", source: "Alex decision 2026-11-03; removed by Owner decision 2026-11-26"}
       - {value: "DOLD foot with four fixing screws on a 224 x 40 mm pattern, screwed from below into the column (DIN 7500)", source: "P-03-rev20.4 item 28; replaced by P-03-rev20.6 item 30 (D-20: 260 x 30 mm tabs from above into tapped MEC-019)"}
       - {value: "backing plate 5 mm S235 with captive nuts (proposed)", source: "P-03-rev20.4 item 28; replaced by P-03-rev20.6 item 30 (D-21)"}
       - {value: "lift base plate on the centre-frame arch, with a doubler or through-bolts with a backing plate on the arch top sheet", source: "Alex decision 2026-11-02 (A7); replaced by P-03-rev20.4 item 28 (through-bolts with a backing plate, 8 Nov 2026)"}
@@ -1359,8 +1438,11 @@ decisions:
       - pattern: '(?P<found>\b(?:fix(?:ing|ed)?|screw(?:s|ed)?|bolt(?:s|ed)?)\b[^\n]{0,40}\b224 x 40 mm\b)'
         unless: 'internal|supplier|DOLD-|supersed|historical|\bwas\b|earlier|previous|replac|\bnot\b'
         message: the robot fixes the DOLD foot through the 260 x 30 mm tab holes; 224 x 40 mm is DOLD-internal (P-03 rev20.6 item 30, D-20)
+      - pattern: '(?P<found>\bIME12(?:-04BNSZC0S)?\b|\bflag rod\b|\binductive (?:lift[- ])?(?:stop[- ])?sensors?\b)'
+        unless: 'supersed|historical|removed|dropped|no longer|earlier|previous|replac|\bwas\b|\bwere\b|\bnot\b|(?-i:\b[Nn]o\b)|without'
+        message: the lift has no inductive stop sensors and no flag rod (owner decision of 26 Nov 2026); referencing uses the Hall sensors inside the column and its limit switches (owner decision of 7 Dec 2026)
     verification:
-      machine: text saying 2.0 has no lift, presenting a fixed mast as current, deferring the lift to 3.0, naming Hexalift V1 as current, or base-plate positions beyond +50 mm
+      machine: text saying 2.0 has no lift, presenting a fixed mast as current, deferring the lift to 3.0, naming Hexalift V1 as current, or base-plate positions beyond +50 mm, or inductive stop sensors or a flag rod presented as current
       human: {reviewer: platform-lead, evidence: "P-03 rev18.9 items 16 and 18, the option B drawing set, the adapter plate, stop sensor and arch mounting drawings, and the release-gate records: DOLD confirmation of 14 Oct 2026, the holding-test record on the delivered unit after an E-stop during motion and after power loss, supplier CAD, weighed mass, CAN3 lift interface, F2S rerun"}
     owner: platform-lead
 
@@ -1371,18 +1453,22 @@ decisions:
     kind: configuration
     status: recorded
     values:
+      - "upper-body geometry follows the latest full-robot CAD (owner decision of 7 Dec 2026; today the CAD of 6 Dec 2026)"
+      - "arm post 60 x 60 mm (owner decisions of 4 and 7 Dec 2026), standing on the 10 mm plate on the lift top; the CAD of 6 Dec 2026 still shows 60 x 120 mm and is being changed"
+      - "the two arms keep the mutual arrangement of the arm maker's original OpenArm 2.0 model (owner decision of 7 Dec 2026)"
+      - "the arm mount offsets, the shoulder spacing, the column position and the lift stops L1000, L1175 and L1350 in the lines below are under review against the CAD (owner decision of 7 Dec 2026)"
       - shoulder height is the height above the floor of the OpenArm arm mount point, frame openarm_{side}_base_link (J1_A interface); joint1 and joint2 have no vertical offset from it
       - the upstream OpenArm body (openarm_body_link0, arm mounts at z 0.698 m) is not part of OpenAMRobot; the arm base links attach to the lift carriage
       - arm mount points at y +/-0.031 m, roll, pitch and yaw 0, one 1 mm spacer under each J1_A plate; shoulder spacing 307 mm
       - arm mount point 0.180 m ahead of the lift column axis and 0.166 m above the column top plate
-      - arm profile MISUMI HFS6-60120 (60 mm lateral, 120 mm fore-aft), 340 mm, end-tapped, standing on a 10 mm adapter plate on the column top
       - column axis 330 mm behind the chassis front edge, x +0.060 at bp000 and x +0.110 at bp050 from base_link; chassis 780 x 582 mm; arm mount 150 mm behind the front edge (option B drawing sheet 2 rev A)
       - calibrated lift stops L1000, L1175 and L1350 (shoulder height in mm); the lift height is joint state
     unit: m
-    date: 2026-10-12
-    review_by: 2026-11-23
-    source: {document: P-03-rev19.0, item: "item 19 (lift column position)"}
+    date: 2026-12-07
+    review_by: 2027-01-18
+    source: {document: Owner decision 2026-12-07, item: "upper-body geometry per the latest full-robot CAD, arm post 60 x 60 mm (also Owner decision 2026-12-04), arm arrangement of the OpenArm 2.0 model; earlier values per P-03-rev19.0 item 19 (lift column position)"}
     supersedes:
+      - {value: "arm profile MISUMI HFS6-60120 (60 mm lateral, 120 mm fore-aft), 340 mm, end-tapped, standing on a 10 mm adapter plate on the column top", source: "P-03-rev19.0 item 19; replaced by Owner decision 2026-12-04 and Owner decision 2026-12-07 (arm post 60 x 60 mm)"}
       - {value: "fore-aft offset of the arm mount from the column axis 0 until CAD", source: P-03-rev18.8 item 17}
       - {value: "column axis at bp000 on the drive axle (x 0 from base_link), 330 mm behind the chassis front edge; bp050 is +0.050 m", source: P-03-rev18.9 items 17 and 18}
     applies_to: {repositories: ["openamr-*", "openamrobot-*"], files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.xacro", "**/*.urdf"]}
@@ -1393,8 +1479,11 @@ decisions:
       - pattern: '(?P<found>\bcolumn axis\b[^\n]{0,40}?\bdrive axle\b|\bdrive axle\b[^\n]{0,40}?\bcolumn axis\b)'
         unless: 'supersed|historical'
         message: the column axis is 330 mm behind the front edge, x +0.060 at bp000 and +0.110 at bp050, not on the drive axle (P-03 rev19.0 item 19)
+      - pattern: '(?P<found>\bHFS6-60120\b|\barm (?:post|profile)\b[^\n]{0,30}\b60\s*x\s*120\b)'
+        unless: 'supersed|historical|earlier|previous|replac|\bwas\b|still shows|being changed|\bnot\b'
+        message: the arm post is 60 x 60 mm (owner decisions of 4 and 7 Dec 2026)
     verification:
-      machine: text or a model that attaches the arms to the upstream openarm_body_link0; the column axis placed on the drive axle
+      machine: text or a model that attaches the arms to the upstream openarm_body_link0; the column axis placed on the drive axle; a 60 x 120 mm arm post presented as current
       human: {reviewer: software-lead, evidence: "URDF frame tree: openarm_{side}_base_link under the lift carriage at x +0.180, y +/-0.031; shoulder z = 1.000 + lift q"}
     owner: platform-lead
 
@@ -1703,10 +1792,11 @@ decisions:
       - tablet centre 55 mm lower than in P-03 rev20.2 item 26 (40 mm on 2 Nov 2026, 15 mm more on 8 Nov 2026)
       - head light top edge 10 mm below the Getac bottom edge
       - the mount position is fixed and is not a configuration ID (see CONFIG-IDS)
+      - "under review against the CAD (owner decision of 7 Dec 2026): upper-body geometry follows the latest full-robot CAD, which supersedes the owner corrections of 2 and 8 Nov 2026 where they differ"
     unit: mm
     date: 2026-11-08
     review_by: 2026-12-20
-    source: {document: P-03-rev20.4, item: "item 28 (owner decisions of 2 and 8 Nov 2026): ZX80 portrait only on a fixed mount, centre 55 mm lower, head light 10 mm below; replaces the P-03-rev20.2 item 26 rotatable mount"}
+    source: {document: P-03-rev20.4, item: "item 28 (owner decisions of 2 and 8 Nov 2026): ZX80 portrait only on a fixed mount, centre 55 mm lower, head light 10 mm below; replaces the P-03-rev20.2 item 26 rotatable mount; under review per Owner decision 2026-12-07"}
     supersedes:
       - {value: "tablet centre 40 mm lower than in P-03 rev20.2 item 26", source: "Alex decision 2026-11-02; replaced by P-03-rev20.4 item 28 (8 Nov 2026)"}
       - {value: "Getac ZX80 on a rotatable mount with two locked positions: landscape (default, 234 x 149.8 mm) and portrait (149.8 x 234 mm)", source: "P-03-rev20.2 item 26; replaced by Alex decision 2026-11-02"}
@@ -1781,20 +1871,22 @@ decisions:
 
   - id: UPPERBODY-CONTROLLER
     title: CTL-017 is the single upper-body controller on CAN3
-    summary: "CTL-017: separate upper-body controller on CAN3 (CANopen 500 kbit/s, node 0x10); lift, stop sensors, light bar, ZX80."
-    fix_hint: "Name CTL-017 the upper-body controller on CAN3 node 0x10; stop sensors are NPN NO; board proposed until confirmed."
+    summary: "CTL-017: separate upper-body controller on CAN3 (CANopen 500 kbit/s, node 0x10); lift, light bar, ZX80."
+    fix_hint: "Name CTL-017 the upper-body controller on CAN3 node 0x10; no inductive stop sensors; board proposed until confirmed."
     kind: configuration
     status: recorded
     values:
       - "CTL-017 is the single upper-body controller, a separate board on base CAN3 (CANopen 500 kbit/s, node 0x10); the lift is not driven from the base controller"
-      - "scope: the lift H-bridge and the two lift Halls, three SICK IME12-04BNSZC0S stop sensors (NPN, normally open, 10 to 30 V), the light bar (on only during arm operations), the ZX80 power and charge enable, and spare inputs including future safety sensors as functional inputs only; no safety function"
+      - "scope: the lift H-bridge and the two lift Halls, the light bar (on only during arm operations), the ZX80 power and charge enable, and spare inputs including future safety sensors as functional inputs only; no safety function"
+      - "no inductive stop sensors (owner decision of 26 Nov 2026); lift referencing by the Hall sensors inside the column and its limit switches at the top and bottom positions (owner decision of 7 Dec 2026)"
       - "board recommendation, the electrical owner checks: NUCLEO-G474RE (two as evaluation stock) with BLDC-SHIELD_IFX007T and an SN65HVD230 transceiver; FDCAN1 on PA11/PA12; Halls on TIM5 PB2/PC12; one shared current sense on PC1"
-      - "stop-sensor input: 4.7 kOhm pull-up to 24 V, 27 kOhm / 3.3 kOhm divider, clamp and TVS; an open wire reads as no target, so the firmware stops on a travel timeout and checks the Hall-count window per stop"
     unit: none
-    date: 2026-11-08
-    review_by: 2026-12-20
-    source: {document: P-03-rev20.6, item: "item 30 (decision D-11 scope from P-03-rev20.5 item 29; board and pins per platform-lead ruling A7, electrical owner checks)"}
+    date: 2026-12-07
+    review_by: 2027-01-18
+    source: {document: Owner decision 2026-12-07, item: "lift referencing by the column Hall sensors and limit switches; no inductive stop sensors per Owner decision 2026-11-26; CTL-017 scope, board and pins per P-03-rev20.6 item 30 (decision D-11 scope from P-03-rev20.5 item 29; board and pins per platform-lead ruling A7, electrical owner checks)"}
     supersedes:
+      - {value: "scope: the lift H-bridge and the two lift Halls, three SICK IME12-04BNSZC0S stop sensors (NPN, normally open, 10 to 30 V), the light bar (on only during arm operations), the ZX80 power and charge enable, and spare inputs including future safety sensors as functional inputs only; no safety function", source: "P-03-rev20.5 item 29 (decision D-11); the stop sensors are removed by Owner decision 2026-11-26"}
+      - {value: "stop-sensor input: 4.7 kOhm pull-up to 24 V, 27 kOhm / 3.3 kOhm divider, clamp and TVS; an open wire reads as no target, so the firmware stops on a travel timeout and checks the Hall-count window per stop", source: "P-03-rev20.6 item 30 (platform-lead ruling A7); the stop sensors are removed by Owner decision 2026-11-26"}
       - {value: "lift node CTL-017: a small MCU or CAN-to-lift interface module, the lift commanded by the STM32H723ZG base controller", source: "P-03-rev20.2 item 24; replaced by P-03-rev20.5 item 29"}
       - {value: "lift stop sensors IME12 PNP 24 V", source: "handover draft pin budget (never a decision); the SICK datasheet and M-01 M-09 give NPN NO"}
     applies_to:
@@ -1803,7 +1895,7 @@ decisions:
     check:
       - pattern: '(?P<found>\bIME12-04BNSZC0S\b[^\n]{0,60}\bPNP\b|\bPNP\b[^\n]{0,60}\bIME12)'
         unless: 'supersed|historical|\bwas\b|\bnot\b|earlier|previous|wrong'
-        message: the SICK IME12-04BNSZC0S stop sensors are NPN, normally open, 10 to 30 V (UPPERBODY-CONTROLLER)
+        message: the removed SICK IME12-04BNSZC0S stop sensors were NPN, normally open, 10 to 30 V; the lift has no inductive stop sensors (owner decision of 26 Nov 2026)
       - pattern: '(?P<found>\b(?:base controller|STM32H723ZG|NUCLEO-H723ZG)\b[^\n]{0,40}\bcommands? the lift\b)'
         unless: 'supersed|historical|\bwas\b|\bnot\b|earlier|previous'
         message: the lift is driven by CTL-017, a separate upper-body controller on CAN3 (P-03 rev20.5 item 29, D-11)
