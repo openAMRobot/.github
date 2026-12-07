@@ -3,7 +3,7 @@
 # fills it once the person has confirmed their account and joined the
 # organization. Automation that needs that role names the role and mentions nobody.
 # Changes to this file need a code-owner review. This repository's .github/CODEOWNERS
-# names owner handles, not a team: @wikki26, @BotshareAI and @panthera-momagdii for
+# names owner handles, not a team: @wikki26, @BotshareAI, @panthera-momagdii and @KARTHIKEYAN124 for
 # every path; each repository's own CODEOWNERS names its owner handles. The author's
 # own approval never counts.
 schema_version: 1
@@ -16,8 +16,8 @@ roles:
     handle: panthera-momagdii
     covers: robot software, AI, interfaces, agent rules
   ci-owner:
-    handle: wikki26
-    covers: CI/CD, reusable workflows, verify.sh, quality gates
+    handle: KARTHIKEYAN124
+    covers: CI/CD, reusable workflows, verify.sh, quality gates, QA (owner decision of 7 Dec 2026)
   release-owner:
     handle: KARTHIKEYAN124
     covers: release, installation, manifest
