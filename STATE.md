@@ -32,6 +32,17 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Contributor recruitment (6 Dec 2026) | claude/contributors-2026-12-06 | draft PR | owner adopt; profile Join the team section, compact support block, CONTRIBUTING start-here and full area table |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
+## RC.2 ownership handoff
+
+The 7 December decision recorded in #107 assigns CI, release and QA to
+`KARTHIKEYAN124`. Watchdog workflow-policy findings and audit prefixes
+`CI` and `PR` resolve through `ci-owner` and will route to this account
+when the updated maintainer map is deployed.
+
+The maintainer map names the electrical owner and platform lead for both
+firmware repositories. The repositories' own CODEOWNERS files and effective
+GitHub permissions are separate rollout checks.
+
 ## Decisions this repository implements
 
 This repository holds the register (decisions.yaml) and its checkers; it implements no robot values.
