@@ -80,16 +80,10 @@ tiers:
       - openamr-platform-hw
       - openamr-upperbody-hw
     # Paths that are tier C in one repository only (domain rule cards, 5 Dec 2026).
+    # Safety-critical firmware and hardware files of one repository (safety map, 5 Dec 2026).
+    # Under shared rules v3 (7 Dec 2026) UI motion code and the Nav2 command-path nodes are
+    # tier B; the steward still never finishes them (steward.reserved.safety_repository_paths).
     repository_paths:
-      openamrobot-ui:
-        - "web/src/shared/motion/**"          # stop lock, software stop, motion gate, link-loss timing
-        - "**/MotionStopBanner.jsx"
-        - "**/DockingControl.jsx"
-        - "**/MissionRunner.jsx"
-        - "**/RoutePage.jsx"
-      openamr-platform-sw:
-        - "**/openamrobot_nav2/openamrobot_nav2/**"   # nodes on the command path (stop gate, UI relay, goal proxies)
-      # Safety-related firmware and hardware files (safety map, 5 Dec 2026).
       openamr-platform-fw:
         - "boards/teensy_4_0/linorobot2_overlay/src/firmware.ino"
         - "boards/teensy_4_0/linorobot2_overlay/config/lino_base_config.h"
@@ -422,12 +416,16 @@ steward:
   # the same rules as every other repository.
   review_only_repositories: []
 
-  # Old drafts (owner decision, 5 Dec 2026): a draft pull request that is 21 days old or more
-  # is treated as tier B even when its paths are tier C or D, so the steward may finish it:
-  # fix, merge, salvage, close. The reserved core below is the only exception.
+  # Old drafts. Owner decision of 5 Dec 2026: a draft pull request that is 21 days old or more
+  # is treated as tier B even when its paths are tier C or D. Superseded by shared rules v3
+  # (platform lead, 7 Dec 2026): "An agent merges only through the harness merge gate, on green
+  # required checks", never a tier C or D path. So demote_tiers is empty and no draft is demoted.
+  # min_age_days still marks a reserved item as urgent. Putting C or D back into demote_tiers
+  # brings the 5 Dec rule back; that is a decision of the platform lead.
   stale_drafts:
     min_age_days: 21
     treat_as: B
+    demote_tiers: []
 
   # Evidence must be complete and fresh. The publisher reads the live facts of an item right
   # before it acts and says whether every list was read to its last page. The gate writes
@@ -461,6 +459,12 @@ steward:
       - "**/*motor_enable*"
       - "**/*charge_inhibit*"
       - "**/*safety*"
+      - "**/*motor_control*"             # shared rules v3 safety paths (maintainers.yaml, 7 Dec 2026)
+      - "**/*enable_outputs*"
+      - "**/*cia402*"
+      - "**/*fault_reaction*"
+      - "**/*precharge*"
+      - "**/*power_stage*"
       - "**/*permit*"
       - "**/*lift_motion*"
       - "**/*twist_mux*"

@@ -153,14 +153,17 @@ def reserved_reasons(item, policy):
 
 
 def effective_tier(item, policy, seconds):
-    """(tier the gate uses, tier of the paths, reserved reasons, demoted). An old draft of
-    tier C or D is treated as the tier of stale_drafts.treat_as; the reserved core never is."""
+    """(tier the gate uses, tier of the paths, reserved reasons, demoted). An old draft whose
+    path tier is listed in stale_drafts.demote_tiers is treated as the tier of
+    stale_drafts.treat_as; the reserved core never is. An empty or absent demote_tiers list
+    demotes nothing (shared rules v3: an agent never merges a tier C or D path)."""
     path_tier = item_tier(item, policy)
     if item["kind"] != "pr":
         return path_tier, path_tier, [], False
     reserved = reserved_reasons(item, policy)
     stale = policy["steward"].get("stale_drafts") or {}
-    demoted = (not reserved and path_tier in ("C", "D") and bool(item.get("draft"))
+    demote_tiers = stale.get("demote_tiers") or []
+    demoted = (not reserved and path_tier in demote_tiers and path_tier in ("C", "D") and bool(item.get("draft"))
                and "min_age_days" in stale and seconds >= stale["min_age_days"] * DAY)
     return (stale.get("treat_as", "B") if demoted else path_tier), path_tier, reserved, demoted
 

@@ -116,14 +116,32 @@ class Merge(Base):
 
     def test_tier_c_d_and_unknown_are_never_merged(self):
         self.assertAction(case(item__files=["site/build.py", ".github/workflows/ci.yml"]), "hand-to-human", "tier D")
-        self.assertAction(case(item__files=["ros2/src/pkg/msg/State.msg"]), "hand-to-human", "tier C")
+        hw = "openamr-platform-hw"   # shared rules v3: every path of the hardware repositories is tier C
+        self.assertAction(case(item__repository=hw, verdict__repository=hw, item__files=["mechanical/cad/plate.step"]),
+                          "hand-to-human", "tier C")
         self.assertAction(case(item__files=[]), "hand-to-human", "tier unknown")
         self.assertAction(case(item__files_complete=False), "hand-to-human", "tier unknown")
         # A rename counts with its old path: the publisher passes both names.
-        self.assertAction(case(item__files=["docs/guide.md", "launch/robot.launch.py"]), "hand-to-human", "tier C")
+        self.assertAction(case(item__files=["docs/guide.md", ".github/workflows/ci.yml"]), "hand-to-human", "tier D")
+
+    def test_contracts_are_tier_b_and_merge_only_with_an_accepted_change_request(self):
+        # Shared rules v3: .msg, .srv and .action are tier B, changed only through a contract change request.
+        msg = dict(item__files=["ros2/src/pkg/msg/State.msg"])
+        out = self.assertAction(case(**msg), "comment-only", "contract change request")
+        self.assertEqual(out["tier"], "B")
+        self.assertAction(case(live__contract_change_request_accepted=True, **msg), "merge")
+
+    def test_hardware_repositories_are_tier_c_as_a_whole(self):
+        # Shared rules v3 (7 Dec 2026): the hardware repositories stay tier C, electrical and mechanical design.
+        for repo in ("openamr-platform-hw", "openamr-upperbody-hw"):
+            policy = base_policy()
+            policy["repositories"][repo]["proof_ready"] = True
+            policy["steward"]["reserved"]["safety_map_accepted_repositories"] = [repo]
+            docs = case(item__repository=repo, item__files=["docs/readme.md"], verdict__repository=repo)
+            self.assertEqual(self.assertAction(docs, "hand-to-human", "tier C", policy=policy)["tier"], "C")
 
     def test_firmware_and_hardware_are_tiered_by_path_like_every_repository(self):
-        for repo in ("openamr-platform-fw", "openamr-upperbody-fw", "openamr-platform-hw", "openamr-upperbody-hw"):
+        for repo in ("openamr-platform-fw", "openamr-upperbody-fw"):
             policy = base_policy()
             policy["repositories"][repo]["proof_ready"] = True
             docs = case(item__repository=repo, item__files=["docs/readme.md"], verdict__repository=repo)
@@ -233,9 +251,15 @@ class Merge(Base):
     def test_workflow_and_contract_changes_need_their_own_proof(self):
         old_draft = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(22))
         workflow = dict(item__files=["site/build.py", ".github/workflows/ci.yml"], **old_draft)
-        self.assertAction(case(**workflow), "comment-only", "workflow guard did not pass")
-        self.assertAction(case(live__workflow_guard="fail", **workflow), "comment-only", "workflow guard did not pass")
-        self.assertAction(case(live__workflow_guard="pass", **workflow), "merge")
+        # Shared rules v3: a workflow (tier D) is never merged by an agent; with the 5 Dec demotion
+        # switched back on in the policy, the workflow guard still has to pass.
+        self.assertAction(case(live__workflow_guard="pass", **workflow), "hand-to-human", "tier D")
+        demoting = base_policy()
+        demoting["steward"]["stale_drafts"]["demote_tiers"] = ["C", "D"]
+        self.assertAction(case(**workflow), "comment-only", "workflow guard did not pass", policy=demoting)
+        self.assertAction(case(live__workflow_guard="fail", **workflow), "comment-only", "workflow guard did not pass",
+                          policy=demoting)
+        self.assertAction(case(live__workflow_guard="pass", **workflow), "merge", policy=demoting)
         contract = dict(item__files=["ros2/src/pkg/msg/State.msg"], **old_draft)
         self.assertAction(case(**contract), "comment-only", "without an accepted contract change request")
         self.assertAction(case(live__contract_change_request_accepted=True, **contract), "merge")
@@ -302,46 +326,64 @@ class StopsAndLabels(Base):
 
 
 class StaleDrafts(Base):
-    """Owner decision of 5 Dec 2026: a draft of 21 days or more is tier B even when its paths are C or D."""
+    """Old drafts. The owner decision of 5 Dec 2026 made a tier C or D draft of 21 days tier B.
+    Shared rules v3 (7 Dec 2026) say an agent never merges a tier C or D path, so the committed
+    policy demotes nothing (demote_tiers is empty). The mechanism stays and is tested with it on."""
+
+    WORKFLOW = dict(item__files=[".github/workflows/ci.yml"], live__workflow_guard="pass")
+
+    def demoting(self):
+        policy = base_policy()
+        policy["steward"]["stale_drafts"]["demote_tiers"] = ["C", "D"]
+        return policy
 
     def old(self, days=21, **over):
         base = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(days))
         base.update(over)
         return case(**base)
 
-    def test_tier_c_and_d_drafts_fall_to_tier_b_at_21_days_to_the_second(self):
-        launch = dict(item__files=["launch/robot.launch.py"])
-        out = self.assertAction(self.old(**launch), "merge")
-        self.assertEqual((out["tier"], out["path_tier"], out["demoted"], out["reserved"]), ("B", "C", True, False))
-        young = self.assertAction(self.old(21, item__created_at=days_ago(21, -1), **launch), "hand-to-human", "tier C")
-        self.assertEqual((young["tier"], young["demoted"]), ("C", False))
-        model = self.assertAction(self.old(item__files=["urdf/base.urdf.xacro"]), "merge")
-        self.assertEqual(model["path_tier"], "C")
-        workflow = self.old(item__files=[".github/workflows/ci.yml"], live__workflow_guard="pass")
-        self.assertEqual(self.assertAction(workflow, "merge")["path_tier"], "D")
+    def test_the_committed_policy_demotes_nothing(self):
+        self.assertEqual(base_policy()["steward"]["stale_drafts"]["demote_tiers"], [])
+        out = self.assertAction(self.old(**self.WORKFLOW), "hand-to-human", "tier D")
+        self.assertEqual((out["tier"], out["demoted"]), ("D", False))
+        self.assertAction(self.old(60, **self.WORKFLOW), "hand-to-human", "tier D")
+
+    def test_tier_d_drafts_fall_to_tier_b_at_21_days_to_the_second_when_switched_on(self):
+        policy = self.demoting()
+        out = self.assertAction(self.old(**self.WORKFLOW), "merge", policy=policy)
+        self.assertEqual((out["tier"], out["path_tier"], out["demoted"], out["reserved"]), ("B", "D", True, False))
+        young = self.assertAction(self.old(21, item__created_at=days_ago(21, -1), **self.WORKFLOW), "hand-to-human",
+                                  "tier D", policy=policy)
+        self.assertEqual((young["tier"], young["demoted"]), ("D", False))
 
     def test_only_drafts_are_demoted(self):
-        ready = case(item__created_at=days_ago(40), item__files=["launch/robot.launch.py"])
-        self.assertAction(ready, "hand-to-human", "tier C")
+        ready = case(item__created_at=days_ago(40), **self.WORKFLOW)
+        self.assertAction(ready, "hand-to-human", "tier D", policy=self.demoting())
 
     def test_a_demoted_draft_still_needs_every_merge_condition(self):
-        launch = dict(item__files=["launch/robot.launch.py"])
-        self.assertAction(self.old(proof__merged={"result": "FAIL", "tests_executed": 41}, **launch), "comment-only", "fail on the pull request merged")
-        self.assertAction(self.old(switches__merge="A", **launch), "comment-only", "does not allow tier B")
-        self.assertAction(self.old(live__notice=None, **launch), "notice-merge")
-        self.assertAction(self.old(staleness__applies="conflicts", **launch), "comment-only", "does not apply cleanly")
+        policy, wf = self.demoting(), self.WORKFLOW
+        self.assertAction(self.old(proof__merged={"result": "FAIL", "tests_executed": 41}, **wf), "comment-only",
+                          "fail on the pull request merged", policy=policy)
+        self.assertAction(self.old(switches__merge="A", **wf), "comment-only", "does not allow tier B", policy=policy)
+        self.assertAction(self.old(live__notice=None, **wf), "notice-merge", policy=policy)
+        self.assertAction(self.old(staleness__applies="conflicts", **wf), "comment-only", "does not apply cleanly", policy=policy)
+        self.assertAction(self.old(item__files=[".github/workflows/ci.yml"]), "comment-only", "workflow guard", policy=policy)
 
     def test_an_old_demoted_draft_can_be_closed_with_salvage(self):
         verdict = dict(case()["verdict"], **{"class": "already-landed"}, action="close")
         data = self.old(item__files=[".github/workflows/ci.yml"], verdict=verdict, staleness__landed="full",
                         staleness__net_change=False, live__notice={"kind": "close", "head_sha": HEAD, "created_at": hours_ago(49)})
-        self.assertAction(data, "close")
+        self.assertAction(data, "close", policy=self.demoting())
+        self.assertAction(data, "hand-to-human", "tier D")
+
+    def test_the_reserved_core_is_never_demoted(self):
+        reserved = self.old(item__files=["ros2/src/nav/config/robot_joint_limits.yaml"])
+        self.assertAction(reserved, "hand-to-human", "reserved (safety)", policy=self.demoting())
 
     def test_demotion_can_be_switched_off_in_policy(self):
-        policy = base_policy()
+        policy = self.demoting()
         del policy["steward"]["stale_drafts"]
-        self.assertAction(self.old(item__files=["launch/robot.launch.py"]), "hand-to-human", "tier C", policy=policy)
-
+        self.assertAction(self.old(**self.WORKFLOW), "hand-to-human", "tier D", policy=policy)
 
 class ReservedCore(Base):
     """Safety, the steward's own authority, legal texts and the register stay with people at any age."""
@@ -390,7 +432,9 @@ class ReservedCore(Base):
         data, policy = self.old("openamrobot-docs", ["LICENSE"], item__created_at=days_ago(15))
         self.assertFalse(self.assertAction(data, "hand-to-human", "reserved (legal)", policy=policy)["urgent"])
         data, policy = self.old("openamrobot-docs", [".github/workflows/docs.yml"], live__workflow_guard="pass")
-        self.assertFalse(self.assertAction(data, "merge", policy=policy)["reserved"])
+        # Not reserved, but tier D: under shared rules v3 a person merges it.
+        out = self.assertAction(data, "hand-to-human", "tier D", policy=policy)
+        self.assertFalse(out["reserved"])
 
     def test_a_reserved_item_that_already_landed_is_still_closed_by_a_person(self):
         verdict = dict(case()["verdict"], **{"class": "already-landed"}, action="close")
@@ -433,7 +477,7 @@ class Close(Base):
 
     def test_close_switch_tier_age_and_reopen_protection(self):
         self.assertAction(close_case(switches__close="false"), "comment-only", "close switch is off")
-        self.assertAction(close_case(item__files=["ros2/src/pkg/msg/State.msg"]), "hand-to-human", "tier C")
+        self.assertAction(close_case(item__files=[".github/workflows/ci.yml"]), "hand-to-human", "tier D")
         self.assertAction(close_case(item__created_at=days_ago(13)), "comment-only", "under 14 days")
         self.assertAction(close_case(item__reopened_after_steward_close=True), "hand-to-human", "never closes it again")
 

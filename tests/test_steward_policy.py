@@ -18,17 +18,25 @@ class RepositoryPaths(unittest.TestCase):
     def tier(self, path, repo):
         return hl.tier_of(path, repo, POLICY)
 
-    def test_ui_motion_and_stop_code_is_tier_c_in_the_ui_repository_only(self):
+    def reserved(self, path, repo):
+        import steward_gate
+        return steward_gate.reserved_reasons({"repository": repo, "files": [path]}, POLICY)
+
+    def test_ui_motion_and_stop_code_is_reserved_for_people_in_the_ui_repository_only(self):
+        # Shared rules v3 (7 Dec 2026) make UI code tier B for agents; the steward still never finishes it.
         for path in ["web/src/shared/motion/softwareStop.js", "web/src/shared/motion/motionGate.js",
                      "web/src/components/MotionStopBanner.jsx", "web/src/pages/DockingControl.jsx",
                      "web/src/pages/MissionRunner.jsx", "web/src/pages/RoutePage.jsx"]:
-            self.assertEqual(self.tier(path, "openamrobot-ui"), "C", path)
+            self.assertEqual(self.tier(path, "openamrobot-ui"), "B", path)
+            self.assertTrue(self.reserved(path, "openamrobot-ui"), path)
+        self.assertFalse(self.reserved("web/src/shared/motion/motionGate.js", "openamrobot-docs"))
         self.assertEqual(self.tier("web/src/shared/motion/softwareStop.js", "openamrobot-docs"), "B")
         self.assertEqual(self.tier("web/src/pages/Dashboard.jsx", "openamrobot-ui"), "B")
 
-    def test_command_path_nodes_of_the_navigation_package_are_tier_c(self):
+    def test_command_path_nodes_of_the_navigation_package_are_reserved_for_people(self):
         for name in ["safety_stop_gate_node.py", "ui_cmd_vel_relay_node.py", "navigate_to_pose_goal_proxy_node.py"]:
-            self.assertEqual(self.tier(f"ros2/src/openamrobot_nav2/openamrobot_nav2/{name}", "openamr-platform-sw"), "C")
+            path = f"ros2/src/openamrobot_nav2/openamrobot_nav2/{name}"
+            self.assertTrue(self.reserved(path, "openamr-platform-sw"), path)
         self.assertEqual(self.tier("ros2/src/openamrobot_nav2/test/test_status_rules.py", "openamr-platform-sw"), "A")
 
     def test_the_harness_itself_is_tier_d_in_the_github_repository(self):
@@ -88,7 +96,8 @@ class StewardSection(unittest.TestCase):
         self.assertEqual(models["reviewer"]["service_tier"], "flex")
 
     def test_firmware_and_hardware_are_tiered_by_path_and_every_repository_is_in_full_scope(self):
-        self.assertEqual(POLICY["tiers"]["C"]["repositories"], [])
+        # Shared rules v3 (7 Dec 2026): ordinary firmware is tier B; the hardware repositories stay tier C.
+        self.assertEqual(POLICY["tiers"]["C"]["repositories"], ["openamr-platform-hw", "openamr-upperbody-hw"])
         self.assertEqual(STEWARD["review_only_repositories"], [])
         for name, cfg in POLICY["repositories"].items():
             self.assertEqual(cfg.get("steward"), "full", name)
@@ -96,7 +105,7 @@ class StewardSection(unittest.TestCase):
         tier = lambda path, repo: hl.tier_of(path, repo, POLICY)  # noqa: E731
         self.assertEqual(tier("docs/build.md", "openamr-platform-fw"), "A")
         self.assertEqual(tier("firmware/can/transport.c", "openamr-platform-fw"), "B")
-        self.assertEqual(tier("mechanical/cad/chassis/plate.step", "openamr-platform-hw"), "B")
+        self.assertEqual(tier("mechanical/cad/chassis/plate.step", "openamr-platform-hw"), "C")
         self.assertEqual(tier("firmware/drive/include/oamr/drive_safety_hooks.h", "openamr-platform-fw"), "C")
         self.assertEqual(tier("boards/nucleo_h723zg/OpenAMRobot.ioc", "openamr-platform-fw"), "C")
         self.assertEqual(tier("firmware/ctl017/monitor/main.c", "openamr-upperbody-fw"), "C")
@@ -120,13 +129,17 @@ class StewardSection(unittest.TestCase):
                                                                  "openamr-platform-hw", "openamr-upperbody-hw"})
         self.assertIn("LICENSE*", reserved["legal_paths"])
         self.assertEqual(reserved["register_paths"], ["decisions.yaml", "harness/baseline.yaml"])
-        # Every reserved safety path of a repository is also tier C for a fresh item.
+        # Every reserved safety path of a firmware or hardware repository is also tier C for a fresh item.
+        # UI motion code and the Nav2 command-path nodes are tier B under shared rules v3 and
+        # reserved for the steward only.
         for repo, globs in reserved["safety_repository_paths"].items():
+            if repo in ("openamrobot-ui", "openamr-platform-sw"):
+                continue
             both = POLICY["tiers"]["C"]["paths"] + POLICY["tiers"]["C"]["repository_paths"].get(repo, [])
             self.assertLessEqual(set(globs), set(both), repo)
 
     def test_stale_drafts_own_work_and_outside_authors_are_the_decided_rules(self):
-        self.assertEqual(STEWARD["stale_drafts"], {"min_age_days": 21, "treat_as": "B"})
+        self.assertEqual(STEWARD["stale_drafts"], {"min_age_days": 21, "treat_as": "B", "demote_tiers": []})
         self.assertEqual(STEWARD["drafts"]["person_authored"], {"merge": "after-notice", "min_age_days": 21})
         self.assertEqual(STEWARD["drafts"]["agent_authored"], "merge-after-notice")
         self.assertEqual(STEWARD["own_work"], {"merge": "independent-panel"})

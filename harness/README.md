@@ -152,15 +152,14 @@ The steward takes every open pull request and issue to an end state: merged, clo
 
 Rules the gate enforces that GitHub does not: no default branch requires its test job today, so the gate itself needs a proof (`rollout/verify.sh` PASS on today's default branch and on the merged tree, executed tests not lower and above zero) and reads the status checks the branch ruleset requires. A repository merges only after `proof_ready: true` is set for it in a reviewed PR.
 
-Who decides what (owner decisions of 5 Dec 2026, `harness/policy.yaml` section `steward`):
+Who decides what (owner decisions of 5 Dec 2026 as adapted to shared rules v3 of 7 Dec 2026, `harness/policy.yaml` section `steward`). Under v3 an agent merges only through the harness merge gate, on green required checks, and never a tier C or D path; for the steward that merge gate is `tools/steward_gate.py` (stage 5):
 
 | Item | The steward |
 |---|---|
 | Tier A or B, 14 days old or more | finishes it: fix, merge, salvage, close |
-| Tier C or D draft, 21 days old or more | treats it as tier B and finishes it (`stale_drafts`) |
-| Tier C or D, younger or not a draft | reviews it and hands it to the named people |
+| Tier C or D, at any age, draft or not | reviews it and hands it to the named people. The 5 Dec rule that made old tier C and D drafts tier B is switched off by shared rules v3 (`stale_drafts.demote_tiers` is empty); the platform lead can switch it back on |
 | Reserved core: safety paths and safety keywords, the steward's own authority (`harness/`, `tools/`, rules, CODEOWNERS, maintainers), legal texts, the register | reviews, drafts, hands over; urgent from 21 days. Never merges, never authors |
-| Firmware and hardware repositories | tiered by path like every other repository; only their safety-related paths are reserved. Until the electrical owner has accepted the safety map of a repository (`reserved.safety_map_accepted_repositories`), the steward reviews and hands over there and finishes nothing |
+| Firmware and hardware repositories | ordinary firmware is tier B under shared rules v3; the two hardware repositories stay tier C as a whole. Firmware is tiered by path like every other repository; only their safety-related paths are reserved. Until the electrical owner has accepted the safety map of a repository (`reserved.safety_map_accepted_repositories`), the steward reviews and hands over there and finishes nothing |
 | A pull request whose author has no confirmed write access to the repository (denied, unknown or revoked, read when the action is taken) | reviews and proves it; a maintainer presses merge (legal acceptance) |
 | A repository where the steward has no review exception yet (not qualified for steward merges) | reviews and proves the pull request, then hands it over as ready; a code owner approves and merges. Three such merges without a change or a revert qualify the repository |
 | A close | bound to today's default branch and, for an issue, to the revision the notice was posted for; a duplicate closes only on the one canonical issue the verdict names |
