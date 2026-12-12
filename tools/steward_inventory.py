@@ -21,6 +21,7 @@ Writes DIR/inventory.json, DIR/queue.json and one decision record per item below
 when a repository could not be listed.
 """
 import argparse
+import concurrent.futures
 import datetime as dt
 import hashlib
 import json
@@ -40,6 +41,7 @@ import steward_record  # noqa: E402
 ORG = "openAMRobot"
 MAX_FILES = 3000          # the pull request files API never returns more
 MAX_LIST = 5000
+WORKERS = 8               # items read at the same time; one after the other takes over an hour
 READ_ERRORS = (RuntimeError, OSError, ValueError, KeyError, TypeError, AttributeError)
 DIFF_NOT_READ = "diff-not-read"
 REVIEW_MARKER = re.compile(r"<!-- steward-review head=([0-9a-f]{40,64}) class=([\w-]+) cycle=(\d+) -->")
@@ -282,11 +284,15 @@ def inventory(policy, gh, org, now, repositories=None, previous=None):
         except READ_ERRORS as exc:
             failed[repo] = str(exc)[:300]
             continue
-        for row in rows:
+
+        def entry(row, repo=repo):
             before = previous.get((repo, row["number"]))
             item, errors = (reader.pull(repo, row["number"], before) if "pull_request" in row
                             else reader.issue(repo, row, before))
-            entries.append({"item": item, "missing": missing_facts(item), "errors": errors})
+            return {"item": item, "missing": missing_facts(item), "errors": errors}
+
+        with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
+            entries += pool.map(entry, rows)          # keeps the order of the list
     return {"read_at": steward_record.stamp(now), "failed_repositories": failed, "entries": entries,
             "complete": not failed and not any(entry["missing"] or entry["errors"] for entry in entries)}
 
