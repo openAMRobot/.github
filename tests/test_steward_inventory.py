@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -40,6 +41,12 @@ def event(kind, at, actor=PERSON):
 
 def review_marker(head=HEAD, cycle=1):
     return f"<!-- steward-review head={head} class=current cycle={cycle} -->\nReview"
+
+
+def setUpModule():
+    patcher = mock.patch.object(inv.time, "sleep")        # no waiting between repeated reads
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 class FakeGitHub:
@@ -145,6 +152,38 @@ class ReadOnlyClient(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 gh.get("/x")
         self.assertEqual(len(sent), 1)
+
+    def test_a_dropped_read_is_repeated_and_a_refusal_is_not(self):
+        for answers, expected, asked in (([OSError("timed out"), 502, 200], {"ok": 1}, 3), ([404], None, 1),
+                                         ([OSError("timed out")] * 9, None, 4)):
+            with self.subTest(answers=answers):
+                left, sent = list(answers), []
+
+                def flaky(method, url, body):
+                    sent.append(url)
+                    answer = left.pop(0)
+                    if isinstance(answer, OSError):
+                        raise answer
+                    return answer, {}, {"ok": 1}
+                gh = inv.ReadOnly(token="", transport=flaky)
+                if expected:
+                    self.assertEqual(gh.get("/x"), expected)
+                else:
+                    with self.assertRaises((RuntimeError, OSError)):
+                        gh.get("/x")
+                self.assertEqual(len(sent), asked)
+
+    def test_a_refused_diff_is_asked_for_once(self):
+        asked = []
+
+        def refuse(url):
+            asked.append(url)
+            raise urllib.error.HTTPError(url, 406, "Not Acceptable", {}, None)
+        gh = inv.ReadOnly(token="", transport=None)
+        gh.fake_download = refuse
+        with self.assertRaises(OSError):
+            gh.download("u")
+        self.assertEqual(len(asked), 1)
 
     def test_a_list_that_reaches_the_limit_is_an_error(self):
         fake = FakeGitHub()

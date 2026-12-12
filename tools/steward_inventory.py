@@ -28,6 +28,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -50,6 +52,21 @@ LINKED = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+((?:[\w
 HARDWARE = re.compile(r"\b(?:bench|HIL|on the robot)\b", re.I)
 
 
+def steady(read, failed=lambda answer: False, attempts=4, pause=2):
+    """Repeat a read that the network or GitHub dropped. Only GET comes here, so a repeat is
+    harmless. An HTTP answer such as 404 or 406 is an answer and is not asked for again."""
+    for attempt in range(attempts):
+        last = attempt == attempts - 1
+        try:
+            answer = read()
+            if last or not failed(answer):
+                return answer
+        except OSError as exc:
+            if last or (isinstance(exc, urllib.error.HTTPError) and exc.code < 500):
+                raise
+        time.sleep(pause * 2 ** attempt)
+
+
 class ReadOnly(harness_gh.GitHub):
     """GET only. After the rate limit is used up every later read fails at once, so that a long
     run ends with records marked incomplete instead of sleeping for an hour."""
@@ -63,7 +80,7 @@ class ReadOnly(harness_gh.GitHub):
                 raise PermissionError(f"shadow mode is read-only: {method} {url}")
             self._check()
             self.reads += 1
-            status, headers, data = send(method, url, body)
+            status, headers, data = steady(lambda: send(method, url, body), lambda answer: answer[0] >= 500)
             low = {str(key).lower(): value for key, value in headers.items()}
             if status == 429 or (status == 403 and str(low.get("x-ratelimit-remaining")) == "0"):
                 self.exhausted = True
@@ -83,7 +100,8 @@ class ReadOnly(harness_gh.GitHub):
     def download(self, url, accept="application/vnd.github+json"):
         self._check()
         self.reads += 1
-        return super().download(url, accept)
+        fetch = super().download
+        return steady(lambda: fetch(url, accept))
 
     def every(self, path, limit=MAX_LIST):
         """Every entry of a list, or an error: a cut list is never returned as a whole one."""
