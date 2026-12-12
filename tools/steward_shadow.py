@@ -173,12 +173,14 @@ def proposal(record):
     return "not judged"
 
 
+def cell(text):
+    """Text from outside, made safe for a table cell: no mention, no markup, one line."""
+    text = steward_verdict.safe_comment(str(text), 400).replace("|", "/").replace("<", "(").replace(">", ")")
+    return " ".join(text.split())
+
+
 def report(records, budget, left):
     """Markdown for people. Titles and reasons come from outside, so they cannot mention or format."""
-    def cell(text):
-        text = steward_verdict.safe_comment(str(text), 400).replace("|", "/").replace("<", "(").replace(">", ")")
-        return " ".join(text.split())
-
     planned = collections.Counter(record["result"]["planned_action"] or "not judged" for record in records)
     cost = sum(call["usd"] for record in records for step in record["steps"] for call in step["evidence"].get("calls", []))
     lines = ["# Steward shadow run", "", "Nothing was written to GitHub. This is what the steward would have done.", "",

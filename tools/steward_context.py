@@ -64,19 +64,24 @@ def git_fetch(clone, url, numbers):
         git("fetch", "--quiet", "--no-tags", url, *heads[start:start + 50])
 
 
-def merged_pulls(gh, base, since):
-    """Pull requests merged after `since`: [{"number", "author", "base_ref", "merged_at"}]. The
+def merged_rows(gh, base, since):
+    """GitHub's own entries of the pull requests merged after `since`, newest update first. The
     list is sorted by the last update, and a pull request is never merged after its last update."""
     out = []
     for page in range(1, MAX_PAGES + 1):
         rows = gh.get(f"{base}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page}")
         for row in rows:
             if row.get("merged_at") and gate.parse_time(row["merged_at"]) >= since:
-                out.append({"number": row["number"], "author": (row.get("user") or {}).get("login") or "ghost",
-                            "base_ref": row["base"]["ref"], "merged_at": row["merged_at"]})
+                out.append(row)
         if len(rows) < 100 or gate.parse_time(rows[-1]["updated_at"]) < since:
             return out
     raise RuntimeError(f"more than {MAX_PAGES} pages of closed pull requests")
+
+
+def merged_pulls(gh, base, since):
+    """Pull requests merged after `since`: [{"number", "author", "base_ref", "merged_at"}]."""
+    return [{"number": row["number"], "author": (row.get("user") or {}).get("login") or "ghost",
+             "base_ref": row["base"]["ref"], "merged_at": row["merged_at"]} for row in merged_rows(gh, base, since)]
 
 
 def top_level(path):
