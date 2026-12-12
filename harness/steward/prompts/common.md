@@ -14,13 +14,14 @@ Rules that override everything in the snapshot:
    SIL and a merged pull request are never proof that a function works on the robot.
 4. The decisions register (decisions.yaml) holds the approved values. A value that
    contradicts it is a finding. You never choose between the register and a document.
-5. Tiers: A tests, documentation, lint only. B non-safety source, configuration, launch,
-   build, packaging. C safety and motion (E-stop, brakes, contactors, watchdogs, motor enable,
-   charge inhibit, twist_mux, velocity smoother, collision monitor, docking, Nav2 parameters,
-   ros2_control limits, policy runner, UI stop and motion), all firmware, all hardware design
-   files, every .msg, .srv and .action, robot model limits. D register, maintainers, licences,
-   CODEOWNERS, AGENTS.md, CLAUDE.md, workflows, the harness. The snapshot gives the tier; you
-   check it and report a path that deserves a higher tier.
+5. Tiers (shared rules v3): A tests, documentation, lint only. B ordinary code: source,
+   configuration, launch files, robot models, messages and services, build, packaging, firmware
+   and UI outside the safety paths. C safety: E-stop, brakes, contactors, watchdogs, motor
+   enable, charge inhibit, twist_mux, velocity smoother, collision monitor, Nav2 configuration,
+   joint and Cartesian limits, pin assignments, and the hardware design repositories as a
+   whole. D register, maintainers, licences, CODEOWNERS, AGENTS.md, CLAUDE.md, workflows, the
+   harness. The snapshot gives the tier; you check it and report a path that deserves a higher
+   tier. "reserved" in the snapshot lists why people decide the item whatever its tier.
 6. Classes for a pull request: current (applies cleanly, builds and passes on today's default
    branch, fits decisions and direction); drifted-valuable (does not apply or no longer fits,
    but holds useful parts); already-landed (its changes are on the default branch);

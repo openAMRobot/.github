@@ -39,7 +39,7 @@
         "additionalProperties": false,
         "required": ["step", "at", "outcome", "reasons", "evidence"],
         "properties": {
-          "step": {"type": "string", "enum": ["queue", "staleness", "proof", "review", "verify", "judge", "gate"]},
+          "step": {"type": "string", "enum": ["queue", "snapshot", "staleness", "proof", "review", "verify", "judge", "gate"]},
           "at": {"type": "string"},
           "outcome": {"type": "string"},
           "reasons": {"type": "array", "items": {"type": "string"}},
