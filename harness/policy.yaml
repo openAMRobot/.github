@@ -332,3 +332,42 @@ repositories:
   openamr-upperbody-fw:     {review: true,  build: false}
   openamr-platform-hw:      {review: false, build: false}
   openamr-upperbody-hw:     {review: false, build: false}
+
+# Policy v3 proposal (shared block v3, PR #106), rollout stage 1: policy only.
+# Inactive until enforcement (stage 2) and activation (stage 3) are approved. These
+# rollout stages are not the harness `stages:` above. No tool reads this block: tiers,
+# repositories and merge_gate above stay the effective rule, and tools/harness_merge_gate.py
+# keeps merging tier A only. tests/test_harness_tier_gaps.py fails if a tool starts reading it.
+proposed_v3:
+  status: inactive until enforcement (stage 2) and activation (stage 3) are approved
+  tier_b:
+    authority: >-
+      agent authors; an agent session that did not author the change reviews it; the merge
+      gate merges on green required checks after the veto window
+    adds:
+      - ordinary firmware of openamr-platform-fw and openamr-upperbody-fw (code owner: firmware owner)
+  tier_c:
+    safety_proposal: >-
+      an agent may draft a tier C change only as a [SAFETY-PROPOSAL] draft PR; never merged by an
+      agent; two human approvals including the platform lead on a maintainers.yaml safety path
+    stays_tier_c:
+      # Human approved in v3 as well (software-lead review of 9 Dec 2026, PR #106 thread).
+      - every path of tiers.C.paths above, including .msg, .srv, .action files (also under test/)
+      - launch files, because launch argument names are contracts
+      - Nav2 launch and parameter files, and the openamrobot_docking package
+      - robot model (.srdf, and limit, mass and inertia values in .xacro and .urdf)
+      - ros2_control files and controller configuration, the policy runner, UI command files
+      - safety-critical firmware paths (maintainers.yaml safety_paths) and pins (.ioc)
+  firmware_build:
+    status: disabled
+    # Stage 2 TODO: define merge_gate.required_checks and required_statuses for
+    # openamr-platform-fw and openamr-upperbody-fw before either gets build: true.
+    required_statuses_defined: false
+  stage_2_todo:
+    - merge gate enforces tier B (independent agent review, required checks, veto window)
+    - required status contexts for both firmware repositories
+    - check_pr_evidence.py handling of [SAFETY-PROPOSAL] drafts, only once every repository
+      ruleset requires two human approvals on safety paths
+    - firmware owner verifies the safety_paths patterns against both firmware repositories
+    - eval cases under harness/evals/ that use firmware paths
+  stage_3_activation: repository by repository, after stage 2 is validated; rollback in STATE.md

@@ -1,8 +1,6 @@
 # STATE
 
-Read this file before any work in this repository and update it in the same PR as the work.
-The PR evidence check fails when STATE.md exists and a PR neither updates it nor says
-"no change" with a reason. Keep it under 60 lines; facts only, each with a date or SHA.
+Read this file before any work in this repository and update it in the same PR as the work. The PR evidence check fails when STATE.md exists and a PR neither updates it nor says "no change" with a reason. Keep it under 60 lines; facts only, each with a date or SHA.
 
 ## Repository
 
@@ -30,18 +28,20 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Contributor agreement 2.0 | #95, #96 merged (2026-11-22) | activated 2026-11-22 18:05 UTC; CLA Assistant presents 2.0; evidence in CLA.md | each contributor accepts 2.0 on the next pull request; guardian consent for contributors under 18 |
 | Profile robot prices (6 Dec 2026) | claude/profile-prices-2026-12-06 | draft PR | owner adopt; list plus 500 (NVIDIA cost), December founder price 20% off the new list |
 | Contributor recruitment (6 Dec 2026) | claude/contributors-2026-12-06 | draft PR | owner adopt; profile Join the team section, compact support block, CONTRIBUTING start-here and full area table |
+| Policy v3 / shared block v3 (RC2-G06) | #106 (harness/rc2-agent-autonomy) | draft, stage 1 policy only, merged main b3002a1 (2026-12-12); no new permission active | CI owner and software lead review; firmware owner verifies safety_paths patterns |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
 ## RC.2 ownership handoff
 
-The 7 December decision recorded in #107 assigns CI, release and QA to
-`KARTHIKEYAN124`. Watchdog workflow-policy findings and audit prefixes
-`CI` and `PR` resolve through `ci-owner` and will route to this account
-when the updated maintainer map is deployed.
+The 7 December decision recorded in #107 assigns CI, release and QA to `KARTHIKEYAN124`. Watchdog workflow-policy findings and audit prefixes `CI` and `PR` resolve through `ci-owner` and will route to this account when the updated maintainer map is deployed.
 
-The maintainer map names the electrical owner and platform lead for both
-firmware repositories. The repositories' own CODEOWNERS files and effective
-GitHub permissions are separate rollout checks.
+The maintainer map names the electrical owner and platform lead for both firmware repositories. The repositories' own CODEOWNERS files and effective GitHub permissions are separate rollout checks.
+
+## Policy v3 rollout and rollback (#106, 2026-12-12)
+
+- Stage 1 policy (#106): v3 text, every expanded authority marked inactive until enforcement (stage 2) and activation (stage 3) are approved; `harness/policy.yaml` tiers, enrolment and merge_gate unchanged, v3 kept in `proposed_v3` (read by no tool, `tests/test_policy_v3_inactive.py`). Effective rule: `tools/harness_merge_gate.py`, tier A only.
+- Stage 2 enforcement (separate PR): tier B in the merge gate, independent agent review, firmware required status contexts (TODO: firmware `build` stays false until they exist), [SAFETY-PROPOSAL] handling in check_pr_evidence.py once rulesets require two human approvals. Stage 3 activation: repository by repository after stage 2 validation; order of rollout/README.md; each repository adopts block v3 in its AGENTS.md.
+- Rollback: revert the activating PR (or set the repository's `build: false` in policy.yaml), restore block v2 in the affected AGENTS.md; stage 1 alone needs no rollback because nothing it adds is read by a tool.
 
 ## Decisions this repository implements
 

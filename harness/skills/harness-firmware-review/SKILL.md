@@ -21,3 +21,6 @@ The portable C core (agreed direction) builds on the host with CMake and runs wi
 
 ## Output
 Findings in `.harness-out/findings.csv` with file and line, risk, and a proposed test. Anything that needs a change is needs-human:safety for the electrical owner.
+
+## Policy v3 proposal (inactive until enforcement (stage 2) and activation (stage 3) are approved)
+Ordinary firmware would become tier B with the firmware owner as code owner, and a safety-path change could be drafted as a [SAFETY-PROPOSAL] draft PR, never merged by an agent. Until both stages are approved, the rules above apply: firmware is tier C, agents review and add host tests in new files only, and never flash, energize or move hardware.

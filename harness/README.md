@@ -77,6 +77,14 @@ The register audit runs in openAMRobot/audits itself, reads the snapshots from i
 | C | E-stop, brake, contactor, watchdog, motor enable, charge inhibit, `*safety*`, twist_mux, velocity_smoother, collision_monitor, docking, Nav2 launch and parameters, ros2_control limits, the policy runner, UI stop and motion, all firmware and hardware repositories, every .msg, .srv and .action | a person; the agent adds tests in new files and reviews | two people including the platform lead |
 | D | register, maintainers, CODEOWNERS, licences, AGENTS.md, CLAUDE.md, `.claude/`, workflow files, the harness itself | a person; the one exception is register-sync, which may draft decisions.yaml and its tests from an approved request | the owner |
 
+Policy v3 proposal (PR #106), inactive until enforcement (stage 2) and activation (stage 3) are approved. The table above stays the effective rule and `tools/harness_merge_gate.py` merges tier A only. The proposal is recorded in `proposed_v3` of `harness/policy.yaml`, which no tool reads:
+
+| Tier | v3 proposal |
+|---|---|
+| B | adds ordinary firmware of the two firmware repositories; an agent session that did not author the change reviews it; from harness stage 4 the merge gate merges on green required checks and the veto window |
+| C | unchanged paths, including .msg, .srv and .action files (also under `test/`), launch files and their argument names, Nav2 launch and parameters, docking, robot model, ros2_control, the policy runner and UI command files; an agent may also draft a change as a [SAFETY-PROPOSAL] draft PR, never merged by an agent |
+| Firmware build | stays `build: false` until required status contexts exist for both firmware repositories (stage 2 TODO) |
+
 ## How the rules are enforced
 
 Prompts are not enforcement. Code that the agent cannot change enforces every rule that matters:
