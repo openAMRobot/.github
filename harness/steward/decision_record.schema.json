@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "record_id", "run", "mode", "item", "facts", "facts_missing", "read_errors", "steps", "result"],
+  "properties": {
+    "schema_version": {"type": "integer", "enum": [1]},
+    "record_id": {"type": "string"},
+    "mode": {"type": "string", "enum": ["shadow"]},
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "started_at", "code_sha", "policy_sha256"],
+      "properties": {
+        "id": {"type": "string"},
+        "started_at": {"type": "string"},
+        "code_sha": {"type": "string"},
+        "policy_sha256": {"type": "string"}
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "kind", "number", "state_id", "url"],
+      "properties": {
+        "repository": {"type": "string"},
+        "kind": {"type": "string", "enum": ["pr", "issue"]},
+        "number": {"type": "integer"},
+        "state_id": {"type": ["string", "null"]},
+        "url": {"type": "string"}
+      }
+    },
+    "facts": {"type": "object"},
+    "facts_missing": {"type": "array", "items": {"type": "string"}},
+    "read_errors": {"type": "array", "items": {"type": "string"}},
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "at", "outcome", "reasons", "evidence"],
+        "properties": {
+          "step": {"type": "string", "enum": ["queue", "staleness", "proof", "review", "verify", "judge", "gate"]},
+          "at": {"type": "string"},
+          "outcome": {"type": "string"},
+          "reasons": {"type": "array", "items": {"type": "string"}},
+          "evidence": {"type": "object"}
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planned_action", "executed_action"],
+      "properties": {
+        "planned_action": {"type": ["string", "null"]},
+        "executed_action": {"type": "string", "enum": ["none"]}
+      }
+    }
+  }
+}
