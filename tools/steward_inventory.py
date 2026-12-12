@@ -167,19 +167,21 @@ def newest(times):
     return max(times, key=gate.parse_time, default=None)
 
 
+def attempt(errors, what, read):
+    """The answer of a read, or None with the reason in errors."""
+    try:
+        return read()
+    except READ_ERRORS as exc:
+        errors.append(f"{what}: {type(exc).__name__}: {exc}"[:300])
+        return None
+
+
 class Reader:
     """Collects the facts of one item. A read that fails leaves its facts out and says why."""
 
     def __init__(self, gh, policy, org, bot):
         self.gh, self.policy, self.org, self.bot = gh, policy, org, bot
         self.write_access = {}
-
-    def attempt(self, errors, what, read):
-        try:
-            return read()
-        except READ_ERRORS as exc:
-            errors.append(f"{what}: {type(exc).__name__}: {exc}"[:300])
-            return None
 
     def has_write(self, repo, login):
         """True or False as GitHub says; None when the token may not ask. The gate accepts only True."""
@@ -213,16 +215,16 @@ class Reader:
             return ([r["submitted_at"] for r in rows if is_person(r.get("user")) and r.get("submitted_at")]
                     + [c["created_at"] for c in lines if is_person(c.get("user"))])
 
-        found = self.attempt(errors, "comments", comments)
+        found = attempt(errors, "comments", comments)
         if found:
             item.update(found[0])
             times += found[1]
-        item.update(self.attempt(errors, "events", events) or {})
+        item.update(attempt(errors, "events", events) or {})
         earlier = [r for r in (item.get("last_review"), previous) if r]
         if earlier:
             item["last_review"] = max(earlier, key=lambda r: gate.parse_time(r["at"]))
         if item["kind"] == "pr" and item.get("last_review"):
-            more = self.attempt(errors, "reviews", reviews)     # only needed to see what is new since then
+            more = attempt(errors, "reviews", reviews)     # only needed to see what is new since then
             found = found if more is not None else None
             times += more or []
         if found:
@@ -255,14 +257,14 @@ class Reader:
                     "fork": ((head.get("repo") or {}).get("full_name") or "").lower() != base["repo"]["full_name"].lower(),
                     "linked_issues": sorted(set(LINKED.findall(pr.get("body") or "")))}, pr["changed_files"]
 
-        found = self.attempt(errors, "pull request", detail)
+        found = attempt(errors, "pull request", detail)
         if found is None:
             return item, errors
         item.update(found[0])
-        item.update(self.attempt(errors, "files", lambda: self.files(repo, number, found[1])) or {})
+        item.update(attempt(errors, "files", lambda: self.files(repo, number, found[1])) or {})
         item["author_has_write"] = self.has_write(repo, item["author"])
         if repo in (self.policy["steward"]["reserved"].get("keyword_repositories") or []):
-            hits = self.attempt(errors, "diff", lambda: self.safety_hits(repo, number))
+            hits = attempt(errors, "diff", lambda: self.safety_hits(repo, number))
             item["safety_hits"] = [DIFF_NOT_READ] if hits is None else hits
         self.history(item, errors, previous)
         return item, errors
@@ -276,7 +278,7 @@ class Reader:
                     "author": (row.get("user") or {}).get("login") or "ghost",
                     "revision": revision(row["title"], row.get("body")),
                     "hardware_evidence_requested": hardware_requested(labels, row.get("body"))}
-        item.update(self.attempt(errors, "issue", detail) or {})
+        item.update(attempt(errors, "issue", detail) or {})
         self.history(item, errors, previous)
         return item, errors
 
