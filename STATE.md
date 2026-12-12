@@ -14,7 +14,8 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 ## Register in force
 
 - `in_force`: P-03-rev20.6, 2026-11-08 (branch decisions/2026-11-08-owner-decisions); P-03 rev20.6 item 30 records the Build 1 decision baseline of 8 Nov 2026 (D-01 to D-34); rev20.4 item 28 and rev20.5 item 29 enter the owner decisions of 2, 3 and 8 Nov 2026. P-03-rev20.2 was in force from 2026-11-01 (change request #77, merged 1678735)
-- Canonical BOM: Issue 7.14 (BOM-ISSUE-IN-FORCE), from 2026-11-01; Issue 7.15 is the source of the public roadmap parts extract (openamrobot-docs #84), not canonical until the BOM owner confirms it (2026-11-10)
+- Owner decisions of 26 Nov to 7 Dec 2026 (change request #104, branch register/2026-12-07-owner-decisions, draft): recorded from the owner's decision records with their dates; `in_force` stays P-03-rev20.6 because P-03 does not carry them yet (2026-12-07)
+- Reference BOM: BOM 7.17-F of 3 Dec 2026 (BOM-ISSUE-IN-FORCE, owner plan of 5 Dec 2026), a design issue that is not final; Issue 7.14 was canonical from 2026-11-01 (superseded); Issue 7.15 is still the source of the public roadmap parts extract (openamrobot-docs #84) until the extract follows (2026-12-07)
 
 ## Current work
 
@@ -24,12 +25,13 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | P-03 rev20.1 | #73 | merged as ed98001 (2026-11-01) | none; its OPERATOR-PANEL portrait check is narrowed in #78 |
 | harness activation | this PR | run workflow copied, pinned to 7175860 | founder approval on #43 |
 | Profile 2.0 block | #81 | merged as d99264a (2026-11-04) | none; the LIFT register wording was already updated in #84 |
-| Decisions of 3 Nov 2026 | #85 | merged as dafab0e (2026-11-04) | owner review: K1/K2 GX11CAC decided, rear power module, BMS side gap, FB-A/FB-B, receiver 15 mm gap, flag rod guide |
+| Decisions of 3 Nov 2026 | #85 | merged as dafab0e (2026-11-04) | owner review: K1/K2 GX11CAC decided, rear power module, BMS side gap, FB-A/FB-B, receiver 15 mm gap, flag rod guide (the GX11CAC and the flag rod were removed by the owner decisions of 28 and 26 Nov 2026, #104) |
 | P-03 rev20.4 (decisions of 8 Nov 2026) | decisions/2026-11-08-owner-decisions | open for owner review (2026-11-08) | owner review: in_force P-03-rev20.4, ZX80 55 mm lower, head camera 60 mm, receiver frame (no metal within 20 mm of the sides, 15 mm above), DOLD CAD, arch backing plate, new WIRING-ROUTING (slot defined, two lift cable openings, scoped check after review), P-03 rev20.6 item 30: LIFT fixing through the foot tabs 260 x 30 mm (D-20) and backing plate (D-21), COMPUTE Orin NX 8 GB on the Robotics 104 (D-01); review of 9 Nov 2026 (2026-11-10): one P-03-rev20.6 source, duplicate YAML keys rejected by the loader, WIRING-ROUTING cover-slot matcher narrowed (unless read per sentence), slot geometry enforced by openamrobot-docs slot_rule.py, BOM 7.15 recorded as the roadmap extract source, ROADMAP.md compute |
 | #83 | #84 | merged as 5ed600e (2026-11-02) | none; the 2 Nov 2026 values are in force |
 | Contributor agreement 2.0 | #95, #96 merged (2026-11-22) | activated 2026-11-22 18:05 UTC; CLA Assistant presents 2.0; evidence in CLA.md | each contributor accepts 2.0 on the next pull request; guardian consent for contributors under 18 |
 | Profile robot prices (6 Dec 2026) | claude/profile-prices-2026-12-06 | draft PR | owner adopt; list plus 500 (NVIDIA cost), December founder price 20% off the new list |
 | Contributor recruitment (6 Dec 2026) | claude/contributors-2026-12-06 | draft PR | owner adopt; profile Join the team section, compact support block, CONTRIBUTING start-here and full area table |
+| #104 (owner decisions of 26 Nov to 7 Dec 2026) | register/2026-12-07-owner-decisions | draft (2026-12-07) | owner review of each recorded decision; electrical owner review of the safety and power entries; P-03 revision to follow; consumers update their own text |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
 ## RC.2 ownership handoff
@@ -51,9 +53,11 @@ This repository holds the register (decisions.yaml) and its checkers; it impleme
 
 - Safety-path register updates (precharge fitted, K1/K2 decision 2 Nov 2026) left to the electrical owner; SAFETY-CHAIN-IO unchanged since 71c439e; SAFETY-PROCUREMENT changes only the second E-stop position (#83, 2026-11-02)
 - "Chest E-stop" wording retirement (P-03 rev20.2 item 26) not recorded; it belongs to SAFETY-PROCUREMENT
+- Left by #104 as follow-ups (2026-12-07): SAFETY-CHAIN-IO lines (marked under review), OPERATOR-PANEL, MAST-*, CONFIG-IDS and DATUM-HEIGHT-STACK against the CAD, DOCK-NO-CONTACTS, BMS-FAULTS, BASE-CONTROLLER-IO, COMPUTE; `profile/README.md` still gives the earlier 2.0 release dates
 
 ## Not verified
 
 - Register values against the P-03 rev20.2 source document (held outside any repository), since 2026-11-01
 - Scans of consumer repositories against the new patterns, since 2026-11-01
 - Register values of 2 Nov 2026 against the owner's decision record and P-03 (not yet entered there), since 2026-11-02
+- Register values of 26 Nov to 7 Dec 2026 against the owner's decision records and BOM 7.17-F (held outside any repository), since 2026-12-07
