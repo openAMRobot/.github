@@ -69,7 +69,16 @@ class StewardBudgetTest(unittest.TestCase):
         self._td.cleanup()
 
     def ledger(self, cap=10.0):
-        return sb.Ledger(sb.FileStore(self.tmp / "ledger.json"), cap)
+        store = sb.FileStore(self.tmp / "ledger.json")
+        if not store.path.exists():
+            sb.create(store, 0)
+        return sb.Ledger(store, cap)
+
+    @staticmethod
+    def s3(s3, cap=5.0):
+        if s3.body is None:
+            sb.create(sb.S3Store(s3, "b", "k"), 0)
+        return sb.Ledger(sb.S3Store(s3, "b", "k"), cap)
 
     def test_no_cap_refuses_everything(self):
         for cap in (None, 0, -1, float("nan")):
@@ -154,6 +163,7 @@ class StewardBudgetTest(unittest.TestCase):
 
     def test_concurrent_processes_never_exceed_cap(self):
         path = self.tmp / "ledger.json"
+        sb.create(sb.FileStore(path), 0)
         ctx = multiprocessing.get_context("fork")
         results = ctx.Queue()
         procs = [ctx.Process(target=_reserve_one, args=(path, results)) for _ in range(12)]
@@ -167,8 +177,7 @@ class StewardBudgetTest(unittest.TestCase):
 
     def test_s3_compare_and_swap_retries_and_cannot_double_spend(self):
         s3 = FakeS3()
-        a = sb.Ledger(sb.S3Store(s3, "b", "k"), 5.0)
-        b = sb.Ledger(sb.S3Store(s3, "b", "k"), 5.0)
+        a, b = self.s3(s3), self.s3(s3)
         a.reserve(3, model_id="m", run_id="a", purpose="t")
         # b reads (committed 3); before b writes, a reserves 2 more. b's If-Match must
         # fail, b re-reads (committed 5) and refuses.
@@ -179,13 +188,67 @@ class StewardBudgetTest(unittest.TestCase):
 
     def test_s3_create_uses_if_none_match(self):
         s3 = FakeS3()
-        lg = sb.Ledger(sb.S3Store(s3, "b", "k"), 5.0)
 
         def racer():
             s3.body, s3.etag = json.dumps(sb.empty_ledger()).encode(), '"x"'
         s3.before_put = racer
-        lg.reserve(1, model_id="m", run_id="r", purpose="t")  # first put conflicts, retry succeeds
-        self.assertEqual(lg.status()["committed"], 1)
+        with self.assertRaises(sb.BudgetError):             # somebody else created it first: theirs stays
+            sb.create(sb.S3Store(s3, "b", "k"), 3)
+        self.assertEqual(self.s3(s3).status()["committed"], 0)
+
+    # ------------------------------------------------------------ a lost ledger is not a new budget
+    def test_a_missing_ledger_refuses_every_call(self):
+        for store in (sb.FileStore(self.tmp / "none.json"), sb.S3Store(FakeS3(), "b", "k")):
+            lg = sb.Ledger(store, 5.0)
+            for use in (lambda: lg.reserve(1, model_id="m", run_id="r", purpose="t"), lg.status):
+                with self.subTest(store=type(store).__name__), self.assertRaises(sb.LedgerMissing):
+                    use()
+
+    def test_a_ledger_lost_after_spending_does_not_start_again_from_zero(self):
+        lg = self.ledger(cap=10)
+        lg.reserve(9, model_id="m", run_id="r", purpose="t")
+        (self.tmp / "ledger.json").unlink()
+        with self.assertRaises(sb.LedgerMissing):
+            lg.reserve(9, model_id="m", run_id="r", purpose="t")
+        sb.create(sb.FileStore(self.tmp / "ledger.json"), 9)          # a person states what was spent
+        with self.assertRaises(sb.BudgetExceeded):
+            lg.reserve(2, model_id="m", run_id="r", purpose="t")
+        self.assertEqual(lg.status()["committed"], 9)
+
+    def test_create_never_overwrites_and_needs_a_valid_amount(self):
+        self.ledger().reserve(4, model_id="m", run_id="r", purpose="t")
+        with self.assertRaises(sb.BudgetError):
+            sb.create(sb.FileStore(self.tmp / "ledger.json"), 0)
+        self.assertEqual(self.ledger().status()["committed"], 4)
+        for amount in (None, -1, float("nan")):
+            with self.assertRaises(sb.BudgetConfigError):
+                sb.create(sb.FileStore(self.tmp / "new.json"), amount)
+
+    def test_the_first_run_limit_and_the_pilot_limit_share_one_ledger(self):
+        self.ledger(cap=3).reserve(3, model_id="m", run_id="first", purpose="t")
+        with self.assertRaises(sb.BudgetExceeded):
+            self.ledger(cap=3).reserve(0.1, model_id="m", run_id="first", purpose="t")
+        pilot = self.ledger(cap=10)
+        pilot.reserve(7, model_id="m", run_id="pilot", purpose="t")        # 3 + 7: the first run counts
+        with self.assertRaises(sb.BudgetExceeded):
+            pilot.reserve(0.1, model_id="m", run_id="pilot", purpose="t")
+
+    # ------------------------------------------------------------ prices
+    def test_cached_tokens_are_never_free(self):
+        price = {"input_per_mtok": 2.0, "output_per_mtok": 8.0}
+        self.assertAlmostEqual(sb.actual_cost(price, 1e6, 0, cache_read=1e6, cache_write=1e6), 2 + 2 + 4)
+        priced = dict(price, cache_read_per_mtok=0.2, cache_write_per_mtok=2.5)
+        self.assertAlmostEqual(sb.actual_cost(priced, 1e6, 0, cache_read=1e6, cache_write=1e6), 2 + 0.2 + 2.5)
+        self.assertAlmostEqual(sb.worst_case_cost(priced, 1e6, 0), 2.5)     # all of it may be written to a cache
+        with self.assertRaises(sb.BudgetConfigError):
+            sb.load_prices(json.dumps({"m": dict(price, cache_read_per_mtok=-1)}))
+
+    def test_a_price_can_be_named_by_model_family(self):
+        prices = {"kimi": PRICE, "exact-id": {"input_per_mtok": 5, "output_per_mtok": 5}}
+        self.assertIs(sb.price_for(prices, "some-profile", "kimi"), PRICE)
+        self.assertEqual(sb.price_for(prices, "exact-id", "kimi")["input_per_mtok"], 5)
+        with self.assertRaises(sb.BudgetConfigError):
+            sb.price_for(prices, "some-profile", "claude")
 
     def test_s3_unreadable_ledger_fails_closed(self):
         class Broken(FakeS3):
@@ -200,8 +263,11 @@ class StewardBudgetTest(unittest.TestCase):
             os.environ.pop("STEWARD_BUDGET_CAP", None)
             self.assertEqual(sb.main(["--ledger", str(self.tmp / "l.json"), "status"]), 2)
             os.environ["STEWARD_BUDGET_CAP"] = "3"
+            self.assertEqual(sb.main(["--ledger", str(self.tmp / "l.json"), "status"]), 2)     # not created yet
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sb.main(["--ledger", str(self.tmp / "l.json"), "create", "--already-spent", "1"]), 0)
             self.assertEqual(sb.main(["--ledger", str(self.tmp / "l.json"), "status"]), 0)
-        self.assertEqual(json.loads(out.getvalue())["headroom"], 3)
+        self.assertEqual(json.loads(out.getvalue())["headroom"], 2)
 
 
 if __name__ == "__main__":
