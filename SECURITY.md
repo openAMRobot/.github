@@ -12,7 +12,7 @@ If you discover a security vulnerability, please avoid publicly disclosing it im
 
 Report it privately through one of these two channels:
 
-- **GitHub:** open the **Security** tab of the affected repository and choose **Report a vulnerability**. Private vulnerability reporting is enabled on every public OpenAMRobot repository.
+- **GitHub:** open the **Security** tab of the affected repository and choose **Report a vulnerability**. If this option is unavailable, use email below.
 - **Email:** info@botshare.ai, with a subject line that starts with "SECURITY".
 
 Do not open a public issue or pull request for a vulnerability. Name the affected repository and the version or commit, and give technical details sufficient for reproduction.
