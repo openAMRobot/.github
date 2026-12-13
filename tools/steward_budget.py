@@ -15,6 +15,9 @@ conditional PUT with If-Match) can never overshoot the cap together.
 
 Fail closed, always:
   - no cap configured, no price for a model, an unreadable or corrupt ledger: refuse;
+  - no ledger: refuse. A ledger is made once, by hand, with `create`, which asks what was
+    already spent. A lost ledger would otherwise hand out the whole cap a second time;
+  - an answer without a usable token count: the reservation stays open, like the next point;
   - an outcome that is not known (timeout, dropped connection, crash before
     settle): the reservation stays open and counts at its worst case forever,
     until a person settles it from the provider's bill (`settle-manual`);
@@ -22,10 +25,12 @@ Fail closed, always:
     access denied, validation) releases the reservation.
 
 No money figure lives in the repository (harness/policy.yaml budgets): the cap and
-prices come from the environment (GitHub variables STEWARD_BUDGET_CAP and
-STEWARD_PRICES_JSON). Amounts are in the cap's currency unit (the pilot uses USD).
+prices come from the environment (STEWARD_BUDGET_CAP, which the workflow fills from the
+first-run or the pilot limit, and STEWARD_PRICES_JSON). Both limits count against one
+ledger, so what the first run spent is part of the pilot's total. Amounts are in the cap's currency unit (the pilot uses USD).
 
   steward_budget.py status  [--ledger PATH | --s3 s3://bucket/key]
+  steward_budget.py create --already-spent AMOUNT   (once; never overwrites a ledger)
   steward_budget.py settle-manual RESERVATION_ID ACTUAL --note TEXT
 """
 import argparse
@@ -63,6 +68,10 @@ class LedgerCorrupt(BudgetError):
     pass
 
 
+class LedgerMissing(BudgetError):
+    pass
+
+
 class CasConflict(Exception):
     """Another writer changed the ledger between read and write; retry."""
 
@@ -73,6 +82,21 @@ def now_iso():
 
 def empty_ledger():
     return {"version": LEDGER_VERSION, "entries": []}
+
+
+CREATE_HINT = "refusing every call (a person makes it with `create --already-spent AMOUNT`)"
+
+
+def create(store, already_spent):
+    """Make the one ledger of a pilot. What was spent before, zero included, must be stated."""
+    if not _finite_nonneg(already_spent):
+        raise BudgetConfigError(f"the amount already spent must be a number, zero or above, got {already_spent!r}")
+    state = empty_ledger()
+    if already_spent:
+        state["entries"].append({"id": uuid.uuid4().hex, "status": "settled", "reserved": float(already_spent),
+                                 "actual": float(already_spent), "purpose": "spent before this ledger",
+                                 "settled_at": now_iso()})
+    store.create(state)
 
 
 def validate_ledger(state):
@@ -150,9 +174,21 @@ class FileStore:
             finally:
                 fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
 
+    def create(self, state):
+        """Write the first ledger; an existing file is never touched."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(f".{self.path.name}.{uuid.uuid4().hex}.tmp")
+        tmp.write_text(json.dumps(state, indent=1, sort_keys=True), encoding="utf-8")
+        try:
+            os.link(tmp, self.path)          # fails when the name exists, so two creators cannot both win
+        except FileExistsError as exc:
+            raise BudgetError(f"{self.path} exists already; nothing was changed") from exc
+        finally:
+            tmp.unlink()
+
     def _read(self):
         if not self.path.exists():
-            return empty_ledger()
+            raise LedgerMissing(f"no ledger at {self.path}; {CREATE_HINT}")
         try:
             return validate_ledger(json.loads(self.path.read_text(encoding="utf-8")))
         except json.JSONDecodeError as exc:
@@ -181,19 +217,27 @@ class S3Store:
                 raise
             if _error_code(exc) not in {"NoSuchKey", "404"}:
                 raise BudgetError(f"ledger unreadable: {exc}") from exc
-            state = empty_ledger()
+            raise LedgerMissing(f"no ledger at s3://{self.bucket}/{self.key}; {CREATE_HINT}") from exc
         box = {"state": state}
         yield box
         if box.get("write"):
             body = json.dumps(box["state"], indent=1, sort_keys=True).encode()
-            cond = {"IfMatch": etag} if etag else {"IfNoneMatch": "*"}
             try:
                 self.client.put_object(Bucket=self.bucket, Key=self.key, Body=body,
-                                       ContentType="application/json", **cond)
+                                       ContentType="application/json", IfMatch=etag)
             except Exception as exc:  # noqa: BLE001
                 if _error_code(exc) in {"PreconditionFailed", "412", "ConditionalRequestConflict", "409"}:
                     raise CasConflict() from exc
                 raise BudgetError(f"ledger write failed: {exc}") from exc
+
+
+    def create(self, state):
+        """Write the first ledger; an existing object is never touched."""
+        try:
+            self.client.put_object(Bucket=self.bucket, Key=self.key, ContentType="application/json", IfNoneMatch="*",
+                                   Body=json.dumps(state, indent=1, sort_keys=True).encode())
+        except Exception as exc:  # noqa: BLE001
+            raise BudgetError(f"s3://{self.bucket}/{self.key} was not created: {_error_code(exc) or exc}") from exc
 
 
 def _error_code(exc):
@@ -228,7 +272,7 @@ class Ledger:
             if spent + worst_case > self.cap + 1e-12:
                 raise BudgetExceeded(
                     f"reservation of {worst_case:.6f} refused: committed {spent:.6f} of cap {self.cap:.6f}")
-            entry = {"id": uuid.uuid4().hex, "status": "reserved", "reserved": round(float(worst_case), 8),
+            entry = {"id": uuid.uuid4().hex, "status": "reserved", "reserved": float(worst_case),
                      "model_id": model_id, "run_id": run_id, "purpose": purpose, "attempt": attempt,
                      "reserved_at": now_iso()}
             state["entries"].append(entry)
@@ -275,7 +319,9 @@ def _find_open(state, reservation_id):
 def load_prices(raw=None):
     """{"<model id>": {"input_per_mtok": x, "output_per_mtok": y}} from STEWARD_PRICES_JSON.
     Prices are per million tokens, in the cap's currency, taken from the provider's
-    published price list for the region actually used; a person records the date."""
+    published price list for the region actually used; a person records the date.
+    A key is a model ID, or a family name (kimi, gptoss, claude) for IDs that should not be
+    repeated. cache_read_per_mtok and cache_write_per_mtok are optional."""
     raw = os.environ.get("STEWARD_PRICES_JSON", "") if raw is None else raw
     if not raw.strip():
         raise BudgetConfigError("no prices configured (STEWARD_PRICES_JSON); refusing every call")
@@ -289,13 +335,24 @@ def load_prices(raw=None):
         for key in ("input_per_mtok", "output_per_mtok"):
             if not _finite_nonneg((price or {}).get(key)):
                 raise BudgetConfigError(f"price {key} for {model} missing or invalid")
+        for key in ("cache_read_per_mtok", "cache_write_per_mtok"):
+            if key in price and not _finite_nonneg(price[key]):
+                raise BudgetConfigError(f"price {key} for {model} invalid")
     return {m: p for m, p in prices.items() if m.strip() and not m.startswith("_")}
 
 
-def price_for(prices, model_id):
-    if model_id not in prices:
-        raise BudgetConfigError(f"no price for model {model_id}; refusing the call")
-    return prices[model_id]
+def price_for(prices, model_id, family=None):
+    for name in (model_id, family):
+        if name in prices:
+            return prices[name]
+    raise BudgetConfigError(f"no price for model {model_id}; refusing the call")
+
+
+def cache_prices(price):
+    """(read, write) per million tokens. Without a published price a cached token is never
+    cheaper than a normal one: reading costs the input price, writing twice that."""
+    return (price.get("cache_read_per_mtok", price["input_per_mtok"]),
+            price.get("cache_write_per_mtok", 2 * price["input_per_mtok"]))
 
 
 def upper_bound_input_tokens(texts):
@@ -303,11 +360,16 @@ def upper_bound_input_tokens(texts):
 
 
 def worst_case_cost(price, input_tokens_upper, max_output_tokens):
-    return (input_tokens_upper * price["input_per_mtok"] + max_output_tokens * price["output_per_mtok"]) / 1e6
+    """Every allowed output token is used, and the input costs the most it can: a model that
+    caches by itself bills input at the cache-write price."""
+    dearest = max(price["input_per_mtok"], price.get("cache_write_per_mtok", 0))
+    return (input_tokens_upper * dearest + max_output_tokens * price["output_per_mtok"]) / 1e6
 
 
-def actual_cost(price, input_tokens, output_tokens):
-    return (input_tokens * price["input_per_mtok"] + output_tokens * price["output_per_mtok"]) / 1e6
+def actual_cost(price, input_tokens, output_tokens, cache_read=0, cache_write=0):
+    read, write = cache_prices(price)
+    return (input_tokens * price["input_per_mtok"] + output_tokens * price["output_per_mtok"]
+            + cache_read * read + cache_write * write) / 1e6
 
 
 def cap_from_env():
@@ -339,18 +401,23 @@ def main(argv=None):
     parser.add_argument("--s3", default=os.environ.get("STEWARD_LEDGER_S3"))
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    new = sub.add_parser("create", help="make the ledger, once; never overwrites one")
+    new.add_argument("--already-spent", type=float, required=True, help="0 for a new pilot")
     manual = sub.add_parser("settle-manual", help="settle an unknown-outcome reservation from the bill")
     manual.add_argument("reservation_id")
     manual.add_argument("actual", type=float)
     manual.add_argument("--note", required=True)
     args = parser.parse_args(argv)
     try:
-        ledger = Ledger(store_from_args(args.ledger, args.s3), cap_from_env())
-        if args.cmd == "status":
+        store = store_from_args(args.ledger, args.s3)
+        ledger = Ledger(store, cap_from_env())
+        if args.cmd == "create":
+            create(store, args.already_spent)
+        if args.cmd in ("create", "status"):
             print(json.dumps(ledger.status(), indent=1, sort_keys=True))
-        else:
-            ledger.settle(args.reservation_id, args.actual, note=args.note, settled_by="manual")
-            print(json.dumps(ledger.status(), indent=1, sort_keys=True))
+            return 0
+        ledger.settle(args.reservation_id, args.actual, note=args.note, settled_by="manual")
+        print(json.dumps(ledger.status(), indent=1, sort_keys=True))
     except BudgetError as exc:
         print(f"BUDGET REFUSED: {exc}", file=sys.stderr)
         return 2

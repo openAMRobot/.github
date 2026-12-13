@@ -36,9 +36,10 @@ def bedrock_client():
     region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
     if not region:
         raise sm.ModelConfigError("AWS_REGION is not set")
-    # Retries are done by Steward.call so that each attempt is reserved and recorded.
+    # Retries are done by Steward.call so that each attempt is reserved and recorded. In botocore
+    # max_attempts counts the retries after the first try; total_max_attempts counts every try.
     return boto3.client("bedrock-runtime", region_name=region,
-                        config=Config(retries={"max_attempts": 1, "mode": "standard"}, read_timeout=120))
+                        config=Config(retries={"total_max_attempts": 1, "mode": "standard"}, read_timeout=600))
 
 
 def build(evidence, client=None):
@@ -61,7 +62,7 @@ def smoke(steward):
         try:
             out = steward.call(family, SMOKE_PROMPT, system=SMOKE_SYSTEM, max_tokens=SMOKE_MAX_TOKENS,
                                purpose="smoke")
-            ok = "OK" in out["text"] and "5" in out["text"]
+            ok = "OK" in out["text"] and "5" in out["text"] and out["cost_known"]     # no token count: no pass
             print(f"{family}: {'PASS' if ok else 'ANSWERED-UNEXPECTED'} model={out['model_id']} "
                   f"request_id={out['request_id']} in={out['input_tokens']} out={out['output_tokens']} "
                   f"cost={out['cost']:.6f} reserved={out['reserved']:.6f}")
@@ -76,7 +77,7 @@ def smoke(steward):
     return 0 if failures == 0 else 1
 
 
-def pilot(steward, queue, concurrency=3, max_tasks=None):
+def pilot(steward, queue, concurrency=1, max_tasks=None):
     table = sm.routing()
     stop = threading.Event()
     done = {"ok": 0, "failed": 0, "refused": 0}
@@ -115,8 +116,9 @@ def pilot(steward, queue, concurrency=3, max_tasks=None):
                     done["failed"] += 1
 
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        for _ in range(concurrency):
-            pool.submit(worker)
+        workers = [pool.submit(worker) for _ in range(concurrency)]
+    for one in workers:
+        one.result()          # an unexpected error ends the run as failed, it is not swallowed
     print(json.dumps({"tasks": done, "ledger": steward.ledger.status()}, sort_keys=True))
     return 0 if done["failed"] == 0 else 1
 
@@ -129,7 +131,7 @@ def main(argv=None):
     p = sub.add_parser("pilot")
     p.add_argument("queue")
     p.add_argument("--evidence", required=True)
-    p.add_argument("--concurrency", type=int, default=3)
+    p.add_argument("--concurrency", type=int, default=1)
     p.add_argument("--max-tasks", type=int)
     args = parser.parse_args(argv)
     try:

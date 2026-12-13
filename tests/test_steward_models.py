@@ -5,8 +5,10 @@ import io
 import json
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -65,7 +67,10 @@ class StewardModelsTest(unittest.TestCase):
         self._td.cleanup()
 
     def steward(self, client, cap=1.0, models=MODELS):
-        lg = sb.Ledger(sb.FileStore(self.tmp / "ledger.json"), cap)
+        store = sb.FileStore(self.tmp / "ledger.json")
+        if not store.path.exists():
+            sb.create(store, 0)
+        lg = sb.Ledger(store, cap)
         return sm.Steward(client, lg, PRICES, self.tmp / "evidence.jsonl", models=dict(models), run_id="run1",
                           source_sha=SHA, sleep=lambda s: None)
 
@@ -134,6 +139,70 @@ class StewardModelsTest(unittest.TestCase):
         self.assertGreater(led["committed"], 0)
         self.assertEqual(self.evidence()[0]["ledger_outcome"], "unknown-outcome-kept-at-worst-case")
 
+    def test_an_answer_without_a_usable_token_count_stays_at_worst_case(self):
+        for usage in (None, {}, {"inputTokens": 5}, {"inputTokens": 5, "outputTokens": None}, {"inputTokens": -1, "outputTokens": 2},
+                      {"inputTokens": True, "outputTokens": 2}, {"inputTokens": "5", "outputTokens": 2},
+                      {"inputTokens": 0, "outputTokens": 0}):
+            with self.subTest(usage=usage):
+                (self.tmp / "ledger.json").unlink(missing_ok=True)
+                st = self.steward(FakeBedrock([dict(response(), usage=usage)]))
+                out = st.call("claude", "p", max_tokens=1000)
+                led = st.ledger.status()
+                self.assertEqual((out["text"], out["cost_known"], led["open_reservations"]), ("OK 5", False, 1))
+                self.assertAlmostEqual(led["committed"], out["reserved"], places=6)
+                self.assertEqual(self.evidence()[-1]["ledger_outcome"], "no-token-count-kept-at-worst-case")
+
+    def test_cached_tokens_are_billed(self):
+        usage = {"inputTokens": 10, "outputTokens": 5, "cacheReadInputTokens": 100, "cacheWriteInputTokens": 200}
+        out = self.steward(FakeBedrock([dict(response(), usage=usage)])).call("kimi", "p" * 300, max_tokens=10)
+        self.assertAlmostEqual(out["cost"], (10 * 1 + 100 * 1 + 200 * 2 + 5 * 4) / 1e6)
+
+    def test_a_ledger_that_fails_after_the_answer_does_not_lose_or_repeat_the_call(self):
+        q = self.tmp / "q.jsonl"
+        sq.add(q, task())
+        client = FakeBedrock()
+        st = self.steward(client)
+
+        def broken(*args, **kwargs):
+            raise sb.BudgetError("ledger busy")
+        st.ledger.settle = broken
+        with contextlib.redirect_stdout(self.out):
+            sr.pilot(st, q, concurrency=1)
+        self.assertEqual([json.loads(x)["state"] for x in q.read_text().splitlines()], ["done"])
+        self.assertEqual((len(client.calls), st.ledger.status()["open_reservations"]), (1, 1))
+
+    def test_no_temperature_is_sent_unless_asked(self):
+        client = FakeBedrock()
+        st = self.steward(client)
+        for family in MODELS:
+            st.call(family, "p", max_tokens=10)
+        self.assertTrue(all("temperature" not in call["inferenceConfig"] for call in client.calls))
+        st.call("kimi", "p", max_tokens=10, temperature=0.2)
+        self.assertEqual(client.calls[-1]["inferenceConfig"]["temperature"], 0.2)
+        with self.assertRaises(sm.ModelConfigError):
+            st.call("claude", "p", max_tokens=10, temperature=0.0)
+
+    def test_text_with_a_credential_is_never_sent_or_recorded(self):
+        key = "AKIA" + "ABCDEFGHIJKLMNOP"
+        client = FakeBedrock()
+        st = self.steward(client)
+        for over in ({"prompt": f"see {key}"}, {"prompt": "p", "system": key}):
+            with self.assertRaises(sm.PromptRefused) as caught:
+                st.call("kimi", over["prompt"], system=over.get("system", ""), max_tokens=10)
+            self.assertNotIn(key, str(caught.exception))
+        self.assertEqual((client.calls, st.ledger.status()["committed"]), ([], 0))
+
+    def test_the_aws_library_never_retries_by_itself(self):
+        seen = {}
+        boto3, config = types.ModuleType("boto3"), types.ModuleType("botocore.config")
+        boto3.client = lambda name, **kwargs: seen.update(kwargs)
+        config.Config = lambda **kwargs: kwargs
+        modules = {"boto3": boto3, "botocore": types.ModuleType("botocore"), "botocore.config": config}
+        with mock.patch.dict(sys.modules, modules), mock.patch.dict("os.environ", {"AWS_REGION": "eu-central-1"}):
+            sr.bedrock_client()
+        # max_attempts counts the retries after the first try; total_max_attempts counts every try.
+        self.assertEqual(seen["config"]["retries"], {"total_max_attempts": 1, "mode": "standard"})
+
     def test_retries_are_bounded(self):
         client = FakeBedrock([ClientError("ThrottlingException")] * 5)
         st = self.steward(client)
@@ -186,6 +255,10 @@ class StewardModelsTest(unittest.TestCase):
         self.assertEqual(sorted(c["modelId"] for c in client.calls), sorted(MODELS.values()))
         self.assertEqual(self.out.getvalue().count("PASS"), 3)
 
+    def test_smoke_fails_without_a_token_count(self):
+        with contextlib.redirect_stdout(self.out):
+            self.assertEqual(sr.smoke(self.steward(FakeBedrock([dict(response(), usage={})]))), 1)
+
     def test_smoke_fails_when_a_family_is_not_configured(self):
         client = FakeBedrock()
         with contextlib.redirect_stdout(self.out):
@@ -206,6 +279,13 @@ class StewardModelsTest(unittest.TestCase):
         self.assertEqual((states.count("done"), states.count("queued")), (2, 4))
         self.assertLessEqual(st.ledger.status()["committed"], 0.0021)
         self.assertIn("BUDGET STOP", self.out.getvalue())
+
+    def test_an_unexpected_worker_error_is_not_swallowed(self):
+        q = self.tmp / "q.jsonl"
+        sq.add(q, task())
+        with mock.patch.object(sq, "mark", side_effect=OSError("disk")), contextlib.redirect_stdout(self.out), \
+                self.assertRaises(OSError):
+            sr.pilot(self.steward(FakeBedrock()), q, concurrency=1)
 
     def test_pilot_review_task_routed_away_from_author(self):
         q = self.tmp / "q.jsonl"

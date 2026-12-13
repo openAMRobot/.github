@@ -1,41 +1,48 @@
-# Steward model calls on Amazon Bedrock: smoke (one bounded call per model) and
-# pilot (drain a queue under the fail-closed budget). Started by hand only; no
+# Steward model calls on Amazon Bedrock: smoke (one bounded call per model), first-run
+# (a queue under the first-run limit) and pilot (a queue under the pilot limit). One ledger
+# holds all three, so the first run is part of the pilot's total. Started by hand only; no
 # schedule until the owner of harness/policy.yaml adds one.
 #
-# Identity: GitHub OIDC -> AWS role (vars.STEWARD_AWS_ROLE_ARN). The role's trust
-# policy must allow only repo:openAMRobot/.github:environment:steward-pilot with
-# audience sts.amazonaws.com; its permissions only bedrock:InvokeModel on the
-# configured model / inference-profile ARNs (and their destination foundation
-# models), and s3:GetObject/PutObject on the one ledger object. No access keys.
+# Identity: GitHub OIDC -> AWS role (vars.AWS_ROLE_ARN). The role's trust policy
+# allows only repo:openAMRobot/.github:environment:autopilot-models with audience
+# sts.amazonaws.com. Its permission is bedrock:InvokeModel on the three configured
+# profiles; Converse uses the same permission. STILL NEEDED: s3:GetObject and
+# s3:PutObject on the one ledger object, and s3:ListBucket on its bucket (without it S3
+# answers "access denied" for a missing object). No access keys.
 # The publisher GitHub App is NOT used here: this workflow writes nothing to GitHub
 # except its job summary and an artifact.
 #
-# Environment "steward-pilot" variables (no secrets are needed):
-#   STEWARD_AWS_ROLE_ARN, AWS_REGION (eu-central-1),
-#   STEWARD_MODEL_KIMI, STEWARD_MODEL_GPTOSS, STEWARD_MODEL_CLAUDE  (IDs read from the
-#     Bedrock catalogue of this account and region; never guessed),
-#   STEWARD_PRICES_JSON   {"<model id>": {"input_per_mtok": x, "output_per_mtok": y}},
-#   STEWARD_BUDGET_CAP    the pilot hard stop, in the price currency,
-#   STEWARD_LEDGER_S3     s3://<bucket>/<key> of the shared reservation ledger.
+# Environment "autopilot-models" variables (no secrets are needed):
+#   set:     AWS_ROLE_ARN, AWS_REGION, STEWARD_MODEL_KIMI, STEWARD_MODEL_GPTOSS,
+#            STEWARD_MODEL_CLAUDE, STEWARD_FIRST_RUN_CAP_USD, STEWARD_PILOT_CAP_USD
+#   missing: STEWARD_PRICES_JSON  {"kimi": {"input_per_mtok": x, "output_per_mtok": y,
+#              "cache_read_per_mtok": r, "cache_write_per_mtok": w}, "gptoss": {...}, "claude": {...}}
+#            STEWARD_LEDGER_S3    s3://<bucket>/<key> of the one spending ledger
+# The ledger is made once, by hand, with `steward_budget.py create --already-spent 0`. This
+# workflow never makes one: a lost ledger must stop the pilot, not start its budget again.
 name: Steward Bedrock
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: smoke or pilot
+        description: smoke, first-run or pilot
         required: true
         default: smoke
       queue_artifact_run:
-        description: pilot only - run ID whose artifact "steward-queue" holds queue.jsonl
+        description: first-run and pilot - run ID whose artifact "steward-queue" holds queue.jsonl
         required: false
       concurrency:
-        description: pilot workers
+        description: pilot workers, 1 to 3 (the first run always uses 1)
         required: false
-        default: "3"
+        default: "1"
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash            # with pipefail: a failed command before "| tee" fails the step
 
 concurrency:
   group: steward-bedrock   # one runner at a time on top of the ledger's own CAS
@@ -43,9 +50,10 @@ concurrency:
 
 jobs:
   run:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    environment: steward-pilot
+    environment: autopilot-models
     permissions:
       contents: read
       id-token: write      # OIDC to AWS only
@@ -56,7 +64,7 @@ jobs:
       STEWARD_MODEL_GPTOSS: ${{ vars.STEWARD_MODEL_GPTOSS }}
       STEWARD_MODEL_CLAUDE: ${{ vars.STEWARD_MODEL_CLAUDE }}
       STEWARD_PRICES_JSON: ${{ vars.STEWARD_PRICES_JSON }}
-      STEWARD_BUDGET_CAP: ${{ vars.STEWARD_BUDGET_CAP }}
+      STEWARD_BUDGET_CAP: ${{ inputs.mode == 'pilot' && vars.STEWARD_PILOT_CAP_USD || vars.STEWARD_FIRST_RUN_CAP_USD }}
       STEWARD_LEDGER_S3: ${{ vars.STEWARD_LEDGER_S3 }}
       MODE: ${{ inputs.mode }}
       QUEUE_RUN: ${{ inputs.queue_artifact_run }}
@@ -72,12 +80,12 @@ jobs:
         run: |
           set -euo pipefail
           for v in AWS_REGION STEWARD_BUDGET_CAP STEWARD_PRICES_JSON STEWARD_LEDGER_S3; do
-            [ -n "${!v:-}" ] || { echo "::error::$v is not set in environment steward-pilot"; exit 2; }
+            [ -n "${!v:-}" ] || { echo "::error::$v is not set in environment autopilot-models"; exit 2; }
           done
-          case "$MODE" in smoke|pilot) ;; *) echo "::error::mode must be smoke or pilot"; exit 2;; esac
+          case "$MODE" in smoke|first-run|pilot) ;; *) echo "::error::mode must be smoke, first-run or pilot"; exit 2;; esac
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ vars.STEWARD_AWS_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           role-session-name: steward-${{ github.run_id }}
           aws-region: ${{ vars.AWS_REGION }}
           role-duration-seconds: 3600
@@ -88,18 +96,19 @@ jobs:
         if: inputs.mode == 'smoke'
         run: python3 tools/steward_run.py smoke --evidence "$RUNNER_TEMP/steward/evidence.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Fetch queue
-        if: inputs.mode == 'pilot'
+        if: inputs.mode != 'smoke'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "${QUEUE_RUN:-}" =~ ^[0-9]+$ ]] || { echo "::error::pilot needs a numeric queue_artifact_run"; exit 2; }
+          [[ "${QUEUE_RUN:-}" =~ ^[0-9]+$ ]] || { echo "::error::first-run and pilot need a numeric queue_artifact_run"; exit 2; }
           gh run download "$QUEUE_RUN" -R "$GITHUB_REPOSITORY" -n steward-queue -D "$RUNNER_TEMP/steward"
-      - name: Pilot
-        if: inputs.mode == 'pilot'
+      - name: First run or pilot
+        if: inputs.mode != 'smoke'
         run: |
           set -euo pipefail
-          [[ "${WORKERS:-}" =~ ^[1-8]$ ]] || { echo "::error::concurrency must be 1 to 8"; exit 2; }
+          [ "$MODE" = pilot ] || WORKERS=1
+          [[ "${WORKERS:-}" =~ ^[1-3]$ ]] || { echo "::error::concurrency must be 1 to 3"; exit 2; }
           python3 tools/steward_run.py pilot "$RUNNER_TEMP/steward/queue.jsonl" \
             --evidence "$RUNNER_TEMP/steward/evidence.jsonl" --concurrency "$WORKERS" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Ledger after

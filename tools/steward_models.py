@@ -12,7 +12,8 @@ STEWARD_MODEL_CLAUDE). A missing ID disables that adapter; it is not guessed.
 Every call: reserve worst case (steward_budget) -> Converse -> settle with the
 billed usage -> one evidence record (JSON line) with run ID, source SHA, model
 ID, request ID, token counts, reserved and actual cost, verdict. The prompt is
-recorded only as its SHA-256. A retry is a new reservation.
+recorded only as its SHA-256. A retry is a new reservation. An answer without a usable
+token count is kept at its worst case. Text that holds a credential is never sent.
 
 Independence rule: the reviewer role never resolves to the author's model family.
 """
@@ -27,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import steward_budget as sb  # noqa: E402
+from harness_guard import SECRET  # noqa: E402
 
 FAMILIES = ("kimi", "gptoss", "claude")
 ENV_MODEL = {"kimi": "STEWARD_MODEL_KIMI", "gptoss": "STEWARD_MODEL_GPTOSS", "claude": "STEWARD_MODEL_CLAUDE"}
@@ -49,6 +51,15 @@ class ModelConfigError(RuntimeError):
     pass
 
 
+class PromptRefused(RuntimeError):
+    """The text may not be sent to a model. The message never repeats it."""
+
+
+def token_count(value):
+    """A whole number of tokens, or None: a missing count is not zero."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
 def _code(exc):
     response = getattr(exc, "response", None) or {}
     return str((response.get("Error") or {}).get("Code", "")) or type(exc).__name__
@@ -64,10 +75,12 @@ class BedrockAdapter:
             raise ModelConfigError(f"no model ID configured for {self.family} ({ENV_MODEL[self.family]})")
         self.client, self.model_id = client, model_id
 
-    def request(self, system, prompt, max_tokens, temperature):
+    def request(self, system, prompt, max_tokens, temperature=None):
         req = {"modelId": self.model_id,
                "messages": [{"role": "user", "content": [{"text": prompt}]}],
-               "inferenceConfig": {"maxTokens": int(max_tokens), "temperature": float(temperature)}}
+               "inferenceConfig": {"maxTokens": int(max_tokens)}}
+        if temperature is not None:
+            req["inferenceConfig"]["temperature"] = float(temperature)
         if system:
             req["system"] = [{"text": system}]
         return req
@@ -80,13 +93,15 @@ class BedrockAdapter:
         usage = response.get("usage") or {}
         meta = response.get("ResponseMetadata") or {}
         return {"text": text, "reasoning_chars": len(reasoning),
-                "input_tokens": int(usage.get("inputTokens", 0)),
-                "output_tokens": int(usage.get("outputTokens", 0)),
+                "input_tokens": token_count(usage.get("inputTokens")),
+                "output_tokens": token_count(usage.get("outputTokens")),
+                "cache_read_tokens": token_count(usage.get("cacheReadInputTokens", 0)),
+                "cache_write_tokens": token_count(usage.get("cacheWriteInputTokens", 0)),
                 "stop_reason": response.get("stopReason"),
                 "request_id": meta.get("RequestId") or (meta.get("HTTPHeaders") or {}).get("x-amzn-requestid"),
                 "latency_ms": (response.get("metrics") or {}).get("latencyMs")}
 
-    def converse(self, system, prompt, max_tokens, temperature=0.0):
+    def converse(self, system, prompt, max_tokens, temperature=None):
         return self.parse(self.client.converse(**self.request(system, prompt, max_tokens, temperature)))
 
 
@@ -101,7 +116,13 @@ class GptOssAdapter(BedrockAdapter):
 
 
 class ClaudeAdapter(BedrockAdapter):
+    """The model card allows no temperature but the default, so none is accepted here."""
     family = "claude"
+
+    def request(self, system, prompt, max_tokens, temperature=None):
+        if temperature is not None:
+            raise ModelConfigError("the Claude model takes no temperature; leave it out")
+        return super().request(system, prompt, max_tokens)
 
 
 ADAPTERS = {"kimi": KimiAdapter, "gptoss": GptOssAdapter, "claude": ClaudeAdapter}
@@ -149,9 +170,12 @@ class Steward:
     def adapter(self, family):
         return ADAPTERS[family](self.client, self.models.get(family))
 
-    def call(self, family, prompt, *, max_tokens, system="", purpose="", head_sha="", temperature=0.0):
+    def call(self, family, prompt, *, max_tokens, system="", purpose="", head_sha="", temperature=None):
         adapter = self.adapter(family)  # raises before any reservation when the ID is missing
-        price = sb.price_for(self.prices, adapter.model_id)
+        if SECRET.search(system) or SECRET.search(prompt):
+            raise PromptRefused("the text holds something that looks like a credential; nothing was sent")
+        adapter.request(system, prompt, max_tokens, temperature)     # a bad request costs no reservation
+        price = sb.price_for(self.prices, adapter.model_id, family)
         worst = sb.worst_case_cost(price, sb.upper_bound_input_tokens([system, prompt]), max_tokens)
         prompt_sha = hashlib.sha256((system + "\0" + prompt).encode()).hexdigest()
         last_error = None
@@ -175,13 +199,23 @@ class Steward:
                     self.sleep(min(2 ** attempt, 20))
                     continue
                 raise
-            cost = sb.actual_cost(price, out["input_tokens"], out["output_tokens"])
-            self.ledger.settle(rid, cost, request_id=out["request_id"], input_tokens=out["input_tokens"],
-                               output_tokens=out["output_tokens"])
+            counts = [out[key] for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")]
+            cost, ledger_outcome = worst, "no-token-count-kept-at-worst-case"
+            if None not in counts and sum(counts) > 0:
+                try:
+                    cost = sb.actual_cost(price, *counts)
+                    self.ledger.settle(rid, cost, request_id=out["request_id"], input_tokens=counts[0],
+                                       output_tokens=counts[1], cache_read_tokens=counts[2], cache_write_tokens=counts[3])
+                    ledger_outcome = "settled"
+                except sb.BudgetError as exc:
+                    # The answer is paid for. Keep it, and leave the reservation open at its worst
+                    # case: raising would make the caller ask, and pay, a second time.
+                    cost, ledger_outcome = worst, f"not-settled-kept-at-worst-case: {type(exc).__name__}"
             out.update(model_id=adapter.model_id, family=family, cost=cost, reserved=worst, attempt=attempt,
+                       cost_known=ledger_outcome == "settled",
                        wall_ms=int((time.monotonic() - started) * 1000))
             self._record(family, adapter.model_id, purpose, head_sha, prompt_sha, attempt, rid, worst, out,
-                         status="ok")
+                         status="ok", ledger_outcome=ledger_outcome)
             return out
         raise last_error  # pragma: no cover - loop always returns or raises
 
@@ -191,7 +225,8 @@ class Steward:
                "model_id": model_id, "attempt": attempt, "reservation_id": rid, "reserved": round(worst, 8),
                "prompt_sha256": prompt_sha}
         if out:
-            rec.update({k: out[k] for k in ("request_id", "input_tokens", "output_tokens", "stop_reason",
+            rec.update({k: out[k] for k in ("request_id", "input_tokens", "output_tokens", "cache_read_tokens",
+                                            "cache_write_tokens", "cost_known", "stop_reason",
                                             "latency_ms", "reasoning_chars")})
             rec["cost"] = round(out["cost"], 8)
         rec.update(extra)
