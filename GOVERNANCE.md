@@ -1,5 +1,16 @@
 # OpenAMRobot Governance
 
+## Principles
+
+These principles apply to everyone who works on OpenAMRobot, people and AI agents alike. They are aims and rules. They are not a statement that every aim is met today: release notes say what is verified and what is still a target.
+
+1. **Open and reproducible.** A reader can understand the robot, repeat a result, change a component and build a product. Say what remains untested.
+2. **A supported core without paid software.** The aim is a core that builds, simulates, tests and runs on supported hardware without a paid software subscription, a commercial cloud account or a hosted control service. Hardware costs money and setup needs downloads.
+3. **The simplest thing that meets the need.** Identify the user need, look for an existing capability, make the smallest compatible change, show the evidence, name the responsible person. Reuse a maintained component when its terms and technical fit allow it ([Third-Party Material Policy](THIRD_PARTY_POLICY.md)).
+4. **Optional stays optional.** Optional services are replaceable, off by default, and outside quick start, required public CI, core install and startup. No tool or agent silently makes a cloud service required.
+5. **Clear rights.** Contributors keep ownership of their original work. Botshare LTD receives broad rights in accepted contributions under the [Contributor Agreement](CLA.md). Recipients receive the public licence ([Licensing](LICENSING.md)). Questions about rights are welcome before work starts.
+6. **People are accountable.** Engineering decisions and safety approvals are made by named people, also when AI helped ([AI Contribution Policy](AI_CONTRIBUTION_POLICY.md)). A contribution does not guarantee inclusion in an official release.
+
 ## Legal and project authority
 
 OpenAMRobot is initiated, operated, and controlled by **Botshare LTD** (Cyprus Company ID HE479056). The `openAMRobot` GitHub organization is infrastructure through which Botshare LTD operates the project.

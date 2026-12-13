@@ -92,7 +92,7 @@ This Code of Conduct applies to:
 
 # Reporting Issues
 
-If you experience or observe unacceptable behavior, report it to repository maintainers or organization maintainers through appropriate communication channels.
+If you experience or observe unacceptable behavior, report it by email to info@botshare.ai. Reports are read by the organization maintainers.
 
 ---
 
