@@ -54,6 +54,7 @@ import harness_lib as hl  # noqa: E402
 PROTECTED_ISSUE_LABELS = {"tier:C", "needs-human:safety", "needs-human:contract", "needs-human:hardware",
                           "needs-human:register", "needs-human:decision", "needs-human:security"}
 DAY = 86400
+UNREADABLE_NOTICE = "the notice time or a time it depends on is missing, unreadable or in the future"
 NONE = type(None)
 _MISSING = object()
 
@@ -180,17 +181,52 @@ def active_freeze(policy, item, tier, now):
     return None
 
 
-def notice_state(live, kind, head, hours, now):
-    """("none" | "void" | "running" | "passed", when it ends). A notice counts only for the
-    current head (for an issue: its current revision) and only while no person has commented
-    after it. A comment count that was not read is treated as a comment."""
+def zoned_time(text):
+    """The time of a GitHub timestamp, or None when it is missing, unreadable or has no time zone."""
+    try:
+        value = parse_time(text) if isinstance(text, str) else None
+    except ValueError:
+        return None
+    return value if value is not None and value.tzinfo is not None else None
+
+
+def eligible_from(item, policy, kind, now):
+    """The moment from which the steward may announce this action: 14 days after creation, 21 for
+    a person's draft (merge) and for a draft whose tier fell with age; later when a label, the
+    draft state, the base branch or the head was changed after that. None when a time is unreadable."""
+    steward = policy["steward"]
+    days = steward["age_bands"]["autonomous_from_days"]
+    if effective_tier(item, policy, age_seconds(item, now))[3]:
+        days = max(days, steward["stale_drafts"]["min_age_days"])
+    own = item.get("author") in steward["identities"]["own_authors"]
+    if kind == "merge" and item.get("draft") and not item.get("ai_disclosed") and not own:
+        days = max(days, steward["drafts"]["person_authored"]["min_age_days"])
+    created = zoned_time(item["created_at"])
+    changes = [zoned_time(item[name]) for name in ("labels_changed_at", "eligibility_changed_at")
+               if item.get(name) is not None]
+    if created is None or None in changes:
+        return None
+    return max([created + dt.timedelta(days=days)] + changes)
+
+
+def notice_state(live, kind, head, hours, now, not_before):
+    """("none" | "unreadable" | "void" | "running" | "passed", when it ends). A notice counts only
+    for the current head (for an issue: its current revision), only when GitHub recorded it at or
+    after `not_before` (eligible_from), and only while no person has commented after it. A comment
+    count that was not read is treated as a comment; a time that is missing, unreadable or in the
+    future proves nothing, so nothing is written on it."""
     notice = live.get("notice") or {}
     if not head or notice.get("kind") != kind or notice.get("head_sha") != head:
+        return "none", None
+    posted = zoned_time(notice.get("created_at"))
+    if posted is None or not_before is None or (posted - now).total_seconds() > 60:
+        return "unreadable", None
+    if posted < not_before:
         return "none", None
     comments = live.get("human_comments_after_notice")
     if not isinstance(comments, int) or isinstance(comments, bool) or comments > 0:
         return "void", None
-    due = parse_time(notice["created_at"]) + dt.timedelta(hours=hours)
+    due = posted + dt.timedelta(hours=hours)
     return ("passed" if now >= due else "running"), due.isoformat()
 
 
@@ -292,10 +328,12 @@ def merge_path(item, verdict, staleness, proof, live, policy, switches, now, tie
         return result("hand-to-human", ["every merge condition holds; write access of the author to this repository is "
                                         "not confirmed, so a maintainer accepts the contribution and presses merge (IP policy)"],
                       ready=True)
-    state, due = notice_state(live, "merge", head, notice_hours, now)
+    state, due = notice_state(live, "merge", head, notice_hours, now, eligible_from(item, policy, "merge", now))
     if state == "none":
         return result("notice-merge", [f"every merge condition holds; the {notice_hours} hour notice starts"],
                       notice_hours=notice_hours)
+    if state == "unreadable":
+        return result("wait", [UNREADABLE_NOTICE])
     if state == "void":
         return result("comment-only", ["a person commented after the merge notice; the notice is void and a new cycle starts"])
     if state == "running":
@@ -367,9 +405,12 @@ def close_path(item, verdict, staleness, proof, live, policy, switches, now, usa
             if capped:
                 return result("wait", reasons + [capped])
         return result("salvage", reasons, units=[uid for uid, _, _ in pending])
-    state, due = notice_state(live, "close", head, steward["notice_hours"]["close"], now)
+    state, due = notice_state(live, "close", head, steward["notice_hours"]["close"], now,
+                              eligible_from(item, policy, "close", now))
     if state == "none":
         return result("notice-close", ["every valuable part has a verified destination; the 48 hour notice starts"])
+    if state == "unreadable":
+        return result("wait", [UNREADABLE_NOTICE])
     if state == "void":
         return result("comment-only", ["a person commented after the close notice; the notice is void and a new cycle starts"])
     if state == "running":
@@ -415,9 +456,12 @@ def issue_path(item, verdict, live, policy, switches, now, usage):
     if cls == "obsolete-by-decision" and not verdict.get("register_entries"):
         return result("hand-to-human", ["obsolete by a decision needs the decision reference"])
     # An issue has no head: its notice is bound to the revision (hash of title and body) it was posted for.
-    state, due = notice_state(live, "close", live.get("revision"), steward["notice_hours"]["close"], now)
+    state, due = notice_state(live, "close", live.get("revision"), steward["notice_hours"]["close"], now,
+                              eligible_from(item, policy, "close", now))
     if state == "none":
         return result("notice-close", ["the close condition is proven; the 48 hour notice starts"])
+    if state == "unreadable":
+        return result("wait", [UNREADABLE_NOTICE])
     if state == "void":
         return result("comment-only", ["a person commented after the close notice; the notice is void and a new cycle starts"])
     if state == "running":

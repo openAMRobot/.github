@@ -567,8 +567,10 @@ steward:
 
   # Contributor notice windows, in force from go-live. The clock starts at the creation time
   # of the steward's notice comment for the current head SHA (a GitHub timestamp; the notice
-  # comment is never edited). A notice is void when the head SHA changes, when a person
-  # comments after it, when a reviewer requests changes, or when hold or no-ai is added.
+  # comment is never edited; an edited one does not count). It must be posted once the item is
+  # eligible (14 days; 21 for a person's draft), not before. A notice is void when the head SHA
+  # changes, when a person comments after it, when a reviewer requests changes, or when a label,
+  # the draft state or the base branch changes. A time that cannot be read means wait.
   notice_hours:
     merge: 24
     merge_person_draft: 48                # when the steward marks a person's old draft ready
