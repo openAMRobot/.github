@@ -1,0 +1,1212 @@
+schema_version: 1
+kind: areas
+title: 'Existing standard: 18 areas, maturity levels, cards and first missions, imported'
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: existing/existing_maturity_and_missions.yaml
+  sha256: e26093bbc0943a2fa90a71d3f6402e9dca15f82fdb85f635fd83f4d124eb05db
+standard_source:
+  ref: STEWARD/plan/12_quality_standards.md
+  revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+  status: 'Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  cards_ref: STEWARD/plan/10_domain_rule_cards.md
+  cards_revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+maturity_levels:
+  M0: nothing found
+  M1: defined and checked by hand
+  M2: automated in CI on every PR
+  M3: measured, trended and gated with a target
+  location: Part A section 4
+baseline_2026_12_05:
+  note: reduced-rule levels, an upper bound of the real level (Part C.6); planning estimate (C.1)
+  commits_read:
+    openamr-platform-sw: SIL with vcan, Gazebo and Renode; `gate-crash-angular-repeat` (manual) prints the stop bound over 20 runs; 24 launch files; diagnostics in `navigation_status_node.py
+    openamr-upperbody-sw: scene job with a faults leg (bus loss, stale sensors, arm power cut) and stop legs; emulator gtest; pins read as 40-hex in `a6
+    openamrobot-interfaces: 14 message and action files; compatibility and consumer stages
+    openamrobot-manipulation: fake-hardware baseline; its 22 tests run in no job
+    openamrobot-embodied-ai: datasets/registry.yaml` is an empty list; validator tested on fixtures; training and evaluation are README stubs; policy-runner test
+    openamr-platform-fw: arm-none-eabi-size` report and sha256 of the Teensy image per PR; Renode tests of the image run in openamr-platform-sw
+    openamr-upperbody-fw: lift scope as text
+    openamr-platform-hw: 46 PDF and 36 STEP files; `.gitattributes
+    openamr-upperbody-hw: text only
+    openamrobot-ui: test_rosbridge_allowlist.py`, `test_no_direct_cmd_vel.py` in job `ros`; `aria-` attributes in 33 files, no axe run; UNKNOWN asserted in 1 test file
+    openamrobot-docs: scripts/documentation_watchdog.py`, manual workflow
+    .github: 'the only caller with `harness_checks: true`; Watchdog scan on a schedule; 20 evals'
+    openamrobot-manifest: immutable references checked; one container pinned by digest
+    openamrobot-release: two independent builds compared; sha256 files
+    openamrobot-comm: scaffold
+  heat_table:
+  - repository: .github
+    levels:
+      1: 1
+      2: 1
+      3: '-'
+      4: '-'
+      5: 2
+      6: 2
+      7: '-'
+      8: '-'
+      9: 1
+      10: '-'
+      11: '-'
+      12: 2
+      13: 2
+      14: 1
+      15: '-'
+      16: '-'
+      17: 1
+      18: 1
+  - repository: openamr-platform-sw
+    levels:
+      1: 1
+      2: 1
+      3: 1
+      4: 1
+      5: 2
+      6: 1
+      7: 1
+      8: 1
+      9: 1
+      10: '-'
+      11: 2
+      12: 2
+      13: 1
+      14: 1
+      15: '-'
+      16: 1
+      17: 1
+      18: 0
+  - repository: openamr-platform-fw
+    levels:
+      1: 1
+      2: 1
+      3: 1
+      4: 1
+      5: 1
+      6: 1
+      7: 0
+      8: 1
+      9: 1
+      10: '-'
+      11: 1
+      12: 2
+      13: 1
+      14: 1
+      15: '-'
+      16: n/m
+      17: 1
+      18: 0
+  - repository: openamr-platform-hw
+    levels:
+      1: '-'
+      2: '-'
+      3: '-'
+      4: '-'
+      5: 2
+      6: 1
+      7: '-'
+      8: n/m
+      9: 1
+      10: '-'
+      11: '-'
+      12: 2
+      13: 1
+      14: 2
+      15: '-'
+      16: '-'
+      17: 1
+      18: 0
+  - repository: openamr-upperbody-sw
+    levels:
+      1: 0
+      2: 1
+      3: 1
+      4: 0
+      5: 2
+      6: 1
+      7: 1
+      8: 1
+      9: 1
+      10: '-'
+      11: 2
+      12: 2
+      13: 1
+      14: 1
+      15: '-'
+      16: 1
+      17: 1
+      18: 0
+  - repository: openamr-upperbody-fw
+    levels:
+      1: '-'
+      2: '-'
+      3: '-'
+      4: '-'
+      5: '-'
+      6: 0
+      7: '-'
+      8: n/m
+      9: 1
+      10: '-'
+      11: '-'
+      12: 1
+      13: 1
+      14: 1
+      15: '-'
+      16: '-'
+      17: 0
+      18: 0
+  - repository: openamr-upperbody-hw
+    levels:
+      1: '-'
+      2: '-'
+      3: '-'
+      4: '-'
+      5: '-'
+      6: 0
+      7: '-'
+      8: n/m
+      9: 1
+      10: '-'
+      11: '-'
+      12: 1
+      13: 1
+      14: 1
+      15: '-'
+      16: '-'
+      17: 0
+      18: 0
+  - repository: openamrobot-interfaces
+    levels:
+      1: 1
+      2: 1
+      3: '-'
+      4: '-'
+      5: 2
+      6: 1
+      7: '-'
+      8: '-'
+      9: 1
+      10: '-'
+      11: 2
+      12: 2
+      13: 1
+      14: 1
+      15: '-'
+      16: '-'
+      17: 1
+      18: 0
+  - repository: openamrobot-manipulation
+    levels:
+      1: 0
+      2: 1
+      3: '-'
+      4: '-'
+      5: 1
+      6: 1
+      7: 0
+      8: 0
+      9: 1
+      10: '-'
+      11: 1
+      12: 1
+      13: 1
+      14: 1
+      15: '-'
+      16: '-'
+      17: 0
+      18: 0
+  - repository: openamrobot-ui
+    levels:
+      1: 1
+      2: 1
+      3: '-'
+      4: 0
+      5: 2
+      6: 1
+      7: 1
+      8: 1
+      9: 1
+      10: '-'
+      11: 1
+      12: 2
+      13: 1
+      14: 2
+      15: 2
+      16: 1
+      17: 1
+      18: 0
+  - repository: openamrobot-embodied-ai
+    levels:
+      1: 1
+      2: 1
+      3: '-'
+      4: 0
+      5: 2
+      6: 0
+      7: 0
+      8: 1
+      9: 1
+      10: 1
+      11: 2
+      12: 2
+      13: 1
+      14: 1
+      15: '-'
+      16: 1
+      17: 0
+      18: 0
+  - repository: openamrobot-docs
+    levels:
+      1: 0
+      2: '-'
+      3: '-'
+      4: '-'
+      5: 2
+      6: 1
+      7: '-'
+      8: '-'
+      9: 1
+      10: '-'
+      11: '-'
+      12: 2
+      13: 1
+      14: 2
+      15: '-'
+      16: '-'
+      17: 1
+      18: 0
+  - repository: openamrobot-manifest
+    levels:
+      1: 1
+      2: '-'
+      3: '-'
+      4: '-'
+      5: 2
+      6: 1
+      7: '-'
+      8: '-'
+      9: 1
+      10: '-'
+      11: 2
+      12: 2
+      13: 1
+      14: 2
+      15: '-'
+      16: '-'
+      17: 1
+      18: 0
+  - repository: openamrobot-release
+    levels:
+      1: 0
+      2: '-'
+      3: '-'
+      4: '-'
+      5: 2
+      6: 1
+      7: '-'
+      8: '-'
+      9: 1
+      10: '-'
+      11: 2
+      12: 2
+      13: 1
+      14: 1
+      15: '-'
+      16: '-'
+      17: 1
+      18: 0
+  - repository: openamrobot-comm
+    levels:
+      1: '-'
+      2: '-'
+      3: '-'
+      4: '-'
+      5: '-'
+      6: 0
+      7: '-'
+      8: '-'
+      9: 1
+      10: '-'
+      11: '-'
+      12: 1
+      13: 1
+      14: 1
+      15: '-'
+      16: '-'
+      17: 0
+      18: 0
+  applicable_cells: 171
+  cells_by_level:
+    '0': 34
+    '1': 103
+    '2': 34
+  mean_level: 1.0
+cards:
+- card: firmware
+  version: 1
+  date: '2026-12-05'
+  repositories:
+  - openamr-platform-fw
+  - openamr-upperbody-fw
+  owner_role: platform-lead
+  approvers:
+  - electrical-owner
+  - platform-lead
+  autopilot_scope: tier-A-B-autonomous-outside-protected-paths
+  evidence_ceiling: L2
+  protected_paths: 22
+  checks:
+  - FW-01
+  - FW-02
+  - FW-03
+  - FW-04
+  - FW-05
+  - FW-06
+  - FW-07
+  - FW-08
+  - FW-09
+  - FW-10
+  - FW-11
+  - FW-12
+  - FW-13
+  - FW-14
+  - FW-15
+  - FW-16
+  - FW-17
+  line: 114
+- card: ros2-navigation
+  version: 1
+  date: '2026-12-05'
+  repositories:
+  - openamr-platform-sw
+  - openamrobot-interfaces
+  owner_role: software-lead
+  approvers:
+  - platform-lead
+  - software-lead
+  autopilot_scope: tier-A-B-autonomous-outside-protected-paths
+  evidence_ceiling: L2
+  protected_paths: 13
+  checks:
+  - NAV-01
+  - NAV-02
+  - NAV-03
+  - NAV-04
+  - NAV-05
+  - NAV-06
+  - NAV-07
+  - NAV-08
+  - NAV-09
+  - NAV-10
+  - NAV-11
+  - NAV-12
+  - NAV-13
+  - NAV-14
+  - NAV-15
+  - NAV-16
+  line: 345
+- card: electronics-hardware
+  version: 1
+  date: '2026-12-05'
+  repositories:
+  - openamr-platform-hw
+  - openamr-upperbody-hw
+  owner_role: platform-lead
+  approvers:
+  - platform-lead
+  - electrical-owner
+  autopilot_scope: tier-A-B-autonomous-outside-protected-paths
+  evidence_ceiling: L1
+  protected_paths: 17
+  checks:
+  - HW-01
+  - HW-02
+  - HW-03
+  - HW-04
+  - HW-05
+  - HW-06
+  - HW-07
+  - HW-08
+  - HW-09
+  - HW-10
+  - HW-11
+  - HW-12
+  - HW-13
+  - HW-14
+  - HW-15
+  - HW-16
+  line: 564
+- card: operator-ui
+  version: 1
+  date: '2026-12-05'
+  repositories:
+  - openamrobot-ui
+  owner_role: software-lead
+  approvers:
+  - platform-lead
+  - software-lead
+  autopilot_scope: tier-A-B-autonomous-outside-protected-paths
+  evidence_ceiling: L1
+  protected_paths: 13
+  checks:
+  - UI-01
+  - UI-02
+  - UI-03
+  - UI-04
+  - UI-05
+  - UI-06
+  - UI-07
+  - UI-08
+  - UI-09
+  - UI-10
+  - UI-11
+  - UI-12
+  - UI-13
+  - UI-14
+  - UI-15
+  line: 773
+- card: simulation-ai
+  version: 1
+  date: '2026-12-05'
+  repositories:
+  - openamr-upperbody-sw
+  - openamrobot-embodied-ai
+  - openamrobot-manipulation
+  owner_role: software-lead
+  approvers:
+  - platform-lead
+  - software-lead
+  autopilot_scope: tier-A-B-autonomous-outside-protected-paths
+  evidence_ceiling: L2
+  protected_paths: 12
+  checks:
+  - SIM-01
+  - SIM-02
+  - SIM-03
+  - SIM-04
+  - SIM-05
+  - SIM-06
+  - SIM-07
+  - SIM-08
+  - SIM-09
+  - SIM-10
+  - SIM-11
+  - SIM-12
+  - SIM-13
+  - SIM-14
+  - SIM-15
+  - SIM-16
+  line: 982
+- card: ci-packaging
+  version: 1
+  date: '2026-12-05'
+  repositories:
+  - .github
+  - openamrobot-manifest
+  - openamrobot-release
+  - openamr-platform-fw
+  - openamr-upperbody-fw
+  - openamr-platform-sw
+  - openamr-platform-hw
+  - openamr-upperbody-hw
+  - openamr-upperbody-sw
+  - openamrobot-interfaces
+  - openamrobot-manipulation
+  - openamrobot-ui
+  - openamrobot-embodied-ai
+  - openamrobot-docs
+  - openamrobot-comm
+  owner_role: ci-owner
+  approvers:
+  - ci-owner
+  - platform-lead
+  autopilot_scope: tier-A-B-autonomous-outside-protected-paths
+  evidence_ceiling: L1
+  protected_paths: 9
+  checks:
+  - CI-01
+  - CI-02
+  - CI-03
+  - CI-04
+  - CI-05
+  - CI-06
+  - CI-07
+  - CI-08
+  - CI-09
+  - CI-10
+  - CI-11
+  - CI-12
+  - CI-13
+  - CI-14
+  - CI-15
+  - CI-16
+  line: 1202
+first_20_missions:
+- number: 1
+  repository: openamrobot-interfaces
+  requirements:
+  - Q13-1
+  indicators:
+  - K45
+  area: 13
+  change: replace the 0-byte SECURITY.md by a link to the organization policy and the 0-byte CHANGELOG.md by an Unreleased section
+  expected_gain: 9 to 11 of 13
+  proof: '`test -s` on both files; `repository-quality` green'
+  line: 723
+- number: 2
+  repository: openamrobot-ui
+  requirements:
+  - Q09-3
+  indicators:
+  - K32
+  area: 9
+  change: '`.github/dependabot.yml` for github-actions, npm in `web/`, docker; weekly, grouped, 2 open PRs at most'
+  expected_gain: 0 to 100 %
+  proof: file parses; ecosystems equal manifests found
+  line: 724
+- number: 3
+  repository: openamr-platform-sw
+  requirements:
+  - Q09-3
+  indicators:
+  - K32
+  area: 9
+  change: '`.github/dependabot.yml` for github-actions, pip, docker'
+  expected_gain: 0 to 100 %
+  proof: as 2
+  line: 725
+- number: 4
+  repository: openamrobot-embodied-ai
+  requirements:
+  - Q13-1
+  indicators:
+  - K45
+  area: 13
+  change: add STATE.md and CHANGELOG.md
+  expected_gain: 6 to 8 of 13
+  proof: file check
+  line: 726
+- number: 5
+  repository: openamrobot-docs
+  requirements:
+  - Q13-1
+  indicators:
+  - K45
+  area: 13
+  change: replace the 0-byte SECURITY.md by a link to the organization policy
+  expected_gain: 9 to 10 of 13
+  proof: '`test -s SECURITY.md`'
+  line: 727
+- number: 6
+  repository: openamr-upperbody-sw
+  requirements:
+  - Q13-1
+  indicators:
+  - K45
+  area: 13
+  change: add SECURITY.md (link) and STATE.md
+  expected_gain: 8 to 10 of 13
+  proof: file check
+  line: 728
+- number: 7
+  repository: openamrobot-manifest
+  requirements:
+  - Q09-3
+  indicators:
+  - K32
+  area: 9
+  change: '`.github/dependabot.yml` for github-actions and pip'
+  expected_gain: 0 to 100 %
+  proof: as 2
+  line: 729
+- number: 8
+  repository: openamrobot-ui
+  requirements:
+  - Q01-1
+  indicators:
+  - K01
+  - K02
+  area: 1
+  change: '`web/.eslintrc.json` for the installed plugins and a read-only script `lint:check`'
+  expected_gain: JavaScript configured; findings counted for the first time
+  proof: '`npx eslint --ext .js,.jsx src -f json`: status and count before and after'
+  line: 730
+- number: 9
+  repository: openamrobot-release
+  requirements:
+  - Q13-1
+  indicators:
+  - K45
+  area: 13
+  change: add SECURITY.md (link) and CHANGELOG.md built from `release-metadata` notes
+  expected_gain: 8 to 10 of 13
+  proof: file check
+  line: 731
+- number: 10
+  repository: openamrobot-manipulation
+  requirements:
+  - Q13-1
+  indicators:
+  - K45
+  area: 13
+  change: add SECURITY.md (link), CHANGELOG.md, STATE.md
+  expected_gain: 9 to 12 of 13
+  proof: file check
+  line: 732
+- number: 11
+  repository: openamr-platform-sw
+  requirements:
+  - Q01-4
+  indicators:
+  - K04
+  area: 1
+  change: 'in `openamrobot_perception`: add the headers `test_copyright.py` asks for (the owner confirms the copyright line) and remove its skip marker'
+  expected_gain: skipped lint tests 6 to 5
+  proof: '`python3 -m pytest test/test_copyright.py`: skipped before, passed after'
+  line: 733
+- number: 12
+  repository: openamrobot-embodied-ai
+  requirements:
+  - Q10-1
+  indicators:
+  - K36
+  - K13
+  area: 10
+  change: new test that runs `oa-dataset-qa datasets/registry.yaml` on the live registry
+  expected_gain: live registry checked on every PR; one more test in the required check `quality/python`
+  proof: count before and after; fails on a malformed entry
+  line: 734
+- number: 13
+  repository: openamrobot-release
+  requirements:
+  - Q01-1
+  indicators:
+  - K01
+  - K02
+  area: 1
+  change: '`ruff.toml` and fixes in `scripts/` and `tests/` (9 source files, 870 lines)'
+  expected_gain: Python configured; findings to 0
+  proof: '`ruff check .` count before and after; unittest count unchanged'
+  line: 735
+- number: 14
+  repository: openamr-upperbody-sw
+  requirements:
+  - Q01-1
+  indicators:
+  - K01
+  - K02
+  area: 1
+  change: '`.clang-format` and one formatting-only commit for the 10 C++ files'
+  expected_gain: C++ configured; format drift to 0
+  proof: '`clang-format --dry-run -Werror` before and after; 45 gtest cases unchanged'
+  line: 736
+- number: 15
+  repository: openamrobot-manifest
+  requirements:
+  - Q01-1
+  indicators:
+  - K01
+  - K02
+  area: 1
+  change: '`ruff.toml` and fixes in `tools/` (3 files, 500 lines)'
+  expected_gain: findings to 0
+  proof: as 13
+  line: 737
+- number: 16
+  repository: openamrobot-docs
+  requirements:
+  - Q09-3
+  indicators:
+  - K32
+  area: 9
+  change: '`.github/dependabot.yml` for github-actions, pip, npm tool'
+  expected_gain: 0 to 100 %
+  proof: as 2
+  line: 738
+- number: 17
+  repository: openamrobot-ui
+  requirements:
+  - Q15-2
+  indicators:
+  - K52
+  area: 15
+  change: new `web/e2e` spec with `@axe-core/playwright` (one development dependency, Dependencies section)
+  expected_gain: accessibility violations counted for the first time
+  proof: '`npm run test:e2e` count before and after; violation list'
+  line: 739
+- number: 18
+  repository: openamr-platform-sw
+  requirements:
+  - Q07-3
+  indicators:
+  - K24
+  area: 7
+  change: launch test in a new file for one of the 2 launch files of `openamrobot_perception` (no test mentions them)
+  expected_gain: one more launch file with a test
+  proof: new test executed; fails when the node name in the launch file changes
+  line: 740
+- number: 19
+  repository: openamrobot-docs
+  requirements:
+  - Q01-1
+  indicators:
+  - K01
+  - K02
+  area: 1
+  change: '`ruff.toml` with the default rules and fixes in `scripts/` and `tests/` (47 source files, 11,981 lines); no ignore added'
+  expected_gain: Python configured; findings counted and reduced
+  proof: '`ruff check .` before and after; unittest count unchanged'
+  line: 741
+- number: 20
+  repository: openamrobot-ui
+  requirements:
+  - Q05-2
+  indicators:
+  - K14
+  area: 5
+  change: script `test:coverage` and the first recorded Jest coverage figure in STATE.md
+  expected_gain: coverage of `web/src` measured for the first time
+  proof: '`CI=true npm test -- --coverage --watchAll=false` output'
+  line: 742
+count: 18
+records:
+- number: 1
+  name: Code Quality & Engineering Standards
+  domain: software
+  weight: 4
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: code is clean, readable, modular, reusable, consistent and machine-checked.
+  requirements:
+  - Q01-1
+  - Q01-2
+  - Q01-3
+  - Q01-4
+  m2_set:
+  - Q01-2
+  - Q01-3
+  - Q01-4
+  m2_text: Q01-2, Q01-3, Q01-4
+  m3_text: K02 and K03 at 0, K04 not rising
+  m3_indicators:
+  - K02
+  - K03
+  - K04
+  human_judgement: design clarity, naming, the right abstraction (reviewer; software-lead).
+  baseline_mean_level: 0.64
+  baseline_cells: 11
+- number: 2
+  name: Software Architecture & Scalability
+  domain: software
+  weight: 3
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: the architecture is modular and extensible, with defined interfaces and minimal dependencies.
+  requirements:
+  - Q02-1
+  - Q02-2
+  - Q02-3
+  - Q02-4
+  m2_set:
+  - Q02-2
+  - Q02-4
+  m2_text: Q02-2, Q02-4
+  m3_text: K06 at 0, K07 not rising
+  m3_indicators:
+  - K06
+  - K07
+  human_judgement: whether the decomposition supports planned functions and expansion (software-lead; platform-lead).
+  baseline_mean_level: 1.0
+  baseline_cells: 8
+- number: 3
+  name: Algorithm Quality & Optimization
+  domain: software
+  weight: 2
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: algorithms are correct, efficient and fit for their time, resource, accuracy and real-time constraints.
+  requirements:
+  - Q03-1
+  - Q03-2
+  - Q03-3
+  - Q03-4
+  m2_set:
+  - Q03-2
+  - Q03-3
+  m2_text: Q03-2, Q03-3 on PRs that touch a listed module
+  m3_text: K08 at 100 %, K09 inside 10 %
+  m3_indicators:
+  - K08
+  - K09
+  human_judgement: correctness of a derivation, choice of algorithm, validity on the robot (software-lead; robot-description-owner).
+  baseline_mean_level: 1.0
+  baseline_cells: 3
+- number: 4
+  name: Performance & Resource Efficiency
+  domain: software
+  weight: 3
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: CPU, GPU, memory, network, storage and power use meet measurable targets, with low latency and predictable execution.
+  requirements:
+  - Q04-1
+  - Q04-2
+  - Q04-3
+  - Q04-4
+  m2_set:
+  - Q04-2
+  - Q04-3
+  m2_text: Q04-2, Q04-3 on PRs that touch a declared path, nightly for long scenarios
+  m3_text: budgets gated in SIL; target-hardware figures recorded by people
+  m3_indicators: []
+  human_judgement: the budgets; GPU, power and timing on the target computer and the robot (platform-lead).
+  baseline_mean_level: 0.4
+  baseline_cells: 5
+- number: 5
+  name: Testing & Test Coverage
+  domain: software
+  weight: 5
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: every test type the component needs, from unit to HIL, is automated where possible and its results documented.
+  requirements:
+  - Q05-1
+  - Q05-2
+  - Q05-3
+  - Q05-4
+  - Q05-5
+  - Q05-6
+  m2_set:
+  - Q05-1
+  - Q05-3
+  m2_text: Q05-1, Q05-3
+  m3_text: K13 never falls, K14 at target, no flaky test older than 14 days
+  m3_indicators:
+  - K13
+  - K14
+  human_judgement: whether a test asserts the right behaviour; HIL and physical tests (platform-lead; electrical-owner).
+  baseline_mean_level: 1.83
+  baseline_cells: 12
+- number: 6
+  name: Verification & Validation
+  domain: ground_truth
+  weight: 5
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: technical requirements are verified and real-world function is validated, per component and for the integrated system.
+  requirements:
+  - Q06-1
+  - Q06-2
+  - Q06-3
+  - Q06-4
+  - Q06-5
+  m2_set:
+  - Q06-2
+  - Q06-3
+  m2_text: Q06-2, Q06-3
+  m3_text: K20 at 100 % for the release scope, K21 at 0
+  m3_indicators:
+  - K20
+  - K21
+  human_judgement: validation itself; acceptance of residual risk (platform-lead).
+  baseline_mean_level: 0.8
+  baseline_cells: 15
+- number: 7
+  name: Reliability & Fault Tolerance
+  domain: software
+  weight: 4
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: operation is stable and predictable, with error handling, fault detection, recovery and graceful degradation.
+  requirements:
+  - Q07-1
+  - Q07-2
+  - Q07-3
+  - Q07-4
+  - Q07-5
+  m2_set:
+  - Q07-2
+  - Q07-3
+  m2_text: Q07-2, Q07-3
+  m3_text: K23 at 100 %, K24 at 90 % or more, clean soak run (K19)
+  m3_indicators:
+  - K19
+  - K23
+  - K24
+  human_judgement: completeness of the failure list; the degradation strategy (platform-lead; software-lead).
+  baseline_mean_level: 0.5
+  baseline_cells: 6
+- number: 8
+  name: Safety & Real-Time Performance
+  domain: ros
+  weight: 5
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: 'functional safety requirements are met, timing is deterministic where required, and emergency responses are validated. People own safety: the Steward measures and reports, never authors safety logic, never accepts a safety result.'
+  requirements:
+  - Q08-1
+  - Q08-2
+  - Q08-3
+  - Q08-4
+  - Q08-5
+  - Q08-6
+  m2_set:
+  - Q08-1
+  - Q08-2
+  - Q08-3
+  m2_text: Q08-1, Q08-2; Q08-3 on command-path PRs
+  m3_text: K25 at 100 %, K26 at 1, K27 and K28 inside the bound set by the platform lead, gated in SIL only. Physical acceptance is a human record at every level
+  m3_indicators:
+  - K25
+  - K26
+  - K27
+  - K28
+  human_judgement: hazard and risk assessment, required performance levels, physical stop tests, any conformity claim (platform-lead; electrical-owner).
+  baseline_mean_level: 0.83
+  baseline_cells: 6
+- number: 9
+  name: Cybersecurity & Data Protection
+  domain: security
+  weight: 5
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: access is authenticated and authorized, communication is encrypted where appropriate, and vulnerabilities and dependencies are managed.
+  requirements:
+  - Q09-1
+  - Q09-2
+  - Q09-3
+  - Q09-4
+  - Q09-5
+  - Q09-6
+  m2_set:
+  - Q09-1
+  - Q09-2
+  - Q09-3
+  - Q09-4
+  m2_text: Q09-1 to Q09-4
+  m3_text: K29 at 100 %, K31 and K33 at 0 past their limit, K35 at target
+  m3_indicators:
+  - K29
+  - K31
+  - K33
+  - K35
+  human_judgement: threat model, authentication and encryption design, vulnerability triage, protection of recorded data (software-lead; platform-lead).
+  baseline_mean_level: 1.0
+  baseline_cells: 15
+- number: 10
+  name: AI & Machine Learning Quality
+  domain: ai
+  weight: 3
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: model accuracy, robustness, repeatability, inference latency, generalization and training data quality are evaluated before real-world use.
+  requirements:
+  - Q10-1
+  - Q10-2
+  - Q10-3
+  - Q10-4
+  - Q10-5
+  m2_set:
+  - Q10-1
+  m2_text: Q10-1; evaluation job on model changes
+  m3_text: K36 and K37 at 100 %, metrics trended per model revision
+  m3_indicators:
+  - K36
+  - K37
+  human_judgement: fitness for real conditions, data quality, consent, acceptance to run on the robot (software-lead; platform-lead).
+  baseline_mean_level: 1.0
+  baseline_cells: 1
+- number: 11
+  name: Integration & Interoperability
+  domain: ros
+  weight: 4
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: hardware, firmware, ROS 2, AI, navigation, manipulation, user interfaces, APIs and external systems stay compatible.
+  requirements:
+  - Q11-1
+  - Q11-2
+  - Q11-3
+  - Q11-4
+  m2_set:
+  - Q11-1
+  - Q11-3
+  m2_text: Q11-1, Q11-3
+  m3_text: K38 at 0, K39 inside its limit, K40 passing nightly
+  m3_indicators:
+  - K38
+  - K39
+  - K40
+  human_judgement: compatibility with external systems and bench hardware (software-lead; release-owner).
+  baseline_mean_level: 1.67
+  baseline_cells: 9
+- number: 12
+  name: CI/CD & Development Automation
+  domain: cicd
+  weight: 5
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: builds, tests, static analysis, formatting and security checks are automated; deployment is controlled; releases are reproducible.
+  requirements:
+  - Q12-1
+  - Q12-2
+  - Q12-3
+  - Q12-4
+  - Q12-5
+  m2_set:
+  - Q12-1
+  m2_text: Q12-1
+  m3_text: K41 at 0, K42 at 10 minutes or less, K43 at 100 %, K44 at 0
+  m3_indicators:
+  - K41
+  - K42
+  - K43
+  - K44
+  human_judgement: workflow changes, secrets, runners (ci-owner); the release decision (release-owner).
+  baseline_mean_level: 1.73
+  baseline_cells: 15
+- number: 13
+  name: GitHub & Repository Management
+  domain: organization
+  weight: 5
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: repositories are organized, branches protected, reviews mandatory, PRs documented, issues tracked, versions tagged, releases controlled.
+  requirements:
+  - Q13-1
+  - Q13-2
+  - Q13-3
+  - Q13-4
+  - Q13-5
+  m2_set:
+  - Q13-1
+  - Q13-3
+  m2_text: Q13-1, Q13-3
+  m3_text: K45 at 100 %, K46 at 1 or more, K47 at 0
+  m3_indicators:
+  - K45
+  - K46
+  - K47
+  human_judgement: settings, rulesets, bypass actors, maintainers (platform-lead; ci-owner).
+  baseline_mean_level: 1.07
+  baseline_cells: 15
+- number: 14
+  name: Documentation & Knowledge Management
+  domain: documentation
+  weight: 4
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: architecture, API, installation, user, developer and troubleshooting documents, test reports and release notes are complete and current.
+  requirements:
+  - Q14-1
+  - Q14-2
+  - Q14-3
+  - Q14-4
+  - Q14-5
+  m2_set:
+  - Q14-2
+  - Q14-3
+  - Q14-4
+  m2_text: Q14-2, Q14-3, Q14-4
+  m3_text: K49 at 0, K50 passing, K51 at 0
+  m3_indicators:
+  - K49
+  - K50
+  - K51
+  human_judgement: clarity, completeness and correctness of manuals (docs-owner; the component owner).
+  baseline_mean_level: 1.27
+  baseline_cells: 15
+- number: 15
+  name: User Experience & Usability
+  domain: ui
+  weight: 3
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: interfaces are intuitive, installation is simple, feedback and error messages are clear, controls are accessible, the experience is consistent.
+  requirements:
+  - Q15-1
+  - Q15-2
+  - Q15-3
+  - Q15-4
+  - Q15-5
+  m2_set:
+  - Q15-1
+  - Q15-2
+  - Q15-3
+  m2_text: Q15-1 to Q15-3
+  m3_text: K52 at 0, K53 at 100 %
+  m3_indicators:
+  - K52
+  - K53
+  human_judgement: usability with real operators, layout, wording (software-lead; docs-owner).
+  baseline_mean_level: 2.0
+  baseline_cells: 1
+- number: 16
+  name: Observability & Diagnostics
+  domain: ros
+  weight: 2
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: structured logging, telemetry, metrics, event monitoring, tracing and diagnostics let people resolve operational problems.
+  requirements:
+  - Q16-1
+  - Q16-2
+  - Q16-3
+  - Q16-4
+  m2_set:
+  - Q16-1
+  - Q16-3
+  - Q16-4
+  m2_text: Q16-1, Q16-3, Q16-4
+  m3_text: K54 at 0, K55 at 100 %
+  m3_indicators:
+  - K54
+  - K55
+  human_judgement: what to monitor, alert thresholds, field diagnosis procedures (software-lead).
+  baseline_mean_level: 1.0
+  baseline_cells: 4
+- number: 17
+  name: Maintainability & Lifecycle Management
+  domain: software
+  weight: 3
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: software is easy to debug, update, extend and refactor, with backward compatibility, managed dependencies and updates that can be rolled back.
+  requirements:
+  - Q17-1
+  - Q17-2
+  - Q17-3
+  - Q17-4
+  m2_set:
+  - Q17-1
+  - Q17-2
+  m2_text: Q17-1, Q17-2
+  m3_text: K56 inside limits, K57 passing for each release
+  m3_indicators:
+  - K56
+  - K57
+  human_judgement: when to refactor or retire, support period, compatibility promises (software-lead; release-owner).
+  baseline_mean_level: 0.67
+  baseline_cells: 15
+- number: 18
+  name: Continuous Quality Improvement
+  domain: steward
+  weight: 3
+  registry_status: PROPOSED
+  enforcement: unarmed
+  intent: quality is measured, gated, reviewed, benchmarked and improved from test results, defects and feedback from real operation.
+  requirements:
+  - Q18-1
+  - Q18-2
+  - Q18-3
+  - Q18-4
+  m2_set:
+  - Q18-1
+  m2_text: Q18-1
+  m3_text: trend, recorded targets, weekly report and monthly review all exist
+  m3_indicators: []
+  human_judgement: priorities, targets, and adopt, adapt or reject for each mission (owner; platform-lead; ci-owner).
+  baseline_mean_level: 0.07
+  baseline_cells: 15

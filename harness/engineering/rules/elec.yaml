@@ -1,0 +1,1816 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group ELEC
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/ELEC.yaml
+  sha256: 7c11ff5f745f4c18b9bafe69dba1796a4cb0b74b7efd0da25ad3afd476720eee
+count: 21
+records:
+- id: ENG-ELEC-001
+  record_type: proposed
+  title: Electrical design source is machine-readable and under version control
+  statement: 'Every circuit of the robot that is built by the project (power distribution, stop and precharge ladder, controller wiring, custom carrier boards) has a machine-readable design source in a hardware repository: a KiCad project for boards and schematics, or a declared net and endpoint table with a schema for harness-level wiring. Drawings exported as PDF or PNG and workbook tabs are derived views, not the source.'
+  domain: electrical
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Start here, row Drawings; sheets 01 to 05 are images
+  - ref: openamr-platform-hw PR 37 (draft)
+    revision: head 5bbd5767, updated 22 Nov 2026
+    location: tools/ci/kicad_checks.sh, check_bom.py, check_electrical_contract.py, interfaces/electrical/base-controller-io.yaml
+    url: https://github.com/openAMRobot/openamr-platform-hw/pull/37
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-16
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - electrical/**
+    - interfaces/electrical/**
+    - '**/*.kicad_pro'
+    - '**/*.kicad_sch'
+    - '**/*.kicad_pcb'
+    artifacts:
+    - five-sheet A/B schematic reference (PDF, PNG)
+    - BOM workbook tabs Harness endpoints, B wire schedule, G474 pin map
+  exclusions:
+  - 'purchased boards (NUCLEO-H723ZG, NUCLEO-G474RE, IFX007T shield, Waveshare CAN board): the vendor schematic is referenced by revision, not redrawn'
+  applicability:
+    variants:
+    - all
+    stages:
+    - design
+    - document_issue
+    - release
+  measurement:
+    metric: K170
+    formula: circuits with a machine-readable source in a repository / circuits in the declared circuit list
+    denominator: circuits in the declared circuit list (power tree, stop and precharge ladder, base controller wiring, lift controller wiring, each custom carrier board)
+    unit: '%'
+  verification:
+    method: inspection
+    tool: git ls-files, file signature check
+    tool_version: git 2.x
+    license: GPL-2.0 (git)
+    command: git ls-files | grep -E '\.(kicad_pro|kicad_sch|kicad_pcb)$'
+    fixture: default branch of both hardware repositories
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: 0 KiCad files in 15 repositories and in the Drive folder; schematics exist as 5 PNG sheets, one PDF and workbook tabs. Target 100 is a proposal for the electrical owner.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: file inventory in the hardware scorecard
+  cadence: weekly
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Reported in the scorecard; ERC, DRC and netlist parity stay NOT_MEASURED until a source exists. No merge is blocked.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 90
+  rollback: Remove the inventory step; no design file changes.
+  notes: The electrical owner decides which circuits are drawn in KiCad and which stay as tables. The Steward never draws or edits a safety circuit.
+- id: ENG-ELEC-002
+  record_type: proposed
+  title: ERC and DRC with schematic parity report zero unexplained violations
+  statement: For every tracked KiCad project, the electrical rules check of the schematic and the design rules check of the board, with schematic parity, report zero violations of severity error that are not covered by an exclusion naming an issue. Where no KiCad project exists the result is NOT RUN, never PASS.
+  domain: electrical
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: KiCad source, kicad/cli/command_sch_erc.cpp and command_pcb_drc.cpp
+    revision: tag 10.0.9, commit dbb37d93a26b
+    location: arguments --exit-code-violations, --severity-error, --schematic-parity, --format
+    url: https://gitlab.com/kicad/code/kicad/-/tree/10.0.9/kicad/cli
+  - ref: openamr-platform-hw PR 37 (draft)
+    revision: head 5bbd5767, updated 22 Nov 2026
+    location: tools/ci/kicad_checks.sh, check_bom.py, check_electrical_contract.py, interfaces/electrical/base-controller-io.yaml
+    url: https://github.com/openAMRobot/openamr-platform-hw/pull/37
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - HW-02
+    - HW-16
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - '**/*.kicad_pro'
+    - '**/*.kicad_sch'
+    - '**/*.kicad_pcb'
+    artifacts:
+    - erc.json
+    - drc.json
+  exclusions:
+  - vendor reference designs imported unchanged, listed with source and revision
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - nightly
+    - release
+    condition: a tracked *.kicad_pro exists in the repository; otherwise NOT RUN
+  measurement:
+    metric: K171
+    formula: count of ERC and DRC violations of severity error without an exclusion that names an open issue
+    denominator: all violations of severity error reported by kicad-cli for the project
+    unit: count
+  verification:
+    method: static_check
+    tool: kicad-cli (KiCad)
+    tool_version: 10.0.x by container digest; platform-hw PR 37 pins kicad/kicad:10.0.6; newest upstream tag read 10.0.9 (dbb37d93, 11 Dec 2026)
+    license: GPL-3.0-or-later
+    command: kicad-cli sch erc --severity-error --exit-code-violations --format json -o erc.json <project>.kicad_sch && kicad-cli pcb drc --schematic-parity --severity-error --exit-code-violations --format json -o drc.json <project>.kicad_pcb
+    fixture: every tracked KiCad project; fixture projects with one seeded ERC error and one seeded parity error prove that the check fails
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: upstream_practice
+    baseline_required: true
+    note: Zero unexplained errors is a correctness property of the tool, not a tuned number. Warnings are reported, not gated.
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: erc.json and drc.json attached to the check run, with the container digest
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: The check fails the PR that introduces the violation; the electrical owner fixes the design or adds an exclusion with an issue number. The Steward never edits a schematic or board.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Remove the workflow step; design files are untouched.
+  notes: 'Cannot run today: no KiCad project exists (K170 is 0). The draft step in platform-hw PR 37 already writes NOT RUN in that case. Registry audit 13 Dec 2026: thresholds.baseline_required set to true. No KiCad project exists in any repository (K170 is 0), so the command has no file to run on, and KiCad as the design source is an owner decision that has not been taken (ENG-ELEC-001). The gate can first be evaluated after a tracked project exists and a first ERC and DRC run is recorded.'
+- id: ENG-ELEC-003
+  record_type: proposed
+  title: Schematic, BOM and order list carry the same parts under the same IDs
+  statement: Every fitted electrical part appears once in the design source (reference designator or BOM ID), once in the hardware BOM and in exactly one order row or a named kit; an ID used in one view resolves in the others. A part present in one view only is a finding.
+  domain: electrical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tabs Hardware BOM (146 rows) and Order list (63 rows)
+  - ref: Procurement BOM of 7 Dec 2026 compared with BOM 7.17-F (project folder, Evans_update_2026-12-08/COMPARE_with_7.17-F.md)
+    revision: 8 Dec 2026
+    location: 'section 1: the procurement list of 7 Dec has no row IDs'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - HW-06
+    - HW-16
+    companion_refs:
+    - S6
+    note: 'Overlap with ENG-MFG-002, both kept: ELEC-003 compares schematic, electrical BOM and order list; MFG-002 compares mechanical BOM row, drawing, part STEP and flat pattern.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - manufacturing/bom/**
+    - electrical/**
+    artifacts:
+    - BOM workbook tabs Hardware BOM, Order list, Harness endpoints, Materials detail, History
+  exclusions:
+  - mechanical rows (MEC-, MB-) are covered by the mechanical rules
+  - off-robot rows (bench, capture station, dock, tools)
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: K172
+    formula: count of IDs cited in the order list that resolve to no hardware row, plus fitted electrical hardware rows cited by no order row or kit
+    denominator: all IDs cited by the order list plus all fitted electrical hardware rows
+    unit: count
+  verification:
+    method: static_check
+    tool: Python with openpyxl; kicad-cli sch export bom once a KiCad project exists
+    tool_version: Python 3.12, openpyxl 3.1
+    license: PSF-2.0, MIT
+    command: python3 -I bom_parity.py <workbook.xlsx>
+    fixture: the issued BOM workbook; fixture workbook with one orphan ID
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline on BOM 7.17-G: 4 order-list IDs do not resolve by name (COIL-TVS against C4-SUP, F-CHB against C1-FB, F-CHG against PWR-022, PWR-003-H without a hardware row); 16 fitted electrical rows have no order row. Some are integrated items; each needs a recorded reason.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: parity report (CSV) attached to the BOM issue
+  cadence: per_document_issue
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: C
+  failure_disposition: Report to the electrical owner with the list of IDs; the BOM is not called issued while an unexplained orphan remains.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Stop running the script; the workbook is never modified by the check.
+- id: ENG-ELEC-004
+  record_type: proposed
+  title: Pin map parity between harness table, interface contract, CubeMX configuration and firmware
+  statement: 'Each controller pin has one meaning in all four places: the harness and pin tables of the BOM, the electrical interface contract, the CubeMX .ioc with its generated MSP file, and the firmware constants. A signal on a different pin, a different alternate function or different serial settings, a configured pin with no documented purpose, and a required signal with no pin are reported.'
+  domain: electrical
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: openamr-platform-fw PR 28 (draft)
+    revision: head 343ee3ab, updated 22 Nov 2026
+    location: tools/ci/check_ioc_contract.py
+    url: https://github.com/openAMRobot/openamr-platform-fw/pull/28
+  - ref: openamr-platform-hw PR 37 (draft)
+    revision: head 5bbd5767, updated 22 Nov 2026
+    location: tools/ci/kicad_checks.sh, check_bom.py, check_electrical_contract.py, interfaces/electrical/base-controller-io.yaml
+    url: https://github.com/openAMRobot/openamr-platform-hw/pull/37
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: section 4, pin and interface register
+  - ref: openamr-platform-fw boards/stm32/OpenAMRobot/OpenAMRobot.ioc
+    revision: main 1bf2df3c, blob b831c1e6
+    location: pin and FDCAN keys
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - FW-02
+    - HW-16
+    - Q11-4
+    companion_refs:
+    - S6
+    note: 'Overlap with ENG-GT-005, both kept: GT-005 is the general comparison of every typed binding with the register; ELEC-004 is the four-way pin comparison (harness table, contract, CubeMX, firmware) with its own parser.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-hw
+    paths:
+    - '**/*.ioc'
+    - '**/stm32*_hal_msp.c'
+    - interfaces/electrical/*.yaml
+    artifacts:
+    - BOM workbook tabs Harness endpoints and G474 pin map
+    - pin-register.csv (candidate, Drive)
+  exclusions:
+  - board-reserved pins of the NUCLEO boards
+  - pins the electrical owner holds open are reported as unassigned, not as mismatches
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - nightly
+    - document_issue
+    condition: gating starts when the electrical owner has approved the interface contract; before that the result is report only
+  measurement:
+    metric: K173
+    formula: count of contract signals not configured as specified, plus configured signal pins absent from the contract
+    denominator: all signals in the contract plus all configured non-board pins of the .ioc
+    unit: count
+  verification:
+    method: static_check
+    tool: Python parser of .ioc and workbook; check_ioc_contract.py of platform-fw PR 28
+    tool_version: Python 3.12, openpyxl 3.1, PyYAML 6
+    license: PSF-2.0, MIT
+    command: python3 -I pin_parity.py <workbook.xlsx> boards/stm32/OpenAMRobot/OpenAMRobot.ioc
+    fixture: the .ioc on the PR head and the contract at a pinned commit; PR 28 carries ten failing fixture .ioc files
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: false
+    note: 'Baseline 13 Dec 2026, platform-fw main 1bf2df3 against BOM 7.17-G: 20 of 20 documented H723 pins are assigned with the documented peripheral; 6 configured pins are not in the harness sheet (UART4, 5, 7, 8 TX and FDCAN2 RX, TX). Zero mismatches is a correctness property.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: pin parity JSON with the contract SHA-256 and the .ioc blob SHA
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: A PR that changes a pin on one side only is held for the electrical owner. The Steward never edits an .ioc, a pin table or the contract.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 14
+  rollback: Remove the check from the workflow; no product file changes.
+  notes: 'The lift controller (NUCLEO-G474RE) cannot be checked: openamr-upperbody-fw main 8f60a4e holds no firmware and no .ioc.'
+- id: ENG-ELEC-005
+  record_type: proposed
+  title: One CAN allocation, identical in every consumer, with no duplicate identifier on a bus
+  statement: Bus name, bitrate, node IDs and COB-IDs of every CAN bus are recorded once in a machine-readable allocation. The BOM, the firmware constants, the SIL configuration, the actuator ledger and the register state the same values; no node ID and no COB-ID appears twice on one bus; bus names are unambiguous between the base controller buses and the Linux interface names of the arm buses.
+  domain: electrical
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: openamr-platform-sw docs/architecture/sil-topology.md and ros2/src/openamrobot_sil/config/sil.yaml
+    revision: main 73c72423
+    location: section 3, node IDs and identifiers
+  - ref: openamr-upperbody-sw ros2/src/openamrobot_upperbody_description/config/actuator_ledger.yaml
+    revision: main 21a82d9d
+    location: bus and node_id of 22 entries
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - FW-12
+    - Q11-4
+    - K38
+    companion_refs:
+    - S6
+    note: 'Overlap with ENG-GT-005, both kept: GT-005 compares bound values with the register; ELEC-005 adds uniqueness of node IDs and COB-IDs per bus and equality across BOM, firmware, SIL and ledger. Overlap with ENG-FW-009, both kept: ELEC-005 owns the CAN allocation (bus names, bit rates, node IDs, COB-IDs, no duplicates) across documents; FW-009 owns the object dictionary and PDO mapping of each CANopen interface. Overlap with ENG-FW-008, both kept: ELEC-005 checks the allocation across documents; FW-008 checks bit timing and message RAM inside the firmware project (.ioc against generated C against the decided bit rate).'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    paths:
+    - '**/sil.yaml'
+    - '**/actuator_ledger.yaml'
+    - '**/*.ioc'
+    - firmware/**
+    artifacts:
+    - BOM workbook rows CTL-003, CTL-015, W22, W24
+    - decisions.yaml entry UPPERBODY-CONTROLLER
+  exclusions:
+  - 29-bit vendor identifiers of the BMS bus while CAN2 is not fitted
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - nightly
+  measurement:
+    metric: K175
+    formula: count of node IDs or COB-IDs that occur more than once on one bus, plus allocation values that differ between two consumers
+    denominator: all node IDs and COB-IDs in the allocation
+    unit: count
+  verification:
+    method: static_check
+    tool: Python with PyYAML
+    tool_version: Python 3.12, PyYAML 6
+    license: PSF-2.0, MIT
+    command: python3 -I can_id_dups.py <actuator_ledger.yaml> <sil.yaml>
+    fixture: default branches of platform-sw and upperbody-sw; fixture with two nodes on one ID
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: false
+    note: 'Baseline 13 Dec 2026: 0 duplicate node IDs and 0 duplicate COB-IDs on CAN1, CAN2, CAN3 and both arm buses. One naming hazard: the base drive bus is CAN1 and the left arm interface is can1.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: allocation check output with the commit SHAs read
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: A change that creates a duplicate or a disagreement is held for the electrical owner. Bus-off, termination and bit timing are bench items, not covered by this check.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the check; no product file changes.
+  notes: No CAN interface control document exists in openamrobot-interfaces at 3e2bee2f; the allocation lives in a SIL file and a proposal ledger.
+- id: ENG-ELEC-006
+  record_type: proposed
+  title: Every power branch has a named protective device at its source end with complete data
+  statement: 'Each conductor that leaves a bus or a source has one named protective device at the source end. The protection table states per branch: device and rating, DC voltage rating, interrupt rating, conductor cross-section and length status, connector rating, the load and its maximum current. A branch without a device, with a conductor smaller than the device protects, or with missing data is listed as open.'
+  domain: electrical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Hardware BOM fuse rows; Harness endpoints; Open points row Status input / sensor branch protection
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: E-02 Protection
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-07
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - electrical/power_distribution/**
+    - manufacturing/bom/**
+    artifacts:
+    - 'BOM workbook: fuse rows F0, F-TRAC, F-ARM-L, F-ARM-R, F-LIFT, F-J401, F-5V, F-PANEL, F-HUB, F-FAN, F-SAFE, F-CHB, F-CHG, F-PRE; Harness endpoints W01 to W30'
+  exclusions:
+  - signal conductors inside purchased kits and their supplied cables
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: K176
+    formula: branches with device, rating, voltage rating, conductor and load stated / all branches of the power tree
+    denominator: all branches of the power tree of the variant
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python check of the protection table against a schema
+    tool_version: Python 3.12, jsonschema 4
+    license: PSF-2.0, MIT
+    command: python3 tools/ci/check_power_tree.py --tree interfaces/electrical/power-tree.yaml (to be written; table does not exist yet)
+    fixture: power tree of Option A and of Option B
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Baseline by manual count on BOM 7.17-G, Option A: 9 of 16 branches carry rating, voltage rating and conductor; 2 branches have no source-end protection decision (the 6 mm2 W13 charge tap between F0 and F-CHG; the 5 V field outputs after the RSD-60G-5, where the branch fuses were withdrawn). The Option B feeder and both 10 A branches are proposals only (E-02).'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: protection coverage table in the document issue record
+  cadence: per_document_issue
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Open branches are listed for the electrical owner. Fuse values, conductor sizes and coordination are decided by people; the Steward only reports missing or disagreeing data.
+  exception:
+    allowed: true
+    approver: safety-approvers
+    max_days: 30
+  rollback: Stop the check; no document is changed by it.
+  notes: Fuse ratings in the BOM are allocation values, not verified interrupt or fault-duty approvals (the procurement list of 7 Dec says so about its own fuse row).
+- id: ENG-ELEC-007
+  record_type: proposed
+  title: Every load on the battery bus has a documented input range that covers the declared supply window
+  statement: For each device fed from the battery bus or the switched bus, and for each controller input derived from that bus through a divider, the power tree records the permitted range with its source (datasheet revision or written supplier answer) and compares it with the declared pack window and the declared transient envelope. A device whose documented range does not cover the window, or has no documented range, is on hold or on a regulated rail.
+  domain: electrical
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Direct battery motor/brake supply proposal must be checked across full voltage/transient range
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: E-01, E-12, E-13
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Start here, row Critical electrical holds; rows SAF-004, KR-RESET, B-DRV, CMP-002, PWR-007, CMP-009
+  - ref: openAMRobot/.github issue 104, owner decisions of 26 Nov to 7 Dec 2026
+    revision: open, 7 Dec 2026
+    location: POWER-RAILS, DRIVETRAIN
+    url: https://github.com/openAMRobot/.github/issues/104
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-12
+    - Q03-4
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - electrical/power_distribution/**
+    - interfaces/electrical/**
+    - datasheets/**
+    artifacts:
+    - BOM workbook; Option B electrical release register; actuator_ledger.yaml in openamr-upperbody-sw
+  exclusions:
+  - devices behind a regulated rail are checked against that rail and the converter input against the window
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - design
+    - document_issue
+    - release
+  measurement:
+    metric: K177
+    formula: battery-bus load classes with a documented range that covers the declared window / all battery-bus load classes
+    denominator: all load classes connected to the battery bus or the switched bus, plus bus-derived controller inputs
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python check of the power tree table; datasheet values entered by people
+    tool_version: Python 3.12
+    license: PSF-2.0
+    command: python3 tools/ci/check_power_tree.py --window-min <V> --window-max <V> (to be written)
+    fixture: power tree per variant with the window from the approved profile
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline by inspection of the documents, 13 Dec 2026, window 22.4 to 29.2 V as used in BOM 7.17-G: 4 of 14 load classes documented and covering (J4011 19 to 54 V, RSD-60G-5 9 to 36 V, ST7300USBME 7 to 48 V, tablet adapter 12 to 32 V); 3 documented and not covering (ZBLD drivers 28.8 V maximum, Finder 55.33 coils 26.4 V maximum, G474 analog inputs about 5.12 V at 29.2 V); 7 without a documented range in the files read. The window itself is not an approved value (cut-off voltage open).'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: supply compatibility table with datasheet references
+  cadence: per_document_issue
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The list goes to the electrical owner and into the release hand-off as open holds. The Steward does not judge whether an excursion is acceptable and proposes no limit.
+  exception:
+    allowed: true
+    approver: safety-approvers
+    max_days: 30
+  rollback: Stop the check; holds stay with their owner.
+- id: ENG-ELEC-008
+  record_type: proposed
+  title: A power budget per variant states continuous and peak current of every branch and source
+  statement: Each variant has a power budget that lists, per branch and per source (pack, BMS, each converter), the continuous and the peak current with duty and the origin of each number (datasheet, supplier answer, bench measurement), at minimum and at maximum pack voltage. The budget reports the margin of each branch against the lowest rating in its path and of each converter against its rated output. Candidate margins of 20 percent (current) and 25 percent (converter) are reporting targets, not safety limits.
+  domain: electrical
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Electrical
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: fuse rows and load figures in DRV-002, ARM-001, MEC-018, PWR-005, PWR-007
+  - ref: MEAN WELL RSD-60 specification
+    revision: file dated 2026-07-09
+    location: 'RSD-60G-5: input 9 to 36 VDC, 5 V 12 A, efficiency 88 percent typical'
+    url: https://www.meanwell.com/Upload/PDF/RSD-60/RSD-60-SPEC.PDF
+  crosswalk:
+    relation: new
+    existing_ids:
+    - Q04-1
+    companion_refs:
+    - S6
+    - PT
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - electrical/power_distribution/**
+    artifacts:
+    - power budget table (does not exist as a document today)
+  exclusions:
+  - peaks shorter than the time-current curve of the protective device are assessed on that curve by the electrical owner, not by a percentage
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - design
+    - document_issue
+    - bench
+  measurement:
+    metric: K178
+    formula: (lowest rating in the branch path - continuous load) / lowest rating in the branch path, per branch; (converter rated output - load) / rated output, per converter
+    denominator: lowest of fuse rating, conductor ampacity and connector rating in the branch path; rated continuous output of the converter
+    unit: '%'
+  verification:
+    method: analysis
+    tool: Python calculation from the power tree table; bench values from a calibrated DC logger
+    tool_version: Python 3.12
+    license: PSF-2.0
+    command: python3 tools/ci/power_budget.py --tree interfaces/electrical/power-tree.yaml --vmin <V> --vmax <V> (to be written)
+    fixture: power tree per variant; bench record for measured values
+  thresholds:
+    minimum: null
+    target: 20
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Desk estimate from BOM 7.17-G figures only (fuse rating as the only path rating): traction 13 A of 40 A; each arm 15 A of 30 A continuous and 25 A for up to 10 s; lift 7 A of 15 A; RSD-60G-5 input about 3.4 A of 5 A at 20 V and full output; charge 20 A of 30 A. Conductor and connector ratings are not in the table, Jetson and fan loads are not stated, nothing is measured. 20 and 25 percent stay candidates until the electrical owner sets them from the worst-case analysis.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: power budget sheet; bench values at L4 when measured
+  cadence: per_document_issue
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: A branch below the candidate margin is reported with its numbers. No merge or release is blocked by a percentage; the electrical owner decides.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 60
+  rollback: Remove the calculation; no document changes.
+  notes: A margin against a fuse rating is a loading figure. It is never a safety limit and never evidence that a fault is cleared.
+- id: ENG-ELEC-009
+  record_type: proposed
+  title: Thermal headroom of named hot parts is measured at worst case
+  statement: For each part on the hot-parts list (precharge resistor, converters, linear regulator, motor driver and half-bridge stage, contactor and relay coils at maximum pack voltage, compute enclosure) the bench record states the measured case or surface temperature at worst-case load and stated ambient, the derated limit from the datasheet and the difference. A candidate headroom of 15 C is a reporting target.
+  domain: electrical
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Electrical
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Start here, row Before energization; PWR-014
+  - ref: MEAN WELL RSD-60 specification
+    revision: file dated 2026-07-09
+    location: working temperature -40 to +55 C without derating, +70 C at 60 percent load in free air
+    url: https://www.meanwell.com/Upload/PDF/RSD-60/RSD-60-SPEC.PDF
+  crosswalk:
+    relation: new
+    existing_ids:
+    - Q06-5
+    - K18
+    companion_refs:
+    - S6
+    - PT
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - electrical/**
+    artifacts:
+    - bench record with thermocouple or thermal camera readings
+  exclusions:
+  - parts with a manufacturer derating curve that already bounds the operating point may cite the curve instead of a measurement if the electrical owner accepts it
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - bench
+    - release
+  measurement:
+    metric: K181
+    formula: derated temperature limit - measured temperature at worst-case load and stated ambient, minimum over the hot-parts list
+    denominator: hot-parts list approved by the electrical owner
+    unit: C
+  verification:
+    method: bench_test
+    tool: thermocouple logger or thermal camera, calibrated
+    tool_version: instrument model and calibration date in the record
+    license: not software
+    command: bench procedure written and run by the electrical owner; no Steward command
+    fixture: assembled power module at L4 (loaded bench)
+  thresholds:
+    minimum: null
+    target: 15
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'No temperature has been measured. Known worst case from the BOM: the 22 ohm precharge resistor dissipates 38.8 W for as long as a fault holds it at 29.2 V, and the 2 A fuse does not clear 1.33 A.'
+  evidence:
+    level: L4
+    validation_layer: V5
+    artifact: signed bench record with instrument, ambient, load, duration and readings
+  cadence: per_release
+  owner: electrical-owner
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: NOT_MEASURED is shown until a signed record exists. The Steward only checks that the record exists and names every part of the list.
+  exception:
+    allowed: true
+    approver: safety-approvers
+    max_days: 90
+  rollback: Remove the indicator; no hardware consequence.
+- id: ENG-ELEC-010
+  record_type: proposed
+  title: Start-up, brownout and regenerative transients have a signed bench record before a release claims powered operation
+  statement: 'Before a release states that the robot may be energized or moved, signed bench records exist for: precharge timing and bus voltage, inrush at the main disconnect, 5 V rail during simultaneous start of compute, LiDAR and cameras, bus voltage during deceleration and when the BMS or the contactors open, reverse-polarity protection of the charge and pack connections, and the reaction to a BMS cut-off. A circuit simulation is development evidence and never replaces a record.'
+  domain: electrical
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: 'Open points and owners: Precharge and coils; First-power measurements'
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: E-01, E-02, E-13
+  - ref: ngspice project files feed
+    revision: 'read 13 Dec 2026: newest release directory 47'
+    location: ng-spice-rework
+    url: https://sourceforge.net/projects/ngspice/files/ng-spice-rework/
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q08-5
+    - Q06-5
+    - K18
+    - FW-10
+    - HW-12
+    companion_refs:
+    - S6
+    note: 'Overlap with ENG-REG-010, both kept: REG-010 is the general law; ELEC-010 names the six transient classes that need a signed bench record before a release claims powered operation. Overlap with ENG-FW-022, both kept: FW-022 ties a bench record to the built firmware image; ELEC-010 lists which electrical transient records must exist. One record can serve both.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamrobot-release
+    paths:
+    - electrical/**
+    - evidence/**
+    artifacts:
+    - bench records; ngspice decks and results as development evidence
+  exclusions:
+  - none
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - bench
+    - release
+  measurement:
+    metric: K182
+    formula: transient classes with a signed bench record for the released configuration / 6
+    denominator: 'six transient classes: precharge, inrush, brownout, regeneration and load dump, reverse polarity, BMS cut-off'
+    unit: n of 6
+  verification:
+    method: bench_test
+    tool: oscilloscope and current probe, calibrated; ngspice for the desk model
+    tool_version: ngspice 47 for the model; instrument model and calibration date in the record
+    license: BSD-3-Clause (ngspice)
+    command: ngspice -b precharge.cir -o precharge.log (desk model, L1); the bench procedure is written and run by the electrical owner
+    fixture: power module at L3 (unloaded) and L4 (loaded); the desk model uses the values of the BOM
+  thresholds:
+    minimum: null
+    target: 6
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: 0 of 6 records found. BOM 7.17-G lists first-power measurements as still to do. The desk values (940 uF and 22 ohm give 20.7 ms time constant, 47.6 ms to 90 percent) are ideal calculations for Option A only; Option B and the arm and lift capacitance are unknown.'
+  evidence:
+    level: L4
+    validation_layer: V5
+    artifact: signed bench records linked from the release evidence folder
+  cadence: per_release
+  owner: safety-approvers
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: A release text that claims powered operation without the records is reported to the release owner and the safety approvers. Whether the release proceeds is their decision.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the presence check; records stay where they are.
+  notes: Whether this presence check becomes an input to release readiness R1 to R3 is an owner decision (OQ-ELEC-06).
+- id: ENG-ELEC-011
+  record_type: proposed
+  title: Documents that describe the stop chain, contactors, brakes, E-stop and precharge agree with each other
+  statement: 'The register, the BOM in force, the schematic sheets, the harness table, the actuator ledger and the documentation state the same facts about the safety circuits: what a stop removes power from, the stop and reset operators, the relays and contactors, the brake supply, the precharge path and the BMS fault path. The Steward compares the statements and reports each disagreement with both sources. It never chooses a value and never edits these documents.'
+  domain: electrical
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github issue 104, owner decisions of 26 Nov to 7 Dec 2026
+    revision: open, 7 Dec 2026
+    location: Decisions register entry
+    url: https://github.com/openAMRobot/.github/issues/104
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1e (11 Dec 2026); register content unchanged since 10 Nov 2026 per issue 104
+    location: entries ESTOP-SCOPE, SAFETY-PROCUREMENT, POWER-RAILS, RESET-BUTTON, BMS-FAULTS, UPPERBODY-CONTROLLER
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Start here rows Shared electrical decisions, Option A / ZLTECH; History tab
+  - ref: Procurement BOM of 7 Dec 2026 compared with BOM 7.17-F (project folder, Evans_update_2026-12-08/COMPARE_with_7.17-F.md)
+    revision: 8 Dec 2026
+    location: section 2
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 (card 3 dated 5 Dec 2026)
+    location: checks HW-07, HW-08, HW-09
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - HW-07
+    - HW-08
+    - HW-09
+    - Q06-2
+    - K21
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - .github
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamrobot-docs
+    - openamr-platform-fw
+    paths:
+    - decisions.yaml
+    - electrical/**
+    - '**/actuator_ledger.yaml'
+    - docs/**
+    artifacts:
+    - BOM workbook sheets 01 and 04; procurement list of 7 Dec 2026; issue 104 of .github
+  exclusions:
+  - text that labels a value as removed, superseded or historical
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+    - weekly
+    - release
+  measurement:
+    metric: K184
+    formula: count of safety-circuit facts on which two current sources disagree
+    denominator: safety-circuit facts in the fact list (stop scope, stop operators, reset operator, safety relay, contactors, brake supply, precharge parts, BMS fault path, regulated rails, lift supply, lift referencing)
+    unit: count
+  verification:
+    method: review
+    tool: check_decisions.py for register text patterns; a fact table compared by a Python script; reading by a person for the drawings
+    tool_version: as pinned in openAMRobot/.github
+    license: Apache-2.0 (repository licence)
+    command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository <name>
+    fixture: register at the default branch, BOM in force, schematic sheets of the same issue
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: 11 disagreements counted between the register at b3002a1, issue 104, BOM 7.17-G, the procurement list of 7 Dec and the actuator ledger at 21a82d9 (list in evidence/ELEC.md, finding F-ELEC-03).'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: contradiction list with both sources per row
+  cadence: weekly
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Each disagreement goes to the safety approvers as fact plus the two sources. Nothing that depends on the value is changed automatically (HW-05, HW-08).
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Stop the comparison; no document is changed by it.
+  notes: Tier D as asked by the lead for this review. harness/policy.yaml at b3002a1 places both hardware repositories in tier C; the stricter tier is an owner decision (OQ-ELEC-01).
+- id: ENG-ELEC-012
+  record_type: proposed
+  title: Every electrical hold point has an owner, a closure evidence type and a state
+  statement: Each hold on an electrical item (the E-register of the electrical owner and every BOM row with a hold disposition) is listed once with ID, owner, the evidence that closes it, the date opened and its state. A hold closes only with the named evidence and the owner's signature. No text calls an item released while a hold affects it.
+  domain: electrical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: section 3, E-01 to E-13; section 4 pin register
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Hardware BOM column Engineering disposition; tab Close-out queue
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 (card 3 dated 5 Dec 2026)
+    location: check HW-12
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - HW-12
+    - K47
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamrobot-release
+    paths:
+    - electrical/**
+    - manufacturing/bom/**
+    artifacts:
+    - Option B electrical release register E-01 to E-13; BOM dispositions Candidate / hold, HOLD / alternate, Wait for order code; Close-out queue tab of BOM 7.17-G
+  exclusions:
+  - holds on mechanical rows
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - weekly
+    - document_issue
+    - release
+  measurement:
+    metric: K183
+    formula: count of open electrical holds; and holds without owner or closure evidence type
+    denominator: all electrical holds in the hold list
+    unit: count
+  verification:
+    method: static_check
+    tool: Python with openpyxl over the BOM workbook and the hold register
+    tool_version: Python 3.12, openpyxl 3.1
+    license: PSF-2.0, MIT
+    command: python3 -I bom_measure.py <workbook.xlsx> (disposition counts)
+    fixture: BOM in force and the hold register of the same date
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline: E-register of 6 Dec 2026: 12 HOLD and 1 NOT FITTED of 13. BOM 7.17-G hardware rows: 15 Candidate / hold, 8 HOLD / alternate, 3 Wait for order code, 1 Selection pending. No target: the count is information for the release decision.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: hold list in the weekly report
+  cadence: weekly
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: A hold without owner or closure evidence is reported. Closing a hold is never a Steward action.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-ELEC-013
+  record_type: proposed
+  title: Harness table rows are complete before any conductor is cut
+  statement: Each harness row states both endpoints with connector and contact, conductor cross-section and type, the protective device of its branch, variant, and a length marked as measured on the robot. A row with an estimated length, an open pin or connector, or a do-not-wire note is not released for cutting. Connector and contact ratings are not below the branch protective device.
+  domain: electrical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tab Harness endpoints, 45 rows
+  - ref: Slack thread firmware and RH4 (project folder)
+    revision: saved 4 Dec 2026
+    location: '[electrical-owner], RH4 review, findings 4 and 5: endpoints and fabrication documents disagree'
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-07
+    - HW-06
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - electrical/wiring/**
+    - manufacturing/bom/**
+    artifacts:
+    - BOM workbook tabs Harness endpoints, B wire schedule; OptionB_Harness_Register.xlsx; B_route_register.csv
+  exclusions:
+  - cables supplied with purchased kits, listed by kit
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: K185
+    formula: harness rows with both endpoints, conductor, protective device and measured length / fitted harness rows
+    denominator: fitted harness rows of the variant
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python with openpyxl
+    tool_version: Python 3.12, openpyxl 3.1
+    license: PSF-2.0, MIT
+    command: python3 -I bom_parity.py <workbook.xlsx> (harness status counts)
+    fixture: harness table of the BOM in force
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline on BOM 7.17-G, tab Harness endpoints: 45 rows, 2 not fitted, 2 marked DO NOT WIRE, 28 with an estimated or to-be-measured length, 8 with an open pin or connector, 24 stating a conductor cross-section, 0 with a measured length. The Option B wire schedule is on HOLD in every row. The workbook itself says it releases no harness cut.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: harness completeness report per document issue
+  cadence: per_document_issue
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Incomplete rows are listed. A text that uses a route estimate as a cut length is a finding under HW-07.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-ELEC-014
+  record_type: proposed
+  title: An electrical FMEA exists, is current and its open items are tracked
+  statement: The electrical owner keeps one FMEA for the power, stop, brake, precharge, charging, controller supply and communication functions. Every row has a failure mode, effects, the detection that exists, severity, occurrence and detection ratings, an owner and a state. A row at or above the action threshold has a backlog item or a signed acceptance. The FMEA is revised when a BOM issue changes a part in its scope.
+  domain: electrical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: master prompt P5
+    revision: 13 Dec 2026
+    location: 'skills list: FMEA'
+  crosswalk:
+    relation: new
+    existing_ids:
+    - Q07-1
+    - K23
+    companion_refs:
+    - S6
+    note: 'Overlap with ENG-FW-012, both kept: FW-012 maps documented firmware fault reactions and transitions to tests; ELEC-014 asks for an electrical FMEA whose open items are tracked. A failure mode can appear in both.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - safety/**
+    - electrical/**
+    artifacts:
+    - electrical FMEA sheet (CSV with schema)
+  exclusions:
+  - hazard and risk assessment of the whole machine (ISO 12100) is a separate document owned by the safety approvers
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - design
+    - document_issue
+    - release
+  measurement:
+    metric: K186
+    formula: FMEA rows at or above the action threshold with a backlog item or a signed acceptance / all FMEA rows at or above the action threshold
+    denominator: FMEA rows at or above the action threshold
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python check of the FMEA CSV against a schema and against the BOM IDs
+    tool_version: Python 3.12, jsonschema 4
+    license: PSF-2.0, MIT
+    command: python3 tools/ci/check_fmea.py --fmea safety/electrical-fmea.csv --bom <bom ids> (to be written)
+    fixture: FMEA sheet and BOM of the same issue
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'No FMEA found: 0 hits for FMEA in the organization search on 13 Dec 2026 and none in the Drive folder. The method, columns and scales are proposed in skills/ELEC.md (SK-ELEC-05).'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: FMEA sheet with revision and signatures
+  cadence: per_document_issue
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: The Steward checks form, links and that every safety or power BOM row is covered. Ratings and acceptances are entered and signed by people.
+  exception:
+    allowed: true
+    approver: safety-approvers
+    max_days: 60
+  rollback: Stop the check; the sheet stays with its owner.
+  notes: The Steward may draft candidate failure modes as comments for the owner. It never sets a severity for a stop, brake, contactor or precharge function.
+- id: ENG-ELEC-015
+  record_type: proposed
+  title: Files that define safety circuits and pins are covered by the protected-path lists
+  statement: Every file that defines the stop chain, contactors, brakes, E-stop, precharge, charge inhibit, lift permit, pin assignment or power distribution matches a protected glob in maintainers.yaml safety_paths or in harness/policy.yaml, so that a change needs the human approvals of the decision record of 7 Dec 2026. A new file of that kind outside the globs is reported.
+  domain: electrical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github maintainers.yaml
+    revision: main b3002a1e
+    location: safety_paths
+  - ref: openAMRobot/.github harness/policy.yaml
+    revision: main b3002a1e
+    location: tiers C and D
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 (card 3 dated 5 Dec 2026)
+    location: protected_paths of card 3
+  - ref: RC2 decision record 6_RC2_Decision_Record.md (Drive, 01 RC2)
+    revision: 7 Dec 2026
+    location: section 3, AI autonomy
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - HW-01
+    - HW-15
+    - FW-06
+    companion_refs:
+    - S6
+    note: 'Overlap with ENG-FW-011, both kept: Same method (protected-path coverage) on different file sets: ELEC-015 for files that define safety circuits, pins and power distribution; FW-011 for firmware files of the safety-constant inventory.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - maintainers.yaml
+    - harness/policy.yaml
+    - electrical/**
+    - interfaces/electrical/**
+    - '**/*.ioc'
+    artifacts:
+    - list of safety-circuit files kept by the electrical owner
+  exclusions:
+  - none
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - pr
+  measurement:
+    metric: null
+    formula: count of files on the safety-circuit file list that match no protected glob
+    denominator: files on the safety-circuit file list
+    unit: count
+  verification:
+    method: static_check
+    tool: harness_lib.matches() of openAMRobot/.github
+    tool_version: as on the default branch
+    license: Apache-2.0 (repository licence)
+    command: python3 tools/harness_guard.py (existing) with the file list as input
+    fixture: default branches of the five repositories
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: maintainers.yaml at b3002a1 has nine globs (estop, e_stop, emergency, brake, contactor, watchdog, motor_enable, charge_inhibit, safety). It has no glob for precharge, reset, permit or power distribution. Rule card 3 of 5 Dec proposes five more; they are not on the default branch.
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: list of uncovered files
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Uncovered files are reported to the platform lead. A person changes the lists; the Steward never edits maintainers.yaml or policy.yaml.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Stop the report.
+- id: ENG-PROC-001
+  record_type: proposed
+  title: Every orderable row names an exact manufacturer part number, order code or drawing number
+  statement: 'Each row of the order list identifies what is bought without interpretation: manufacturer and exact part number or order code for purchased parts, drawing number and revision for made parts, and the kit contents for kits. A row with TBD, pending, candidate or a functional description is counted as undefined and is not ordered from.'
+  domain: procurement
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tab Order list, column MPN / identified configuration
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-16
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - manufacturing/bom/**
+    artifacts:
+    - BOM workbook tab Order list
+  exclusions:
+  - rows explicitly marked not fitted or next cycle
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: K187
+    formula: order rows with an exact part number, order code or drawing number / all order rows of the variant
+    denominator: all order rows of the variant
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python with openpyxl
+    tool_version: Python 3.12, openpyxl 3.1
+    license: PSF-2.0, MIT
+    command: python3 -I bom_measure.py <workbook.xlsx> --list
+    fixture: BOM workbook of the issue
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline on BOM 7.17-G: 36 of 63 order rows (57.1 percent); Option A 34 of 55 (61.8 percent); Option B 33 of 59 (55.9 percent). 100 is the companion candidate for a BOM that is called final.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: coverage counts in the document issue record
+  cadence: per_document_issue
+  owner: procurement-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Undefined rows are listed for the procurement owner. No order is placed or proposed by the Steward.
+  exception:
+    allowed: true
+    approver: procurement-owner
+    max_days: 30
+  rollback: Stop the count.
+  notes: The role procurement-owner is proposed. The decision record of 7 Dec gives the purchasing BOM to the electrical owner; BOM 7.17-G asks a named team member to verify suppliers. Who holds the role is OQ-ELEC-08.
+- id: ENG-PROC-002
+  record_type: proposed
+  title: Supplier and dated price evidence exist for every orderable row, kept out of public files
+  statement: Each order row records a named supplier or route and a price with currency, date and evidence type (quotation or catalogue). Coverage is counted on presence only. Prices and supplier contacts stay in the private workbook and never enter a public repository or a Steward output.
+  domain: procurement
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tab Order list; Start here row Required supplier checks
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 (card 3 dated 5 Dec 2026)
+    location: check HW-04
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - HW-04
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - manufacturing/bom/**
+    artifacts:
+    - BOM workbook tab Order list, private columns
+  exclusions:
+  - rows covered by an existing purchase order, marked with its reference
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+  measurement:
+    metric: K189
+    formula: order rows with a numeric unit price and a dated evidence entry / all order rows; and rows with a named supplier / all order rows
+    denominator: all order rows of the variant
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python with openpyxl; check_public_extract.py for the public side
+    tool_version: Python 3.12, openpyxl 3.1
+    license: PSF-2.0, MIT
+    command: python3 -I bom_measure.py <workbook.xlsx> (prints counts only)
+    fixture: private BOM workbook
+  thresholds:
+    minimum: null
+    target: 95
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline on BOM 7.17-G: numeric price in 19 of 63 rows (30.2 percent), the other 44 say RFQ; named supplier or route in 60 of 63 (95.2 percent). 95 percent price coverage is the companion candidate; catalogue prices are not quotations (the workbook says so).'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: coverage counts only; no amounts
+  cadence: per_document_issue
+  owner: procurement-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Counts are reported. The check prints no price and no supplier name.
+  exception:
+    allowed: true
+    approver: procurement-owner
+    max_days: 30
+  rollback: Stop the count.
+- id: ENG-PROC-003
+  record_type: proposed
+  title: Each part has a recorded lifecycle state and either an approved alternate or an accepted single-source note
+  statement: Each purchased part row records the lifecycle state of the part with the date checked (active, not recommended for new designs, end of life, unknown) and either an alternate approved by the owner of that row or a note that single sourcing is accepted, with the reason. Parts in the stop, power or brake path take an alternate only after the electrical owner has re-checked every hold the part touches.
+  domain: procurement
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tab Order list header; row MEC-020
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - manufacturing/bom/**
+    artifacts:
+    - BOM workbook; alternates and lifecycle columns (do not exist today)
+  exclusions:
+  - consumables and standard fasteners bought to a standard
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+    - weekly
+  measurement:
+    metric: K190
+    formula: purchased rows with lifecycle state and date / purchased rows; purchased rows with an approved alternate or an accepted single-source note / purchased rows
+    denominator: purchased rows of the variant
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python with openpyxl; lifecycle state entered by a person from the manufacturer page
+    tool_version: Python 3.12, openpyxl 3.1
+    license: PSF-2.0, MIT
+    command: python3 -I bom_measure.py <workbook.xlsx>
+    fixture: BOM workbook of the issue
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline on BOM 7.17-G: no lifecycle column and no alternates column in the order list; 1 of 146 hardware rows names a fallback part (the lift column). Option A: 33 order rows name one part with no alternate, 21 rows are not yet defined.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: lifecycle and alternates coverage counts
+  cadence: monthly
+  owner: procurement-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Rows without a state or a decision are listed. The Steward may list candidate alternates as research; it never marks one approved.
+  exception:
+    allowed: true
+    approver: procurement-owner
+    max_days: 60
+  rollback: Stop the count.
+- id: ENG-PROC-004
+  record_type: proposed
+  title: A part in the stop, power or brake path changes only with the electrical owner's recorded approval
+  statement: When a BOM issue changes the manufacturer, part number, rating or coil voltage of a row in the safety, power, protection or brake groups, the change carries the approval of the electrical owner and a note on which holds were re-checked. A change found by comparing two issues without that record is reported as a silent substitution.
+  domain: procurement
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Procurement BOM of 7 Dec 2026 compared with BOM 7.17-F (project folder, Evans_update_2026-12-08/COMPARE_with_7.17-F.md)
+    revision: 8 Dec 2026
+    location: sections 1 to 3
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: 'section 6: issue a new reviewed release, not a silent substitution'
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-09
+    - HW-16
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - manufacturing/bom/**
+    - electrical/**
+    artifacts:
+    - two consecutive BOM issues with row IDs
+  exclusions:
+  - corrections of spelling that do not change the ordered part
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+    condition: both issues carry row IDs; a list without row IDs cannot be compared and is reported as such
+  measurement:
+    metric: null
+    formula: count of changed rows in groups Safety, Power, Power / protection, Stop / precharge and brake rows without an approval record
+    denominator: rows of those groups that differ between the two issues
+    unit: count
+  verification:
+    method: static_check
+    tool: Python diff of two workbooks by BOM ID
+    tool_version: Python 3.12, openpyxl 3.1
+    license: PSF-2.0, MIT
+    command: python3 tools/ci/bom_diff.py <old.xlsx> <new.xlsx> --groups Safety,Power (to be written)
+    fixture: the previous and the new BOM issue
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: 'Not measurable today for the newest list: the procurement list of 7 Dec 2026 has no row IDs, no disposition column and no issue number. By function it changes the stop and reset operators from a 19.2 mm make to 22 mm Schneider units, names a 28 V coil for the contactors and adds a 480 W converter for Option B (comparison of 8 Dec in the project folder).'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: diff report by BOM ID
+  cadence: per_document_issue
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Each unapproved change is reported to the safety approvers. Nothing is reverted or corrected by the Steward.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Stop the diff.
+- id: ENG-PROC-005
+  record_type: proposed
+  title: One BOM issue is in force, identified by number, date, status and hash
+  statement: Each BOM issue carries an issue number, date, status (candidate, issued, final), row IDs and a SHA-256. The register names the one issue in force. Repositories, documentation and the release manifest cite that issue; a newer file name does not make an issue approved.
+  domain: procurement
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1e (11 Dec 2026); register content unchanged since 10 Nov 2026 per issue 104
+    location: BOM-ISSUE-IN-FORCE
+  - ref: openAMRobot/.github issue 104, owner decisions of 26 Nov to 7 Dec 2026
+    revision: open, 7 Dec 2026
+    location: Decisions register entry
+    url: https://github.com/openAMRobot/.github/issues/104
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Start here, row Document status
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 (card 3 dated 5 Dec 2026)
+    location: checks HW-05, HW-06
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - HW-05
+    - HW-06
+    - Q06-2
+    - K21
+    companion_refs:
+    - S6
+    note: 'Overlap with ENG-GT-002, both kept: PROC-005 requires one BOM issue in force with number, date, status and hash; GT-002 checks that the harness baseline pointer names the same revisions as the register for P-03, E-01, M-01, the BOM and the Use_Case_1 baseline. Overlap with ENG-GT-003, both kept: PROC-005 is about the BOM issue; GT-003 identifies every controlling document revision by a content hash and reports unversioned edits.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-hw
+    - openamrobot-docs
+    - openamrobot-release
+    paths:
+    - decisions.yaml
+    - manufacturing/bom/**
+    artifacts:
+    - BOM workbooks on Drive
+  exclusions:
+  - historical issues labelled superseded
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - document_issue
+    - release
+  measurement:
+    metric: K193
+    formula: count of distinct BOM issues presented as current across register, repositories, Drive and documentation
+    denominator: sources that name a BOM issue as current
+    unit: count
+  verification:
+    method: static_check
+    tool: check_decisions.py text patterns; hash of the workbook
+    tool_version: as pinned in openAMRobot/.github
+    license: Apache-2.0 (repository licence)
+    command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository <name>; sha256sum <workbook>
+    fixture: register at the default branch and the Drive folder listing
+  thresholds:
+    minimum: 1
+    target: 1
+    advanced: 1
+    basis: none
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: 5 states in parallel: register 7.14 (review date 13 Dec 2026), public workbook 7.15 in platform-hw, 7.17-F named as reference in issue 104 and in the docs, 7.17-G engineering candidate on Drive, and the procurement list of 7 Dec without an issue number. None is final in its author''s words.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: BOM identity table in the weekly report
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The difference is reported. The register is changed by a person through a reviewed PR (draft PR 105 of .github exists).
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Stop the report.
+- id: ENG-PROC-006
+  record_type: proposed
+  title: Landed cost per robot is modelled before any saving is claimed
+  statement: 'A private cost model gives the landed cost per robot and per variant: parts, freight, duties, tooling share, assembly labour, expected yield loss and service spares. A saving is reported only against that model with the same scope, and only for a change that leaves every stop, power and brake requirement and every open hold untouched or re-verified. The 5 to 10 percent saving is a research target.'
+  domain: procurement
+  class: research_target
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: landed cost including labor, shipping, tooling, yield and service; research 5 to 10 percent savings
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S6
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - manufacturing/bom/**
+    artifacts:
+    - private cost model; never in a public repository
+  exclusions:
+  - prices of items bought before the model exists are entered as paid
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+  measurement:
+    metric: K194
+    formula: order rows with all cost elements entered / all order rows; modelled saving against the first complete model
+    denominator: all order rows of the variant; landed cost of the first complete model
+    unit: '%'
+  verification:
+    method: analysis
+    tool: spreadsheet or Python model kept private
+    tool_version: LibreOffice 24 or Python 3.12
+    license: MPL-2.0 or PSF-2.0
+    command: no public command; the model is run by the procurement owner
+    fixture: private workbook
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Nothing measured: 30 percent of rows have a price and no row has freight, duty, labour, yield or service cost. Manufacturing targets on assembly time and yield belong to the mechanical and manufacturing rules.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: cost model revision and scope note; amounts stay private
+  cadence: monthly
+  owner: procurement-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: Savings ideas enter the backlog as research items with the affected rows and the re-verification they need. None is implemented by the Steward.
+  exception:
+    allowed: true
+    approver: procurement-owner
+    max_days: 90
+  rollback: Drop the indicator.

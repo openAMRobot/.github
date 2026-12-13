@@ -1,0 +1,2087 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group CI
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/CI.yaml
+  sha256: 0dc6b0630d1b3669b323265ed57d294b54abbc28566bf8fa3bdbaad351630a63
+count: 23
+records:
+- id: ENG-CI-001
+  record_type: proposed
+  title: Fast PR path and expensive suites are declared per repository
+  statement: Each active repository declares in its quality profile which workflows form the fast PR path (the only candidates for required checks) and which are expensive suites (simulation, acceptance, clean install, demos) that run on schedule, on a label or by dispatch. The fast path wall clock per PR head SHA stays within the budget recorded for that repository. The fast path names the checks that form it (repository-quality, lint, unit tests, interface checks); simulation, SIL, acceptance and trial suites are the slow path and are reported separately.
+  domain: cicd
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI_baseline.json
+    revision: 13 Dec 2026, window 13 Nov to 12 Dec 2026
+    location: repos.<name>
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section F, fast and expensive split
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q12-3
+    - K42
+    - CI-11
+    companion_refs:
+    - S10
+    - S8
+    - PT
+    note: 'Merged with ENG-SW-011 (retired 13 Dec 2026). Relation to the existing standard: Q12-3 and K42 ask for 10 minutes at the median; the companion candidate is a p95 of 25, 15 and 10 minutes. Both are kept as two statistics of one data set; the p95 applies only to the declared fast path. K230 (longest single run per head SHA, without queue time) stays as a diagnostic without thresholds.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    - .openamrobot/quality.yaml
+    artifacts:
+    - Actions run records
+  exclusions:
+  - workflows triggered only by schedule or workflow_dispatch
+  - runner queue time is reported separately once K312 is measured
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K311
+    formula: 'p95 over PR head SHAs of: latest updated_at minus earliest created_at of the attempt-1 pull_request runs created within 120 s of the first run for that SHA'
+    denominator: PR head SHAs with at least one completed pull_request run in the window; fewer than 20 is NOT_MEASURED
+    unit: min
+    window: 30 days rolling
+  verification:
+    method: analysis
+    tool: GitHub REST API (actions/runs, search/issues, commits) and the collector of SK-CI-06
+    tool_version: REST API version 2022-11-28
+    license: n/a (API); collector MIT
+    command: python3 tools/ci_metrics.py --org openAMRobot --window 30d --metric fast_path_p95 (proposed script; the exact query is in pkg/evidence/CI_baseline.json definitions)
+    fixture: 30-day run list of each repository
+  thresholds:
+    minimum: 25
+    target: 15
+    advanced: 10
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Candidates from the companion table. Measured p95 on 13 Dec 2026 over all PR workflows, queue time included: upperbody-sw 133.8, platform-sw 98.4, manifest 28.9, embodied-ai 21.8, .github 8.6, ui 7.8, platform-fw 6.2, docs 4.3, the other seven under 3. The budget applies to the declared fast path only, after the split in pkg/evidence/CI.md section F.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: scorecard row per repository and the weekly CI baseline file
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: Report the repository and its slowest fast-path workflows; the ci-owner moves a suite out of the fast path or speeds it up. No merge is blocked by this rule.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 90
+  rollback: Remove the fast_path list from the quality profile; workflows are unchanged.
+- id: ENG-CI-002
+  record_type: proposed
+  title: Default-branch success rate has one definition and a minimum sample
+  statement: 'Default-branch health is reported per repository as success over success plus failure of completed runs on the default branch for push and dispatch events; scheduled runs are reported separately and cancelled runs are excluded. A repository with fewer than 20 such runs in the window is NOT_MEASURED, never 100 percent. Next to the run-level rate the report gives a commit-level number per repository: commits on which every completed workflow run succeeded over commits with at least one run (K229). A red default branch is fixed or reverted first (Q12-2).'
+  domain: cicd
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI_baseline.json
+    revision: 13 Dec 2026, window 13 Nov to 12 Dec 2026
+    location: repos.<name>
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q12-2
+    - K41
+    - CI-16
+    companion_refs:
+    - S10
+    - S8
+    - PT
+    note: 'Merged with ENG-SW-010 (retired 13 Dec 2026), which added the commit-level number. Relation to the existing standard: Q12-2 and K41 ask for 0 failing workflows on the default branch at any time; the companion candidate is a success rate of 95, 99 and 99.5 % over 30 days. Both values are kept: the rate is a trend figure and does not relax Q12-2.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    artifacts:
+    - Actions run records
+  exclusions:
+  - pull_request and pull_request_target runs
+  - runs with conclusion cancelled, skipped or action_required
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K310
+    formula: success / (success + failure) of completed runs with head_branch equal to the default branch and event push or workflow_dispatch
+    denominator: completed push and dispatch runs on the default branch in the window, minimum 20
+    unit: '%'
+    window: 30 days rolling
+  verification:
+    method: analysis
+    tool: GitHub REST API (actions/runs, search/issues, commits) and the collector of SK-CI-06
+    tool_version: REST API version 2022-11-28
+    license: n/a (API); collector MIT
+    command: gh api 'repos/openAMRobot/<repo>/actions/runs?branch=main&created=>=<date>&per_page=100' --paginate
+    fixture: 30-day run list of each repository
+  thresholds:
+    minimum: 95
+    target: 99
+    advanced: 99.5
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Measured 13 Dec 2026, 30 days: per repository 92.5 (upperbody-sw, 74 of 80) to 100; .github is 99.5 with its 188 no-op scheduled runs and 88.9 on push alone (8 of 9); organization 96.7 without the scheduled runs. Ten of 15 repositories have fewer than 20 runs. 99.5 needs at least 200 runs per window to be resolvable, which no product repository has. From ENG-SW-010: commit level 13 Nov to 13 Dec 2026: platform-sw 24 of 27 commits green, upperbody-sw 13 of 19, interfaces 4 of 4, manifest 7 of 7, release 8 of 8.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: weekly CI baseline file
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Report the value with its sample size; a value under the agreed minimum opens one issue to the ci-owner. Existing CI-16 keeps deciding merges.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 90
+  rollback: Stop publishing the indicator; no repository change.
+- id: ENG-CI-003
+  record_type: proposed
+  title: Time to restore a red default branch is recorded
+  statement: When a workflow fails on a push to the default branch, the time until the same workflow next succeeds on the default branch is recorded, with the fixing or reverting commit; unrelated merges during a red period are listed in the report.
+  domain: cicd
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: findings F-CI-03
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q12-2
+    - K41
+    - CI-16
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    artifacts:
+    - Actions run records
+  exclusions:
+  - failures caused by a GitHub outage, marked by the ci-owner with the incident link
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K320
+    formula: timestamp of the next success minus timestamp of the first failure, per workflow, on the default branch
+    denominator: red periods that ended in the window
+    unit: h
+  verification:
+    method: analysis
+    tool: GitHub REST API (actions/runs, search/issues, commits) and the collector of SK-CI-06
+    tool_version: REST API version 2022-11-28
+    license: n/a (API); collector MIT
+    command: python3 tools/ci_metrics.py --metric time_to_restore (proposed)
+    fixture: run list with at least one failure followed by a success
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'No threshold proposed before a baseline. State on 13 Dec 2026 02:27 UTC: openamr-upperbody-sw main at 21a82d9 has 4 failing check runs; the other 14 default branches show no failing check run.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: weekly CI baseline file
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: Name the red workflow, its first failing run and the merges that happened while red; the repository owner fixes or reverts.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 30
+  rollback: Stop publishing the indicator; no repository change.
+- id: ENG-CI-004
+  record_type: proposed
+  title: A pass on re-run is recorded as a flaky signal, never as a clean pass
+  statement: When a workflow run fails on attempt 1 and passes on a later attempt of the same head SHA, or two runs of the same SHA, workflow and event disagree, the event is recorded with both run links in one issue per workflow. No automatic retry hides it, and reports show the first-attempt result.
+  domain: cicd
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI_baseline.json
+    revision: 13 Dec 2026, window 13 Nov to 12 Dec 2026
+    location: repos.<name>
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K17
+    - CI-11
+    - Q12-4
+    companion_refs:
+    - S10
+    - S8
+    - PT
+    note: 'Overlap with ENG-SW-009, both kept: CI-004 requires that every pass on re-run is recorded (run level, K314, measurable today); SW-009 defines the flaky test rate per test case (K228) and keeps the Q05-6 clock. The companion candidate is held by SW-009 only.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    artifacts:
+    - Actions run attempts
+  exclusions:
+  - attempt 1 with conclusion action_required (fork approval) or cancelled
+  - re-runs after a recorded GitHub incident
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K314
+    formula: runs whose attempt 1 concluded failure and whose final attempt concluded success / completed runs
+    denominator: completed runs in the window, per workflow; fewer than 500 runs cannot resolve 0.2 percent
+    unit: '%'
+  verification:
+    method: analysis
+    tool: GitHub REST API (actions/runs, search/issues, commits) and the collector of SK-CI-06
+    tool_version: REST API version 2022-11-28
+    license: n/a (API); collector MIT
+    command: gh api repos/openAMRobot/<repo>/actions/runs/<run_id>/attempts/1 --jq .conclusion (for every run with run_attempt > 1)
+    fixture: one known pass-on-re-run run id per repository
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'No threshold on the run-level rate (K314); the rule requires the record of every pass on re-run. The companion candidate (below 3, 1, 0.2 %) is held by K228 and ENG-SW-009 at test-case level. Measured 13 Dec 2026: openamrobot-ui workflow CI 4.1 % (13 of 319 runs).'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: flaky report with run links
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: B
+  failure_disposition: Open or update one issue per workflow with the run links; the owner fixes the test or quarantines it with an issue reference under CI-05.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 30
+  rollback: Close the generated issues with reason not planned; no code change.
+- id: ENG-CI-005
+  record_type: proposed
+  title: Every required status check is produced on the default branch
+  statement: For each active repository every status check context required by a ruleset or by classic branch protection is produced by a workflow job or an App on the default branch head. A pull request that renames or removes a job named in a required context fails closed until the ruleset is updated in the same change window.
+  domain: cicd
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: inventory, protection columns
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K46
+    - Q13-2
+    - CI-15
+    companion_refs:
+    - S10
+    note: 'Overlap with ENG-FW-024, both kept: CI-005 checks that every required context is produced; FW-024 checks that the firmware repositories require a build check and a host-test check at all.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    artifacts:
+    - rulesets and branch protection read from the API
+  exclusions:
+  - contexts produced by GitHub Apps (DCO, license/cla) are matched by App id
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+    condition: pull requests that add, rename or remove workflow jobs; weekly for rulesets
+  measurement:
+    metric: K321
+    formula: count of required contexts with no producing job or App on the default branch head
+    denominator: required contexts over all active repositories
+    unit: count
+  verification:
+    method: static_check
+    tool: GitHub REST API and PyYAML
+    tool_version: REST API version 2022-11-28; PyYAML 6.0.2
+    license: n/a (API); MIT
+    command: gh api repos/openAMRobot/<repo>/rules/branches/main ; gh api repos/openAMRobot/<repo>/branches/main/protection ; compare with job names parsed from .github/workflows
+    fixture: a ruleset fixture naming a job that does not exist must fail
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero-tolerance correctness property. Measured 13 Dec 2026: 0 unproduced contexts in 15 repositories. Whether a build or test check is required at all is existing K46: only openamr-upperbody-sw (a6 (static+mock)) and openamrobot-embodied-ai (quality/ros2, quality/python) require one.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: organization scan record
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: Fail the pull request that removes the job, or open an issue to the ci-owner when a ruleset names a context nothing produces.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 14
+  rollback: Remove the comparison from the organization scan; rulesets are unchanged.
+  notes: 'From the retired ENG-SW-012 (it restated Q13-2 and the K46 minimum of 1): rules API read 13 Dec 2026: only openamr-upperbody-sw requires a test-bearing check (a6 (static+mock)); platform-sw, interfaces, manipulation, manifest, comm and release require DCO and license/cla only. Classic branch protection was not readable: NOT VERIFIED. Changing a ruleset is a human, tier D action.'
+- id: ENG-CI-006
+  record_type: proposed
+  title: PR workflows cancel superseded runs and every job has a timeout
+  statement: Each workflow triggered by pull_request defines a concurrency group keyed on the workflow and the PR with cancel-in-progress for pull_request events, and every job sets timeout-minutes, so superseded commits do not occupy hosted runners.
+  domain: cicd
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section C, workflow audit table
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q12-4
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    artifacts:
+    - workflow files
+  exclusions:
+  - release and acceptance workflows where a cancelled run would lose evidence set cancel-in-progress false and state why
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K325
+    formula: PR-triggered workflows with a concurrency group that cancels superseded pull_request runs / PR-triggered workflows
+    denominator: workflow files on the default branch with a pull_request trigger (43 on 13 Dec 2026)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: PyYAML parser in tools/check_workflow_policy.py (extension proposed)
+    tool_version: PyYAML 6.0.2
+    license: MIT
+    command: python3 tools/check_workflow_policy.py --root . --rules concurrency,timeout (proposed flags)
+    fixture: a workflow without concurrency and without timeout must be reported
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Measured: 5 of 43 PR-triggered workflows cancel superseded runs (4 in upperbody-sw, docs.yml); 38 of 71 jobs have timeout-minutes. Symptom of queueing: Repository quality in upperbody-sw has a median of 0.25 min and a p95 of 49.6 min.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: workflow policy report
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: List the workflows; the ci-owner adds the block. Workflow files are tier D, so the Steward only proposes the YAML in a comment.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 90
+  rollback: Delete the concurrency block; behaviour returns to queueing every run.
+- id: ENG-CI-007
+  record_type: proposed
+  title: Each repository declares whether a reproducible build applies and proves it where it does
+  statement: The quality profile of each active repository states reproducible_build applicable true or false with a reason. Where true, a CI job builds the artifact twice from the same commit in clean environments and compares digests, as openamrobot-release already does for the source archive.
+  domain: cicd
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, organization rules
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q12-5
+    - K34
+    - CI-08
+    - K43
+    companion_refs:
+    - S10
+    note: 'Overlap with ENG-AI-008, both kept: CI-007 is about reproducible builds of release artifacts; AI-008 about reproducing a training or evaluation run from its manifest.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .openamrobot/quality.yaml
+    - .github/workflows/**
+    artifacts:
+    - build outputs and their sha256 files
+  exclusions:
+  - documentation-only and scaffold repositories declare applicable false
+  - firmware binaries until the toolchain is pinned by digest
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K330
+    formula: repositories whose quality profile declares reproducible_build and, where applicable, name the job that proves it / active repositories
+    denominator: active repositories (15)
+    unit: '%'
+  verification:
+    method: test
+    tool: cmp, sha256sum, optionally diffoscope
+    tool_version: coreutils of the runner image; diffoscope pinned at adoption
+    license: GPL-3.0
+    command: cmp dist/first/<artifact> dist/second/<artifact> && (cd dist/first && sha256sum -c <artifact>.sha256)
+    fixture: two independent checkouts of the same commit
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Measured: 0 of 15 declare it (no quality.yaml exists); 1 of 15 proves it (openamrobot-release job pinned-release). Bit-identical firmware and colcon builds are a research target, not a gate.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: digest comparison in the job summary
+  cadence: per_release
+  owner: release-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Report the missing declaration; no merge is blocked until the owner approves a profile schema.
+  exception:
+    allowed: true
+    approver: release-owner
+    max_days: 90
+  rollback: Remove the key from the profile schema.
+- id: ENG-CI-008
+  record_type: proposed
+  title: A release candidate has a rehearsed rollback to the previous release manifest
+  statement: Before a release candidate is accepted, CI imports and builds the previous release manifest in a clean workspace, and the release record names the rollback target (manifest file and commit set). Deployment to a robot stays a recorded, person-started step; CI never deploys to motion hardware.
+  domain: cicd
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, release traceability
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K57
+    - Q12-5
+    - CI-09
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - openamrobot-manifest
+    - openamrobot-release
+    paths:
+    - releases/*.repos
+    - manifests/*.repos
+    - release-metadata/**
+    artifacts:
+    - build log of the previous manifest
+  exclusions:
+  - the first release of a major line has no previous manifest
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: K57
+    formula: pass or fail of import and build of the previous release manifest
+    denominator: one rehearsal per release candidate
+    unit: pass/fail
+  verification:
+    method: test
+    tool: vcstool, rosdep, colcon
+    tool_version: vcstool 0.3.0; ROS 2 Jazzy image recorded in ci/ros2-image.txt
+    license: Apache-2.0
+    command: vcs import ws < releases/v2.0.0-rc.1.repos && rosdep check --from-paths ws --ignore-src && (cd ws && colcon build)
+    fixture: clean container from the pinned image of openamrobot-manifest
+  thresholds:
+    minimum: null
+    target: pass
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'K57 is not measured today: no job builds a previous manifest. A simulation or CI build is development evidence (L1), not acceptance of a robot rollback.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: build log and colcon list of the rollback workspace
+  cadence: per_release
+  owner: release-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The release record shows rollback NOT RUN or FAIL; the release-owner decides whether the candidate proceeds.
+  exception:
+    allowed: true
+    approver: release-owner
+    max_days: 30
+  rollback: Remove the rehearsal job; the release process returns to its current steps.
+- id: ENG-CI-009
+  record_type: proposed
+  title: Delivery metrics use registry definitions and are never targets for people or gates
+  statement: Deployment frequency, lead time, change failure and time to restore are computed with the definitions of metrics K316 to K320, reported per repository with their sample size, and are not used as merge gates, volume incentives or individual targets.
+  domain: cicd
+  class: baseline_only
+  severity: info
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI_baseline.json
+    revision: 13 Dec 2026, window 13 Nov to 12 Dec 2026
+    location: repos.<name>
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K59
+    companion_refs:
+    - S10
+    - P6
+    note: 'Overlap with ENG-STW-022, both kept: CI-009 defines the delivery metrics and forbids their use as gates or personal targets; STW-022 reports Steward cost per verified improvement, also without a volume incentive.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - harness/**
+    artifacts:
+    - weekly CI baseline file
+  exclusions:
+  - repositories with fewer than 5 merged pull requests in the window report counts only
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K319
+    formula: (reverts + fix follow-ups within 48 h of the previous default-branch commit) / commits on the default branch
+    denominator: commits on the default branch in the window
+    unit: '%'
+  verification:
+    method: analysis
+    tool: GitHub REST API (actions/runs, search/issues, commits) and the collector of SK-CI-06
+    tool_version: REST API version 2022-11-28
+    license: n/a (API); collector MIT
+    command: python3 tools/ci_metrics.py --org openAMRobot --window 30d --all (proposed)
+    fixture: 30-day data of each repository
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'Measured proxy 13 Dec 2026: 0 reverts and 6 fix follow-ups in 203 default-branch commits (3.0 percent). The proxy is weak: nothing is deployed by CI, a fix prefix does not say what failed, and squash merges hide reverts.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: weekly CI baseline file
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: Publish with the caveat text; a missing input is NOT_MEASURED.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 90
+  rollback: Stop publishing the four indicators.
+- id: ENG-SEC-001
+  record_type: proposed
+  title: Changed workflow files pass a pinned static security audit with no new high finding
+  statement: A pull request that adds or changes a file under .github/workflows or .github/actions passes zizmor and actionlint at pinned versions with no new finding of high severity (unpinned action or image, excessive permissions, template injection, unscoped App token). Existing findings are kept as a per-repository baseline that may only go down.
+  domain: security
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section C, tool runs
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q09-1
+    - K29
+    - K30
+    - CI-01
+    - CI-03
+    companion_refs:
+    - S10
+    note: 'Threshold relation (refines CI-01, Q09-1, K29, K30, CI-03): the existing value is 100 % pinned now; this rule gates new findings only and ratchets the baseline of 74.1 % pinned (129 of 174). The existing 100 % stays the target. Whether the ratchet may stand in for immediate enforcement in the product repositories is a decision of the ci-owner and the platform lead. Overlap with ENG-STW-014, both kept: SEC-001 audits every workflow file of every repository (pinning, permissions, injection); STW-014 covers only the jobs that call a model (no write token, no secret in payloads, egress).'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    - .github/actions/**
+    artifacts:
+    - zizmor JSON or SARIF report
+  exclusions:
+  - examples under rollout/workflows are scanned and reported, not gated
+  - findings already in the recorded baseline of the same file
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K322
+    formula: 'zizmor findings with severity High on the default branch, by audit rule; gate: high findings on changed files minus their recorded baseline is at most 0'
+    denominator: workflow files on the default branch (49 on 13 Dec 2026)
+    unit: count
+  verification:
+    method: static_check
+    tool: zizmor; actionlint
+    tool_version: zizmor 1.33.1; actionlint 1.7.12
+    license: MIT; MIT
+    command: zizmor --offline --no-progress --format json .github/workflows && actionlint
+    fixture: a seeded workflow with an unpinned action and no permissions block must fail
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Target 0 new high findings per change; advanced 0 in total. Baseline run 13 Dec 2026 on 15 default branches: 104 findings, 51 high (45 unpinned-uses, 4 github-app, 2 unpinned-images), 49 medium (40 artipacked, 5 excessive-permissions, 4 template-injection), 1 low, 3 informational. actionlint: 0 findings (shellcheck was not installed, so run blocks were not shell-linted).'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: check run with the zizmor report attached
+  cadence: per_pr
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: The check fails on the pull request; the author pins or scopes the item, or the ci-owner records a time-limited exception in the baseline file.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 30
+  rollback: Set the step to warn-only through the reusable workflow input; no product code changes.
+- id: ENG-SEC-002
+  record_type: proposed
+  title: No workflow gives fork-controlled code a secret, a write token or a self-hosted runner
+  statement: In a public repository no job that a pull request from a fork can trigger runs on a self-hosted runner, reads a secret or holds a write-scoped token; pull_request_target and workflow_run never check out or execute head code. A runner label supplied through a variable (ISAAC_GPU_RUNNER in openamr-upperbody-sw simulators.yml) counts as self-hosted.
+  domain: security
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: findings F-CI-08
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - CI-03
+    - K30
+    - Q09-1
+    companion_refs:
+    - S10
+    - P8
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/**
+    - .github/actions/**
+    artifacts:
+    - workflow files
+  exclusions:
+  - jobs guarded by a same-repository condition together with an environment that requires approval
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K323
+    formula: jobs reachable from a fork pull request that use a self-hosted runner, a secret or a write permission
+    denominator: jobs in workflows with pull_request, pull_request_target or workflow_run triggers
+    unit: count
+  verification:
+    method: static_check
+    tool: PyYAML parser (extension of tools/check_workflow_policy.py, proposed); zizmor
+    tool_version: PyYAML 6.0.2; zizmor 1.33.1
+    license: MIT; MIT
+    command: python3 tools/check_workflow_policy.py --root . --rules fork-exposure (proposed flag) ; zizmor --offline .github/workflows
+    fixture: a workflow with a pull_request trigger and runs-on taken from vars must fail
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero tolerance. Measured 13 Dec 2026: 0 pull_request_target in 49 workflows, 0 secrets in PR-triggered workflows, 0 literal self-hosted labels. Latent case: job isaac in simulators.yml runs on the runner named by vars.ISAAC_GPU_RUNNER for pull_request events once the variable is set; whether it is set is NOT VERIFIED.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: check run on the workflow change
+  cadence: per_pr
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: 'Block the workflow change. A person restructures the job: fork pull requests run on hosted runners only; the GPU job runs on schedule, dispatch or push to main.'
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the rule from the checker; the reviewer rule CI-03 still applies.
+- id: ENG-SEC-003
+  record_type: proposed
+  title: Secret scanning and push protection are on for every active public repository
+  statement: GitHub secret scanning and push protection are enabled on every active public repository, and the state is read from the API weekly; a disabled state is reported to the organization owner. The Steward never changes repository settings.
+  domain: security
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section D
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q09-4
+    - K33
+    companion_refs:
+    - S10
+    note: 'Overlap with ENG-STW-014, both kept: SEC-003 reads the secret scanning and push protection settings of each repository; STW-014 keeps secrets out of model payloads and outputs.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - repository settings
+    artifacts:
+    - security_and_analysis field of the repository API
+  exclusions:
+  - archived repositories
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K326
+    formula: repositories with secret_scanning enabled and secret_scanning_push_protection enabled / active public repositories
+    denominator: active public repositories (15)
+    unit: '%'
+  verification:
+    method: inspection
+    tool: GitHub REST API (admin read)
+    tool_version: REST API version 2022-11-28
+    license: n/a
+    command: gh api orgs/openAMRobot/repos --paginate --jq '.[] | [.name, .security_and_analysis.secret_scanning.status, .security_and_analysis.secret_scanning_push_protection.status] | @tsv'
+    fixture: the legacy repository openamr, where both are enabled, as positive control
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: upstream_practice
+    baseline_required: false
+    note: 'Measured 13 Dec 2026: 0 of 15 active repositories; enabled only on the legacy repository openamr. GitHub offers both free for public repositories.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: weekly settings record
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: Report to the organization owner, who enables the setting; the finding stays open until the API shows enabled.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Disable the setting in the repository security settings.
+- id: ENG-SEC-004
+  record_type: proposed
+  title: Release archives carry an SBOM and a verifiable build provenance attestation
+  statement: 'Each published release of openamrobot-release attaches an SBOM (SPDX or CycloneDX, generated by Syft from the pinned workspace) and a GitHub artifact attestation for every archive. The release record states the level honestly: SLSA v1.0 Build L2 with attestations from the release workflow, Build L3 only when the build runs in a shared reusable workflow isolated from the caller. Archive acceptance includes gh attestation verify.'
+  domain: security
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: GitHub Docs, Artifact attestations
+    revision: live, read 13 Dec 2026
+    location: SLSA levels for artifact attestations
+    url: https://docs.github.com/en/actions/concepts/security/artifact-attestations
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section D
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q09-5
+    - K34
+    companion_refs:
+    - S10
+    - S11
+  scope:
+    repos:
+    - openamrobot-release
+    paths:
+    - .github/workflows/build-release.yml
+    - .github/workflows/pinned-release.yml
+    artifacts:
+    - release assets
+    - sbom.spdx.json
+    - attestation bundle
+  exclusions:
+  - evidence prereleases of other repositories (sim-*, dev-evidence-*)
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: K327
+    formula: release archives with an attached SBOM and an attestation that verifies / release archives published
+    denominator: archives of releases published in the window
+    unit: '%'
+  verification:
+    method: test
+    tool: syft; actions/attest-build-provenance; GitHub CLI
+    tool_version: pin by full commit SHA at adoption; not run in this review
+    license: Apache-2.0; MIT; MIT
+    command: syft dir:<workspace> -o spdx-json=sbom.spdx.json && gh attestation verify OpenAMRobot-<version>-source.zip --repo openAMRobot/openamrobot-release
+    fixture: a modified copy of the archive must fail verification
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: upstream_practice
+    baseline_required: false
+    note: 'Measured: 0 of 1 release in the window (v2.0.0-rc.1, 29 Nov 2026, 4 assets); no SBOM, vulnerability scan or attestation step exists in any of the 49 workflows. Cost: no licence cost on a public repository (Sigstore public good instance, hosted runner); the build job needs id-token: write and attestations: write. Source for the levels: GitHub Docs, Artifact attestations, read 13 Dec 2026.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: SBOM and attestation listed in the release record
+  cadence: per_release
+  owner: release-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The release record shows SBOM or provenance as NOT RUN; the release-owner decides. Not a gate for rc.2 unless the owner approves.
+  exception:
+    allowed: true
+    approver: release-owner
+    max_days: 60
+  rollback: Remove the two steps from the release workflow; earlier attestations stay valid.
+- id: ENG-SEC-005
+  record_type: proposed
+  title: Organization account controls are verified weekly
+  statement: The organization requires two-factor authentication for members, new repositories get secret scanning and Dependabot alerts by default, and default-branch rules either apply to administrators or name the bypass actors. The state is read from the API weekly and deviations go to the founder.
+  domain: security
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section D
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q13-2
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - .github
+    paths:
+    - organization settings
+    artifacts:
+    - organization API record
+  exclusions:
+  - settings the token cannot read are recorded as not visible, never as compliant
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K328
+    formula: 'organization flags that are on: two_factor_requirement_enabled, secret_scanning_enabled_for_new_repositories, secret_scanning_push_protection_enabled_for_new_repositories, dependabot_alerts_enabled_for_new_repositories'
+    denominator: 4 flags
+    unit: n of 4
+  verification:
+    method: inspection
+    tool: GitHub REST API (organization owner read)
+    tool_version: REST API version 2022-11-28
+    license: n/a
+    command: gh api orgs/openAMRobot --jq '{two_factor_requirement_enabled, secret_scanning_enabled_for_new_repositories, secret_scanning_push_protection_enabled_for_new_repositories, dependabot_alerts_enabled_for_new_repositories}'
+    fixture: the API response of the organization
+  thresholds:
+    minimum: null
+    target: 4
+    advanced: null
+    basis: upstream_practice
+    baseline_required: false
+    note: 'Measured 13 Dec 2026: 0 of 4. enforce_admins is false on all 15 classic branch protections. Organization Actions policy (allowed actions, default token permission) returned 403: not visible. Requiring two-factor removes members without it, so the founder decides the date.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: weekly settings record
+  cadence: weekly
+  owner: founder
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Report to the founder with the API record; no automated change.
+  exception:
+    allowed: true
+    approver: founder
+    max_days: 90
+  rollback: Revert the organization setting.
+- id: ENG-SEC-006
+  record_type: proposed
+  title: GitHub App tokens in automation workflows are scoped to named repositories and permissions
+  statement: A workflow step that mints a GitHub App installation token names the repositories and the permissions it needs. A token for the whole organization without scoping is a finding, and the job that runs a model or agent never receives the App private key.
+  domain: security
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section C, harness-run.yml
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - CI-03
+    companion_refs:
+    - S10
+    - P8
+    note: 'Overlap with ENG-STW-016, both kept: SEC-006 checks that App tokens are scoped to named repositories and permissions (a zizmor finding class); STW-016 requires one isolated, idempotent publisher job that alone holds the App key.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - .github/workflows/harness-run.yml
+    - rollout/workflows/*.yml
+    artifacts:
+    - zizmor report
+  exclusions:
+  - none
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K322
+    formula: zizmor findings of audit github-app in automation workflows
+    denominator: token-minting steps in .github workflows (2 on main)
+    unit: count
+  verification:
+    method: static_check
+    tool: zizmor
+    tool_version: 1.33.1
+    license: MIT
+    command: zizmor --offline --format json .github/workflows/harness-run.yml | jq '[.[] | select(.ident=="github-app")] | length'
+    fixture: a step with owner only and no repositories or permission inputs must be reported
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Measured at .github b3002a1: 4 high findings on 2 steps (jobs followup and publish of harness-run.yml use actions/create-github-app-token with owner only). The agent job itself holds model API secrets and id-token: write but no App key.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: zizmor report on the workflow change
+  cadence: per_pr
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: Comment the finding on the pull request; the ci-owner and the steward-owner agree the repository list and permissions.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 30
+  rollback: Remove the scoping inputs; the token returns to installation-wide scope.
+- id: ENG-ORG-001
+  record_type: proposed
+  title: The repository registry is complete and its lists agree
+  statement: Every non-archived repository of the organization appears with lifecycle state (active, legacy, private), owner role and purpose in maintainers.yaml, and the active set is identical in maintainers.yaml repositories, rollout/repositories.yaml, the development manifest (code repositories) and the CI rule card. A repository missing from any list is a finding.
+  domain: organization
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, registry
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q13-1
+    - K45
+    - CI-12
+    companion_refs:
+    - S10
+    - P1
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    paths:
+    - maintainers.yaml
+    - rollout/repositories.yaml
+    - openamrobot.repos
+    artifacts:
+    - organization repository list from the API
+  exclusions:
+  - archived repositories are listed once with state archived and are otherwise out of scope
+  - .github, openamrobot-manifest and openamrobot-release are not expected in the development manifest
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+    condition: pull requests to .github or openamrobot-manifest that touch a registry file; weekly against the API
+  measurement:
+    metric: K329
+    formula: active repositories present in every registry list / active repositories
+    denominator: active repositories from GET /orgs/openAMRobot/repos, not archived, not legacy (15)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: PyYAML and GitHub REST API
+    tool_version: PyYAML 6.0.2; REST API version 2022-11-28
+    license: MIT; n/a
+    command: python3 tools/check_repo_registry.py --maintainers maintainers.yaml --rollout rollout/repositories.yaml --manifest openamrobot.repos (proposed; tests/test_org_scan.py already validates the rollout file)
+    fixture: a registry copy with one repository removed must fail
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'Deterministic consistency property. Measured 13 Dec 2026: 14 of 15; openamrobot-embodied-ai is in the development manifest and the CI rule card but not in maintainers.yaml repositories nor in rollout/repositories.yaml, so it has no owner role and the Watchdog scan skips it. The legacy repository openamr and the private repository audits have no recorded state.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: registry check output on the .github pull request
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: Fail the pull request to .github that leaves the lists inconsistent; the weekly scan opens one issue per repository missing from a list.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Remove the registry check from the .github workflow.
+- id: ENG-ORG-003
+  record_type: proposed
+  title: One repository defines each ROS interface package and message type
+  statement: A ROS package name and each .msg, .srv and .action type are defined in exactly one active repository; openamrobot-interfaces is the home of shared interfaces. A copy kept for a standalone build is declared in the quality profile with its source commit and a parity check.
+  domain: organization
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, duplicates
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - CI-07
+    - K38
+    - K40
+    companion_refs:
+    - S10
+    - S8
+  scope:
+    repos:
+    - openamrobot-interfaces
+    - openamrobot-ui
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-manipulation
+    - openamrobot-embodied-ai
+    - openamrobot-comm
+    paths:
+    - '**/package.xml'
+    - '**/*.msg'
+    - '**/*.srv'
+    - '**/*.action'
+    artifacts:
+    - colcon list of the imported workspace
+  exclusions:
+  - vendored third-party packages recorded in THIRD_PARTY or NOTICE
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+    - release
+  measurement:
+    metric: K332
+    formula: ROS package names and interface type files defined in more than one active repository
+    denominator: 27 packages and 15 interface files on 13 Dec 2026
+    unit: count
+  verification:
+    method: static_check
+    tool: tools/check_profile.py of openamrobot-manifest (existing) and git ls-files
+    tool_version: as on openamrobot-manifest main 9681daf
+    license: MIT
+    command: vcs import ws < openamrobot.repos && python tools/check_profile.py <profile> ; git ls-files '*.msg' '*.srv' '*.action' in every repository
+    fixture: a workspace with one package name in two repositories must be reported
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Measured: 1 duplicate package. openamr_ui_msgs exists in openamrobot-interfaces at 3e2bee2 (msg, srv, action) and in openamrobot-ui at 185d6a2 (msg only); ArrayPoseStampedWithCovariance.msg is byte-identical apart from the final newline. The harness dependency skill records this as openamrobot-manifest issue #8 with the policy left to the owner, so this stays a warning until that decision.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: duplicate list in the weekly consistency report
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report the duplicate with both paths; the software-lead decides which copy stays. No automatic change to interface packages.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 90
+  rollback: Remove the duplicate check; CI-07 keeps covering the release workspace.
+- id: ENG-ORG-004
+  record_type: proposed
+  title: Shared constants have one source; duplicates are listed before any gate
+  statement: Values that the decisions register or an ICD defines (frame offsets, wheel geometry, bus bit rates, velocity parameters used as configuration) are read from one source per repository set. A semantic scan lists where the same named constant is assigned in more than one repository. This rule judges no value and sets no limit.
+  domain: organization
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, duplicates
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K21
+    companion_refs:
+    - S10
+    - S8
+    - S3
+    note: 'Overlap with ENG-ROS-010, both kept: ROS-010 flags a protocol constant defined twice inside the workspace as a layering fault; ORG-004 lists the same named constant assigned in more than one repository, as a baseline without a gate. Overlap with ENG-GT-004, both kept: GT-004 asks each register entry to declare its consumers as typed bindings; ORG-004 scans for the same named constant in several repositories whether or not it is a register entry.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamr-platform-fw
+    - openamrobot-ui
+    - openamrobot-manipulation
+    - openamrobot-embodied-ai
+    paths:
+    - '**/*.yaml'
+    - '**/*.xacro'
+    - '**/*.py'
+    - '**/*.h'
+    - '**/*.hpp'
+    artifacts:
+    - candidate list
+  exclusions:
+  - test fixtures
+  - legacy parameter files marked as such in the quality profile
+  - 'safety limits: owned by safety-approvers, never defined here'
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K333
+    formula: named constants assigned in more than one active repository
+    denominator: constants named in decisions.yaml check blocks
+    unit: count
+  verification:
+    method: analysis
+    tool: PyYAML and xacro parsing (semantic, not regex only); tools/check_decisions.py for register values
+    tool_version: PyYAML 6.0.2; xacro of ROS 2 Jazzy
+    license: MIT; BSD-3-Clause
+    command: python3 tools/constant_scan.py --register decisions.yaml --workspace ws (proposed)
+    fixture: two repositories that assign the same register constant with different values
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'NOT_MEASURED. A regex pass on 13 Dec 2026 gave candidates only: Nav2 max_vel_x in openamr-platform-sw and in legacy move_base parameter files of openamrobot-ui; two wheel radius assignments inside openamr-platform-sw; CAN bit rate values in platform-sw and upperbody-sw. None is confirmed as a defect.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: candidate list in the monthly consistency report
+  cadence: monthly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Publish the candidate list; each candidate needs a person to confirm before an issue is opened.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 90
+  rollback: Stop the scan.
+- id: ENG-ORG-005
+  record_type: proposed
+  title: An open item older than 30 days carries a disposition record, and closing is never used to improve the count
+  statement: Every open pull request and issue created more than 30 days ago carries one disposition marker (owner and next-step date, blocked-by, superseded-by, or accepted as backlog) written or confirmed by a person. The indicator counts markers, not the updated_at field. Closing a valid issue without a reason and a pointer to where its value went is a finding, and closure reasons and the reopen rate are reported next to the count.
+  domain: organization
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, stale items
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q13-4
+    - K47
+    companion_refs:
+    - S10
+    - S2
+    - P7
+    note: 'Overlap with ENG-REG-014, both kept: ORG-005 defines the disposition marker for open items older than 30 days (K47) and forbids closing to improve the count; REG-014 sets the fields of improvement backlog items and bans volume targets.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - issues and pull requests
+    artifacts:
+    - disposition labels or comment markers
+  exclusions:
+  - items opened by the Steward itself are counted separately
+  - the private repository audits is reported separately
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K47
+    formula: open items created more than 30 days ago without a disposition marker
+    denominator: open items created more than 30 days ago
+    unit: count
+  verification:
+    method: analysis
+    tool: GitHub REST API search and issue events
+    tool_version: REST API version 2022-11-28
+    license: n/a
+    command: gh api -X GET search/issues -f q='org:openAMRobot is:open created:<YYYY-MM-DD' --paginate ; then read labels and the marker comment per item
+    fixture: items with and without a marker label
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'K47 cannot be measured until a marker is defined. Measured 13 Dec 2026: 84 of 212 open pull requests and 174 of 316 open issues were created more than 30 days ago; by updated_at only 2 pull requests and 119 issues look idle, because pushes and automation refresh the field. 0 of 212 pull requests has an assignee and 179 are drafts.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: weekly disposition report with closure reasons (K334)
+  cadence: weekly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: A
+  failure_disposition: List the items without a marker per owner; the Steward may propose a disposition in a comment, a person confirms it. Closing needs the reason and the pointer.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Remove the marker labels; items are unchanged.
+- id: ENG-ORG-006
+  record_type: proposed
+  title: A release is traceable from tag to manifest to pinned commits
+  statement: For every release the manifest in openamrobot-manifest and its copy in openamrobot-release are identical; every pinned first-party commit is reachable from the default branch of its repository; where a repository carries a tag with the release name, the tag dereferences to the pinned commit; and the release record links the CI runs and evidence of those commits.
+  domain: organization
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, release traceability
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - CI-06
+    - CI-08
+    - K34
+    - K48
+    - K39
+    companion_refs:
+    - S10
+    note: 'Overlap with ENG-GT-008, both kept: ORG-006 traces a release from tag to manifest to pinned commits; GT-008 adds the register commit and the baseline index hash to the manifest and traces each approved value to its consumers.'
+  scope:
+    repos:
+    - openamrobot-manifest
+    - openamrobot-release
+    paths:
+    - releases/*.repos
+    - manifests/*.repos
+    - release-metadata/**
+    artifacts:
+    - release tags of the pinned repositories
+  exclusions:
+  - third-party pins (sllidar_ros2, micro-ROS-Agent) are checked for immutability only
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: K336
+    formula: pinned first-party repositories whose release tag exists and equals the pin / pinned first-party repositories; plus pass or fail of manifest identity and reachability
+    denominator: first-party entries of the release manifest (12 in v2.0.0-rc.1)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: git; scripts/check_manifest_sync.py of openamrobot-release (existing)
+    tool_version: git of the runner image; script as on openamrobot-release main 5f74990
+    license: GPL-2.0 (git); MIT
+    command: python scripts/check_manifest_sync.py manifests/<release>.repos manifest-reference/releases/<release>.repos && git ls-remote --tags <repo> <release> && git merge-base --is-ancestor <sha> origin/main
+    fixture: a manifest with one pin changed must fail the identity and tag checks
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'The gate is on the correctness parts: identity, reachability and tag equals pin where a tag exists. Measured for v2.0.0-rc.1: the two manifests are identical; 2 of 12 pinned first-party repositories carry the tag (platform-sw 2ac4070, upperbody-sw 6687f65) and both equal the pin; 10 have no release tag; reachability from main is NOT VERIFIED. Tagging every pinned repository is a decision for the release-owner.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: traceability table in the release record
+  cadence: per_release
+  owner: release-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The release check fails and the release record shows the broken link; the release-owner corrects the manifest or the tag before publication.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the traceability step from the release workflow; CI-08 keeps the manifest identity check.
+- id: ENG-ORG-007
+  record_type: proposed
+  title: A critical change references a decision record
+  statement: A merged pull request that touches a safety path of maintainers.yaml, a shared interface definition, a release manifest, a workflow or a ruleset references a decisions.yaml entry or carries a Decision section that names the approver. The organization keeps one decision register (decisions.yaml) and does not add a second ADR system. Critical paths also include every tier C path, a change to an interface contract (.msg, .srv, .action, topic, QoS, parameter or launch argument), to the command path or transform ownership, and to a value held in decisions.yaml. Test-only changes and reverts (ENG-KM-005) are excluded. The count of merges without a reference is measured first; the rule acts as a warning only after the baseline and after the platform lead has approved the definition of critical path.
+  domain: organization
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, ADR practice
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K21
+    - K22
+    - K25
+    - Q02-1
+    - Q11-1
+    - K05
+    companion_refs:
+    - S10
+    - S13
+    note: 'Merged with ENG-KM-002 (retired 13 Dec 2026). Q02-1 asks for the architecture document in the same PR and Q11-1 for a contract change request; neither asks for a durable decision record. Conflict carried over for the founder: ENG-ORG-007 kept one decision register and no second ADR system, ENG-KM-002 also accepted an architecture decision record of the engineering memory (ENG-KM-001). Until decided, a reference to a decisions.yaml entry always satisfies the rule and a memory record of type architecture decision satisfies it only if ENG-KM-001 is approved. K337 (share) is the metric; K128 is the same data as a count.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - maintainers.yaml safety_paths
+    - '**/*.msg'
+    - '**/*.srv'
+    - '**/*.action'
+    - '**/*.repos'
+    - .github/workflows/**
+    artifacts:
+    - merged pull request bodies
+  exclusions:
+  - dependency bumps covered by CI-13
+  - documentation-only changes
+  - test-only changes
+  - reverts (covered by ENG-KM-005)
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K337
+    formula: merged pull requests on critical paths that reference a register ID or a Decision section / merged pull requests on critical paths
+    denominator: merged pull requests touching the listed paths in the window
+    unit: '%'
+  verification:
+    method: review
+    tool: GitHub REST API (pulls, files) and tools/check_pr_evidence.py (existing)
+    tool_version: as on .github main b3002a1
+    license: MIT
+    command: python3 tools/check_pr_evidence.py (existing section check) plus a path filter on GET /repos/<repo>/pulls/<n>/files (proposed)
+    fixture: one merged pull request with and one without a decision reference
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'NOT_MEASURED: needs the file list of 177 merged pull requests. Found: no adr or decisions directory in any of the 15 repositories; decisions.yaml at .github b3002a1 holds 51 entries. Critical is defined here by paths, to be confirmed by the platform-lead.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: monthly list of critical merges without a reference
+  cadence: monthly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: List the merges for the platform-lead, who records the missing decision or accepts the change as non-critical.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-ORG-008
+  record_type: proposed
+  title: No register entry is an orphan
+  statement: Each decisions.yaml entry has an owner, a source, a review date, a machine check or a stated reason for none, and at least one applies_to target that exists in an active repository. An entry with status open past its review_by date is reported.
+  domain: registry
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: section E, orphan decisions
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - K21
+    companion_refs:
+    - S10
+    - S3
+    note: 'Overlap with ENG-GT-004, both kept: GT-004 measures typed consumer bindings; ORG-008 checks that an entry has an owner, a source, a check and an existing applies_to target. Overlap with ENG-GT-013, both kept: GT-013 (K136) is the rule for register entries past their review date; ORG-008 (K338) also counts open entries past review_by among orphans, so that part is counted twice until the platform lead removes it from one of the two. Overlap with ENG-GT-009, both kept: Opposite directions: GT-009 follows an owner decision into the register; ORG-008 checks that a register entry has an owner, a source, a check and a live target.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - decisions.yaml
+    artifacts:
+    - orphan report
+  exclusions:
+  - superseded entries kept as history
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K338
+    formula: register entries without a check, without an existing applies_to target, or open past review_by
+    denominator: entries of decisions.yaml (51 on 13 Dec 2026)
+    unit: count
+  verification:
+    method: static_check
+    tool: tools/check_decisions.py (existing) and PyYAML
+    tool_version: as on .github main b3002a1; PyYAML 6.0.2
+    license: MIT
+    command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --validate-only (existing) ; orphan report (proposed option)
+    fixture: a register entry without owner or check must be reported
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Measured at b3002a1: 51 entries, 0 without owner, 0 without source, 3 without a check block, 2 with status open, 3 superseded. Whether every applies_to target exists and whether decisions outside the register (Drive decision record of 7 Dec) have an entry is NOT VERIFIED here; see the ground truth review.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: orphan list on the register pull request
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Report the entry; the register is tier D, so a person edits it.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Remove the orphan option from the checker call.
+- id: ENG-ORG-009
+  record_type: proposed
+  title: Branch policy has one source per repository and is checked for drift
+  statement: The merge rules of each default branch live in one mechanism, the repository ruleset, exported as code in .github and compared weekly with the live API state. A repository that carries both classic branch protection and a ruleset with different required checks or review settings is a finding.
+  domain: organization
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: section 10, CI/CD, security and organization
+  - ref: pkg/evidence/CI.md
+    revision: 13 Dec 2026
+    location: inventory, protection columns
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q13-2
+    - K46
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-comm
+    - openamrobot-docs
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-embodied-ai
+    paths:
+    - rulesets/*.json (proposed path in .github)
+    artifacts:
+    - API export of rulesets and branch protection
+  exclusions:
+  - private repositories on the free plan, where the API returns not visible
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K339
+    formula: active repositories where classic protection and ruleset both exist and disagree, or where the live ruleset differs from the exported file
+    denominator: active repositories (15)
+    unit: count
+  verification:
+    method: inspection
+    tool: GitHub REST API
+    tool_version: REST API version 2022-11-28
+    license: n/a
+    command: gh api repos/openAMRobot/<repo>/rulesets ; gh api repos/openAMRobot/<repo>/branches/main/protection ; diff with rulesets/<repo>.json
+    fixture: a repository with both mechanisms and different required checks
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Measured 13 Dec 2026: 14 of 15 active repositories carry both mechanisms. Classic protection requires DCO, license/cla and repository-quality / repository-quality with strict up-to-date and enforce_admins false; the ruleset requires DCO and license/cla without strict and requires code-owner review, which classic does not in 12 repositories. openamrobot-embodied-ai has a ruleset only.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: weekly drift record
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Report the drift to the ci-owner and the platform-lead; settings are changed by a person.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 60
+  rollback: Delete the exported files; live settings are unchanged.

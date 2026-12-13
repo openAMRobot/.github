@@ -1,0 +1,2552 @@
+schema_version: 1
+kind: rules
+title: 'Existing standard: requirements Q01-1 to Q18-n, imported'
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: existing/existing_requirements.yaml
+  sha256: 0a345ee610c9aef0545c9be55d265372625b40e4471df2af2cbef22fbe68c806
+count: 85
+records:
+- id: Q01-1
+  record_type: imported
+  title: Each language has one committed lint and format configuration (ruff, clang-format, clang-tidy, ament_lint_auto, eslint, prettier, ...
+  statement: Each language has one committed lint and format configuration (ruff, clang-format, clang-tidy, ament_lint_auto, eslint, prettier, shellcheck, yamllint).
+  domain: software
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.1 Code Quality & Engineering Standards, requirement table row Q01-1 (line 73)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K01
+    companion_refs: []
+  enforced_by: 'Add: file scan in `tools/steward_scorecard.py`'
+  measurement:
+    metric: K01
+    formula: 'today: `git ls-files` against `ruff.toml`, `[tool.ruff]`, `.clang-format`, `.clang-tidy`, `.eslintrc*`, `eslint.config.*`, `.yamllint`, `ament_lint_auto`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 1 Code Quality & Engineering Standards (area weight 4). Indicators: K01. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q01-2
+  record_type: imported
+  title: Linters, formatters and static analysis (clang-tidy, cppcheck, ruff bug and security rules, mypy) report zero findings on every PR and ...
+  statement: Linters, formatters and static analysis (clang-tidy, cppcheck, ruff bug and security rules, mypy) report zero findings on every PR and on the default branch.
+  domain: software
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.1 Code Quality & Engineering Standards, requirement table row Q01-2 (line 74)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K02
+    companion_refs: []
+  enforced_by: 'Now: job `drivers-bringup-lint` (two packages); `verify.sh` lint stage (syntax only). Add: jobs `quality/lint` (`ruff check`, `ruff format --check`, `clang-format --dry-run -Werror`, `npx eslint`), `quality/static-analysis`'
+  measurement:
+    metric: K02
+    formula: 'after `quality/lint`: `ruff check --output-format json .`; `clang-tidy -p build`; `cppcheck --xml`; `npx eslint -f json`; ament lint results'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 1 Code Quality & Engineering Standards (area weight 4). Indicators: K02. In the area''s M2 set: yes (M2 set as written: Q01-2, Q01-3, Q01-4). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q01-3
+  record_type: imported
+  title: Project code builds with zero compiler warnings.
+  statement: Project code builds with zero compiler warnings. Vendored code is excluded by path, never by a global switch.
+  domain: software
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.1 Code Quality & Engineering Standards, requirement table row Q01-3 (line 75)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K03
+    - FW-04
+    companion_refs: []
+  enforced_by: 'Now: jobs `stm32h723`, `host-modules` (FW-04). Add: `-Wall -Wextra -Werror` in `quality/build`'
+  measurement:
+    metric: K03
+    formula: 'today (firmware build log), after `quality/build`: `grep -cE '': warning:'' build.log` without vendored paths'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 1 Code Quality & Engineering Standards (area weight 4). Indicators: K03. In the area''s M2 set: yes (M2 set as written: Q01-2, Q01-3, Q01-4). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q01-4
+  record_type: imported
+  title: Each suppression (`noqa`, `NOLINT`, `eslint-disable`), skipped lint test and TODO names an issue on its line.
+  statement: Each suppression (`noqa`, `NOLINT`, `eslint-disable`), skipped lint test and TODO names an issue on its line.
+  domain: software
+  class: hard_gate
+  severity: info
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.1 Code Quality & Engineering Standards, requirement table row Q01-4 (line 76)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K04
+    - CI-05
+    companion_refs: []
+  enforced_by: 'Now: `verify.sh` test-markers for skips (CI-05). Add: same scan for suppressions and TODO'
+  measurement:
+    metric: K04
+    formula: 'today: `git grep -nE ''noqa|NOLINT|eslint-disable|TODO|FIXME''` minus lines with `#<n>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 1 Code Quality & Engineering Standards (area weight 4). Indicators: K04. In the area''s M2 set: yes (M2 set as written: Q01-2, Q01-3, Q01-4). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q02-1
+  record_type: imported
+  title: An architecture document (components, interfaces, data flow, transform and command-path owners) changes in the same PR as the structure.
+  statement: An architecture document (components, interfaces, data flow, transform and command-path owners) changes in the same PR as the structure.
+  domain: software
+  class: warning
+  severity: info
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.2 Software Architecture & Scalability, requirement table row Q02-1 (line 88)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K05
+    - NAV-15
+    companion_refs: []
+  enforced_by: 'Add: date comparison in the scorecard. Now: NAV-15 (reviewer)'
+  measurement:
+    metric: K05
+    formula: 'today: presence of `docs/architecture/**` and README sections; `git log -1 --format=%ct -- <docs>` against `-- <src>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: n of 5; days
+  notes: 'Area 2 Software Architecture & Scalability (area weight 3). Indicators: K05. In the area''s M2 set: no. Enforcement today: only card checks decided by reviewer judgement or not yet in force; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q02-2
+  record_type: imported
+  title: 'Each package declares exactly the dependencies it uses:'
+  statement: 'Each package declares exactly the dependencies it uses: none undeclared, none unused, no cycle.'
+  domain: software
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.2 Software Architecture & Scalability, requirement table row Q02-2 (line 89)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K06
+    companion_refs: []
+  enforced_by: 'Now: `rosdep check` in `verify.sh`. Add: import scan against `package.xml`; `colcon graph`'
+  measurement:
+    metric: K06
+    formula: 'today: `rosdep check --from-paths . --ignore-src`; import scan against `package.xml`; `colcon graph --dot`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 2 Software Architecture & Scalability (area weight 3). Indicators: K06. In the area''s M2 set: yes (M2 set as written: Q02-2, Q02-4). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q02-3
+  record_type: imported
+  title: Repositories interact only through owned contracts (messages, services, actions, schemas, topics, parameters, launch arguments).
+  statement: Repositories interact only through owned contracts (messages, services, actions, schemas, topics, parameters, launch arguments). Vendor SDKs stay behind device packages.
+  domain: software
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.2 Software Architecture & Scalability, requirement table row Q02-3 (line 90)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K38
+    - K06
+    - NAV-11
+    companion_refs: []
+  enforced_by: 'Now: tier gate on `.msg`, `.srv`, `.action`; NAV-11. Add: import allow-list scan'
+  measurement:
+    metric: K38
+    formula: 'today: `bash tools/verify.sh` in openamrobot-interfaces (compatibility and consumer stages)'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 2 Software Architecture & Scalability (area weight 3). Indicators: K38, K06. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q02-4
+  record_type: imported
+  title: New files stay at or under 500 lines and functions at or under cyclomatic complexity 15.
+  statement: New files stay at or under 500 lines and functions at or under cyclomatic complexity 15. Larger existing units do not grow.
+  domain: software
+  class: hard_gate
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.2 Software Architecture & Scalability, requirement table row Q02-4 (line 91)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K07
+    companion_refs: []
+  enforced_by: 'Add: `ruff --select C901`, `lizard` as a ratchet'
+  measurement:
+    metric: K07
+    formula: 'today: `git ls-files | xargs wc -l`; `ruff check --select C901`; `lizard -C 15`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 2 Software Architecture & Scalability (area weight 3). Indicators: K07. In the area''s M2 set: yes (M2 set as written: Q02-2, Q02-4). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q03-1
+  record_type: imported
+  title: '`quality.yaml` lists the algorithm modules (kinematics, odometry, filters, planners, controllers, estimators) with the source of each ...'
+  statement: '`quality.yaml` lists the algorithm modules (kinematics, odometry, filters, planners, controllers, estimators) with the source of each formula and parameter.'
+  domain: software
+  class: warning
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.3 Algorithm Quality & Optimization, requirement table row Q03-1 (line 103)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K08
+    companion_refs: []
+  enforced_by: 'Add: `quality.yaml` validator. Reviewer'
+  measurement:
+    metric: K08
+    formula: 'after `algorithms` in `quality.yaml`: module to test-file map'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 3 Algorithm Quality & Optimization (area weight 2). Indicators: K08. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q03-2
+  record_type: imported
+  title: Each listed module has unit tests with reference values (analytic, published or measured), including boundary and degenerate inputs.
+  statement: Each listed module has unit tests with reference values (analytic, published or measured), including boundary and degenerate inputs. Tolerances carry unit and source and are never widened to pass.
+  domain: software
+  class: hard_gate
+  severity: info
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.3 Algorithm Quality & Optimization, requirement table row Q03-2 (line 104)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K08
+    companion_refs: []
+  enforced_by: 'Now: unit jobs of `station-alignment-tests`, `clearance-trials`. Add: module to test map'
+  measurement:
+    metric: K08
+    formula: 'after `algorithms` in `quality.yaml`: module to test-file map'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 3 Algorithm Quality & Optimization (area weight 2). Indicators: K08. In the area''s M2 set: yes (M2 set as written: Q03-2, Q03-3 on PRs that touch a listed module). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q03-3
+  record_type: imported
+  title: Each listed module with a time or resource constraint has a benchmark with a stored baseline;
+  statement: Each listed module with a time or resource constraint has a benchmark with a stored baseline; a regression above 10 % needs a recorded reason.
+  domain: software
+  class: hard_gate
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.3 Algorithm Quality & Optimization, requirement table row Q03-3 (line 105)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K09
+    companion_refs: []
+  enforced_by: 'Add: job `quality/benchmark` (`pytest-benchmark --benchmark-compare`, Google Benchmark)'
+  measurement:
+    metric: K09
+    formula: 'after `quality/benchmark`: `pytest --benchmark-json`; `pytest-benchmark compare`; `--benchmark_format=json`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 3 Algorithm Quality & Optimization (area weight 2). Indicators: K09. In the area''s M2 set: yes (M2 set as written: Q03-2, Q03-3 on PRs that touch a listed module). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q03-4
+  record_type: imported
+  title: Physical values (mass, inertia, friction, gains, limits, frames) come from the register, CAD, supplier data or measurement, never from ...
+  statement: Physical values (mass, inertia, friction, gains, limits, frames) come from the register, CAD, supplier data or measurement, never from tuning a simulation to pass.
+  domain: software
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.3 Algorithm Quality & Optimization, requirement table row Q03-4 (line 106)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K21
+    - SIM-06
+    companion_refs: []
+  enforced_by: 'Now: `check_decisions.py`, SIM-06, tier gate on model files'
+  measurement:
+    metric: K21
+    formula: 'today: `python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <repo> --repository <name>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 3 Algorithm Quality & Optimization (area weight 2). Indicators: K21. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q04-1
+  record_type: imported
+  title: '`quality.yaml` declares the critical paths and their budgets (latency, rate, CPU, GPU, memory, storage, network, power) with the source ...'
+  statement: '`quality.yaml` declares the critical paths and their budgets (latency, rate, CPU, GPU, memory, storage, network, power) with the source of each number.'
+  domain: software
+  class: baseline_only
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.4 Performance & Resource Efficiency, requirement table row Q04-1 (line 118)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K10
+    companion_refs: []
+  enforced_by: 'Add: validator. The platform-lead approves the numbers'
+  measurement:
+    metric: K10
+    formula: 'after probe in `sil-tests`: rclpy receive timestamps, as `ros2 topic hz` and `ros2 topic delay` do'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: ms; Hz
+  notes: 'Area 4 Performance & Resource Efficiency (area weight 3). Indicators: K10. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q04-2
+  record_type: imported
+  title: Latency and rate of each declared path are measured in the SIL scenario and stored per run.
+  statement: Latency and rate of each declared path are measured in the SIL scenario and stored per run.
+  domain: software
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.4 Performance & Resource Efficiency, requirement table row Q04-2 (line 119)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K10
+    companion_refs: []
+  enforced_by: 'Now: `gate-crash-angular-repeat` (manual start). Add: rclpy probe (scripted `ros2 topic hz`, `ros2 topic delay`) in `sil-tests`'
+  measurement:
+    metric: K10
+    formula: 'after probe in `sil-tests`: rclpy receive timestamps, as `ros2 topic hz` and `ros2 topic delay` do'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: ms; Hz
+  notes: 'Area 4 Performance & Resource Efficiency (area weight 3). Indicators: K10. In the area''s M2 set: yes (M2 set as written: Q04-2, Q04-3 on PRs that touch a declared path, nightly for long scenarios). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q04-3
+  record_type: imported
+  title: CPU and memory of declared nodes, UI bundle size, and firmware flash and RAM stay inside budget.
+  statement: CPU and memory of declared nodes, UI bundle size, and firmware flash and RAM stay inside budget.
+  domain: software
+  class: hard_gate
+  severity: info
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.4 Performance & Resource Efficiency, requirement table row Q04-3 (line 120)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K11
+    - K12
+    companion_refs: []
+  enforced_by: 'Now: `arm-none-eabi-size` report (no budget). Add: `psutil` sampler in SIL; size of `web/build`; budget comparison'
+  measurement:
+    metric: K11
+    formula: 'after sampler: `psutil` per node in SIL; `du -sb web/build/static/js`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '% of budget'
+  notes: 'Area 4 Performance & Resource Efficiency (area weight 3). Indicators: K11, K12. In the area''s M2 set: yes (M2 set as written: Q04-2, Q04-3 on PRs that touch a declared path, nightly for long scenarios). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q04-4
+  record_type: imported
+  title: A performance figure names its layer (SIL, bench, robot) and hardware;
+  statement: A performance figure names its layer (SIL, bench, robot) and hardware; a SIL or CI figure is never a target-hardware result.
+  domain: software
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.4 Performance & Resource Efficiency, requirement table row Q04-4 (line 121)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K22
+    - FW-10
+    - NAV-16
+    companion_refs: []
+  enforced_by: 'Now: FW-10, NAV-16 (reviewer); `check_pr_evidence.py`'
+  measurement:
+    metric: K22
+    formula: 'today (API): PR bodies of 30 days through `tools/check_pr_evidence.py`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 4 Performance & Resource Efficiency (area weight 3). Indicators: K22. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q05-1
+  record_type: imported
+  title: Every repository with code builds and runs all its tests on every PR.
+  statement: Every repository with code builds and runs all its tests on every PR. A suite with zero executed tests fails; the executed count never falls without a recorded reason.
+  domain: software
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.5 Testing & Test Coverage, requirement table row Q05-1 (line 133)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K13
+    - K16
+    - CI-04
+    - FW-03
+    - NAV-09
+    - SIM-03
+    - UI-08
+    companion_refs: []
+  enforced_by: 'Now: `verify.sh` (CI-04), FW-03, NAV-09, UI-08, SIM-03. Add: `quality/test` where missing; base against head count'
+  measurement:
+    metric: K13
+    formula: 'today where JUnit is kept: `colcon test-result --all`; JUnit `tests` minus `skipped`; Jest `--json`; `ctest`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 5 Testing & Test Coverage (area weight 5). Indicators: K13, K16. In the area''s M2 set: yes (M2 set as written: Q05-1, Q05-3). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q05-2
+  record_type: imported
+  title: 'Line and branch coverage are measured on every PR (coverage.py `--branch`, gcov and lcov, Jest `--coverage`):'
+  statement: 'Line and branch coverage are measured on every PR (coverage.py `--branch`, gcov and lcov, Jest `--coverage`): no fall above 0.5 points, changed lines at least 80 % covered.'
+  domain: software
+  class: baseline_only
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.5 Testing & Test Coverage, requirement table row Q05-2 (line 134)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K14
+    companion_refs: []
+  enforced_by: 'Add: job `quality/coverage`; target in `quality.yaml`'
+  measurement:
+    metric: K14
+    formula: 'after `quality/coverage`: `coverage run --branch -m pytest && coverage json`; `lcov --summary`; `npm test -- --coverage --watchAll=false`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 5 Testing & Test Coverage (area weight 5). Indicators: K14. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q05-3
+  record_type: imported
+  title: A skip, xfail or importorskip names an issue on its line.
+  statement: A skip, xfail or importorskip names an issue on its line. SKIP and BLOCKED are never PASS.
+  domain: software
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.5 Testing & Test Coverage, requirement table row Q05-3 (line 135)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K15
+    - CI-05
+    - NAV-10
+    - SIM-09
+    companion_refs: []
+  enforced_by: 'Now: `verify.sh` test-markers (CI-05), NAV-10, SIM-09'
+  measurement:
+    metric: K15
+    formula: 'today: `git grep -nE ''mark\.(skip|xfail)|pytest\.skip\(|importorskip|unittest\.skip''` minus lines with `#<n>` or `issues/<n>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 5 Testing & Test Coverage (area weight 5). Indicators: K15. In the area''s M2 set: yes (M2 set as written: Q05-1, Q05-3). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q05-4
+  record_type: imported
+  title: Every behaviour change has a test that fails when the change is reverted.
+  statement: Every behaviour change has a test that fails when the change is reverted.
+  domain: software
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.5 Testing & Test Coverage, requirement table row Q05-4 (line 136)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K22
+    companion_refs: []
+  enforced_by: 'Now: PR template, `check_pr_evidence.py`. Reviewer'
+  measurement:
+    metric: K22
+    formula: 'today (API): PR bodies of 30 days through `tools/check_pr_evidence.py`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 5 Testing & Test Coverage (area weight 5). Indicators: K22. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q05-5
+  record_type: imported
+  title: Each declared test type (unit, integration, system, regression, functional, performance, stress, endurance, simulation, HIL) has an ...
+  statement: Each declared test type (unit, integration, system, regression, functional, performance, stress, endurance, simulation, HIL) has an executed suite or a dated record, mapped to V1 to V6.
+  domain: software
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.5 Testing & Test Coverage, requirement table row Q05-5 (line 137)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K18
+    companion_refs: []
+  enforced_by: 'Add: scorecard reads `quality.yaml` and JUnit suite names'
+  measurement:
+    metric: K18
+    formula: 'after `evidence` in `quality.yaml`: suites per layer from JUnit; record files under `docs/evidence/**`, `release-metadata/**`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: n of required
+  notes: 'Area 5 Testing & Test Coverage (area weight 5). Indicators: K18. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q05-6
+  record_type: imported
+  title: A scheduled repeat or soak run (20 consecutive runs or 2 hours) exercises the main scenario.
+  statement: 'A scheduled repeat or soak run (20 consecutive runs or 2 hours) exercises the main scenario. A test that passes and fails on one commit is flaky: recorded within a day, fixed or quarantined with an issue within 14 days.'
+  domain: software
+  class: warning
+  severity: info
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.5 Testing & Test Coverage, requirement table row Q05-6 (line 138)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K19
+    - K17
+    companion_refs: []
+  enforced_by: 'Now: `gate-crash-angular-repeat` (manual start). Add: weekly schedule; re-run history from the Actions API'
+  measurement:
+    metric: K19
+    formula: 'after a weekly schedule on `gate-crash-angular-repeat`: run conclusions (API)'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 5 Testing & Test Coverage (area weight 5). Indicators: K19, K17. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q06-1
+  record_type: imported
+  title: Every requirement in scope (register entries, Use_Case_1 requirements, interface contracts) has an id and a linked test or record.
+  statement: Every requirement in scope (register entries, Use_Case_1 requirements, interface contracts) has an id and a linked test or record.
+  domain: ground_truth
+  class: baseline_only
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.6 Verification & Validation, requirement table row Q06-1 (line 150)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K20
+    companion_refs: []
+  enforced_by: 'Add: trace generator reading `decisions.yaml` and `covers: <ID>` markers in tests'
+  measurement:
+    metric: K20
+    formula: 'after trace generator: ids in `decisions.yaml` and requirement lists against `covers:` markers'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 6 Verification & Validation (area weight 5). Indicators: K20. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q06-2
+  record_type: imported
+  title: The default branch holds no contradiction of the decisions register.
+  statement: The default branch holds no contradiction of the decisions register.
+  domain: ground_truth
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.6 Verification & Validation, requirement table row Q06-2 (line 151)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K21
+    companion_refs: []
+  enforced_by: 'Now: `check_decisions.py`, Watchdog scan'
+  measurement:
+    metric: K21
+    formula: 'today: `python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <repo> --repository <name>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 6 Verification & Validation (area weight 5). Indicators: K21. In the area''s M2 set: yes (M2 set as written: Q06-2, Q06-3). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q06-3
+  record_type: imported
+  title: Every PR states base SHA, head SHA, commands, test counts, the validation layer reached and a Not verified section.
+  statement: Every PR states base SHA, head SHA, commands, test counts, the validation layer reached and a Not verified section.
+  domain: ground_truth
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.6 Verification & Validation, requirement table row Q06-3 (line 152)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K22
+    companion_refs: []
+  enforced_by: 'Now: `check_pr_evidence.py`'
+  measurement:
+    metric: K22
+    formula: 'today (API): PR bodies of 30 days through `tools/check_pr_evidence.py`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 6 Verification & Validation (area weight 5). Indicators: K22. In the area''s M2 set: yes (M2 set as written: Q06-2, Q06-3). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q06-4
+  record_type: imported
+  title: A change to safety, motion, firmware or contracts is verified by a person other than its author;
+  statement: A change to safety, motion, firmware or contracts is verified by a person other than its author; an AI review never counts.
+  domain: ground_truth
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.6 Verification & Validation, requirement table row Q06-4 (line 153)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K25
+    companion_refs: []
+  enforced_by: 'Now: ruleset (code-owner approval), `maintainers.yaml` review policy'
+  measurement:
+    metric: K25
+    formula: 'today (API): merged PRs on `maintainers.yaml` safety paths, their reviews and AI disclosure'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 6 Verification & Validation (area weight 5). Indicators: K25. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q06-5
+  record_type: imported
+  title: Hardware validation (V5, V6) is recorded with date, robot revision, procedure, result and signer before a release claims it.
+  statement: Hardware validation (V5, V6) is recorded with date, robot revision, procedure, result and signer before a release claims it.
+  domain: ground_truth
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.6 Verification & Validation, requirement table row Q06-5 (line 154)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K18
+    companion_refs: []
+  enforced_by: Human record; release-owner checks presence
+  measurement:
+    metric: K18
+    formula: 'after `evidence` in `quality.yaml`: suites per layer from JUnit; record files under `docs/evidence/**`, `release-metadata/**`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: n of required
+  notes: 'Area 6 Verification & Validation (area weight 5). Indicators: K18. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q07-1
+  record_type: imported
+  title: '`quality.yaml` lists the failure modes (sensor loss, stale command, bus loss, node crash, low battery, lost operator link, full disk) ...'
+  statement: '`quality.yaml` lists the failure modes (sensor loss, stale command, bus loss, node crash, low battery, lost operator link, full disk) with the expected reaction.'
+  domain: software
+  class: baseline_only
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.7 Reliability & Fault Tolerance, requirement table row Q07-1 (line 166)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K23
+    companion_refs: []
+  enforced_by: 'Add: validator. Reviewer'
+  measurement:
+    metric: K23
+    formula: 'after `failure_modes` in `quality.yaml`: mode to test map against JUnit'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 7 Reliability & Fault Tolerance (area weight 4). Indicators: K23. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q07-2
+  record_type: imported
+  title: Each listed failure mode has a fault-injection test at unit or SIL level that asserts reaction and recovery.
+  statement: Each listed failure mode has a fault-injection test at unit or SIL level that asserts reaction and recovery.
+  domain: software
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.7 Reliability & Fault Tolerance, requirement table row Q07-2 (line 167)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K23
+    companion_refs: []
+  enforced_by: 'Now: `sil-tests`, faults leg of `build1-scene-tests`. Add: mode to test map'
+  measurement:
+    metric: K23
+    formula: 'after `failure_modes` in `quality.yaml`: mode to test map against JUnit'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 7 Reliability & Fault Tolerance (area weight 4). Indicators: K23. In the area''s M2 set: yes (M2 set as written: Q07-2, Q07-3). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q07-3
+  record_type: imported
+  title: 'Each launch file has a launch test:'
+  statement: 'Each launch file has a launch test: nodes start, stay up and exit cleanly.'
+  domain: software
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.7 Reliability & Fault Tolerance, requirement table row Q07-3 (line 168)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K24
+    - NAV-15
+    companion_refs: []
+  enforced_by: 'Now: `drivers-bringup-launch-tests`; NAV-15 (reviewer). Add: launch_testing coverage scan'
+  measurement:
+    metric: K24
+    formula: 'today: `git ls-files ''*launch*''` against tests that import `launch_testing` or load the file'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 7 Reliability & Fault Tolerance (area weight 4). Indicators: K24. In the area''s M2 set: yes (M2 set as written: Q07-2, Q07-3). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q07-4
+  record_type: imported
+  title: Stale or missing data is reported as unknown, never as zero or the last good value.
+  statement: Stale or missing data is reported as unknown, never as zero or the last good value. Nothing resumes motion by itself after a stop, reconnect or restart.
+  domain: software
+  class: baseline_only
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.7 Reliability & Fault Tolerance, requirement table row Q07-4 (line 169)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K53
+    - K23
+    - FW-07
+    - NAV-12
+    - UI-04
+    - UI-05
+    companion_refs: []
+  enforced_by: 'Now: UI-04, UI-05, FW-07, NAV-12 (reviewer; people change it)'
+  measurement:
+    metric: K53
+    formula: 'after panel list in `quality.yaml`: test names per panel; message catalogue schema'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 7 Reliability & Fault Tolerance (area weight 4). Indicators: K53, K23. In the area''s M2 set: no. Enforcement today: card checks, at least one backed by a tool or CI job. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q07-5
+  record_type: imported
+  title: 'Errors are handled explicitly:'
+  statement: 'Errors are handled explicitly: no bare `except`, no ignored return code.'
+  domain: software
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.7 Reliability & Fault Tolerance, requirement table row Q07-5 (line 170)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K02
+    companion_refs: []
+  enforced_by: 'Add: ruff E722 and BLE001; clang-tidy `bugprone-unused-return-value`; cppcheck'
+  measurement:
+    metric: K02
+    formula: 'after `quality/lint`: `ruff check --output-format json .`; `clang-tidy -p build`; `cppcheck --xml`; `npx eslint -f json`; ament lint results'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 7 Reliability & Fault Tolerance (area weight 4). Indicators: K02. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q08-1
+  record_type: imported
+  title: No AI authors or changes E-stop, brake, contactor, watchdog, motor-enable, charge-inhibit, stop or limit logic.
+  statement: No AI authors or changes E-stop, brake, contactor, watchdog, motor-enable, charge-inhibit, stop or limit logic. A safety-path change has two human approvals, one from the platform lead.
+  domain: ros
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.8 Safety & Real-Time Performance, requirement table row Q08-1 (line 182)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K25
+    - FW-06
+    - HW-09
+    - NAV-12
+    companion_refs: []
+  enforced_by: 'Now: tier gate, `check_pr_evidence.py`, ruleset (FW-06, NAV-12, HW-09)'
+  measurement:
+    metric: K25
+    formula: 'today (API): merged PRs on `maintainers.yaml` safety paths, their reviews and AI disclosure'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 8 Safety & Real-Time Performance (area weight 5). Indicators: K25. In the area''s M2 set: yes (M2 set as written: Q08-1, Q08-2; Q08-3 on command-path PRs). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q08-2
+  record_type: imported
+  title: The collision monitor is the only publisher of the final `/cmd_vel` (sources, twist_mux, velocity smoother, collision monitor).
+  statement: The collision monitor is the only publisher of the final `/cmd_vel` (sources, twist_mux, velocity smoother, collision monitor).
+  domain: ros
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.8 Safety & Real-Time Performance, requirement table row Q08-2 (line 183)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K26
+    - NAV-01
+    - NAV-02
+    - UI-01
+    companion_refs: []
+  enforced_by: 'Now: NAV-01, NAV-02, UI-01 (static tests). Add: live publisher count in SIL'
+  measurement:
+    metric: K26
+    formula: 'today: static tests (NAV-01, UI-01); after SIL probe: `ros2 topic info -v /cmd_vel`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 8 Safety & Real-Time Performance (area weight 5). Indicators: K26. In the area''s M2 set: yes (M2 set as written: Q08-1, Q08-2; Q08-3 on command-path PRs). Enforcement today: card checks, at least one backed by a tool or CI job; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q08-3
+  record_type: imported
+  title: 'For every command-path change, stop behaviour is measured in SIL:'
+  statement: 'For every command-path change, stop behaviour is measured in SIL: stop command to zero velocity over 20 runs or more (minimum, median, maximum).'
+  domain: ros
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.8 Safety & Real-Time Performance, requirement table row Q08-3 (line 184)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K27
+    companion_refs: []
+  enforced_by: 'Now: `gate-crash-angular-repeat` (manual start). Add: start on command-path PRs'
+  measurement:
+    metric: K27
+    formula: 'today (manual run): `bound_s` printed by `gate-crash-angular-repeat`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: s
+  notes: 'Area 8 Safety & Real-Time Performance (area weight 5). Indicators: K27. In the area''s M2 set: yes (M2 set as written: Q08-1, Q08-2; Q08-3 on command-path PRs). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q08-4
+  record_type: imported
+  title: 'Control-loop timing is measured:'
+  statement: 'Control-loop timing is measured: period jitter of the firmware tick in Renode and of the controller update in SIL.'
+  domain: ros
+  class: baseline_only
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.8 Safety & Real-Time Performance, requirement table row Q08-4 (line 185)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K28
+    companion_refs: []
+  enforced_by: 'Add: probe in `sil-tests`'
+  measurement:
+    metric: K28
+    formula: 'after probe: Renode tick timestamps; `controller_manager` update period in SIL'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: ms
+  notes: 'Area 8 Safety & Real-Time Performance (area weight 5). Indicators: K28. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q08-5
+  record_type: imported
+  title: On the robot, real-time and stopping performance and the safe-state and emergency responses of the hardwired chain are measured and ...
+  statement: On the robot, real-time and stopping performance and the safe-state and emergency responses of the hardwired chain are measured and signed by people, per release. Simulation, SIL and telemetry never replace that record.
+  domain: ros
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.8 Safety & Real-Time Performance, requirement table row Q08-5 (line 186)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K18
+    companion_refs: []
+  enforced_by: Human record (platform-lead; electrical-owner); wording patterns of `check_decisions.py`
+  measurement:
+    metric: K18
+    formula: 'after `evidence` in `quality.yaml`: suites per layer from JUnit; record files under `docs/evidence/**`, `release-metadata/**`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: n of required
+  notes: 'Area 8 Safety & Real-Time Performance (area weight 5). Indicators: K18. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q08-6
+  record_type: imported
+  title: Output of a language model or learned policy passes a tested, deterministic validation layer before it becomes a robot action.
+  statement: Output of a language model or learned policy passes a tested, deterministic validation layer before it becomes a robot action. Arm output of the policy runner stays disabled until people accept it.
+  domain: ros
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.8 Safety & Real-Time Performance, requirement table row Q08-6 (line 187)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K13
+    - SIM-11
+    companion_refs: []
+  enforced_by: 'Now: SIM-11 (job `quality/ros2`, tier gate)'
+  measurement:
+    metric: K13
+    formula: 'today where JUnit is kept: `colcon test-result --all`; JUnit `tests` minus `skipped`; Jest `--json`; `ctest`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 8 Safety & Real-Time Performance (area weight 5). Indicators: K13. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q09-1
+  record_type: imported
+  title: Every action is pinned by full commit SHA, every workflow has read-only top-level permissions, no workflow runs PR code with secrets.
+  statement: Every action is pinned by full commit SHA, every workflow has read-only top-level permissions, no workflow runs PR code with secrets.
+  domain: security
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.9 Cybersecurity & Data Protection, requirement table row Q09-1 (line 199)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K29
+    - K30
+    - K35
+    - CI-01
+    - CI-02
+    - CI-03
+    companion_refs: []
+  enforced_by: 'Now: `check_workflow_policy.py` (CI-01, CI-02); CI-03 (reviewer). Add: permissions rule; OpenSSF Scorecard action'
+  measurement:
+    metric: K29
+    formula: 'today: `python3 tools/check_workflow_policy.py --root <repo>`; `grep -cE ''uses:.*@[0-9a-f]{40}''`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 9 Cybersecurity & Data Protection (area weight 5). Indicators: K29, K30, K35. In the area''s M2 set: yes (M2 set as written: Q09-1 to Q09-4). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q09-2
+  record_type: imported
+  title: Dependencies and code are scanned on every PR and weekly;
+  statement: Dependencies and code are scanned on every PR and weekly; no high or critical finding stays open over 14 days without a recorded decision.
+  domain: security
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.9 Cybersecurity & Data Protection, requirement table row Q09-2 (line 200)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K31
+    - K33
+    companion_refs: []
+  enforced_by: 'Add: job `quality/security` (`osv-scanner`, `pip-audit`, `npm audit --omit=dev`); CodeQL code scanning'
+  measurement:
+    metric: K31
+    formula: 'after `quality/security`: `osv-scanner -r --format json .`; `pip-audit -f json`; `npm audit --omit=dev --json`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count; days
+  notes: 'Area 9 Cybersecurity & Data Protection (area weight 5). Indicators: K31, K33. In the area''s M2 set: yes (M2 set as written: Q09-1 to Q09-4). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q09-3
+  record_type: imported
+  title: Each ecosystem (github-actions, npm, pip, docker) is covered by Dependabot or Renovate;
+  statement: Each ecosystem (github-actions, npm, pip, docker) is covered by Dependabot or Renovate; an update is a normal PR with a Dependencies section.
+  domain: security
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.9 Cybersecurity & Data Protection, requirement table row Q09-3 (line 201)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K32
+    - CI-13
+    companion_refs: []
+  enforced_by: 'Add: `.github/dependabot.yml`. Now: CI-13'
+  measurement:
+    metric: K32
+    formula: 'today: `.github/dependabot.yml` or `renovate.json` against the manifests found'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 9 Cybersecurity & Data Protection (area weight 5). Indicators: K32. In the area''s M2 set: yes (M2 set as written: Q09-1 to Q09-4). Enforcement today: card checks, at least one backed by a tool or CI job; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q09-4
+  record_type: imported
+  title: No secret, credential, personal contact or internal link is in the repository or its history;
+  statement: No secret, credential, personal contact or internal link is in the repository or its history; secret scanning with push protection is on.
+  domain: security
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.9 Cybersecurity & Data Protection, requirement table row Q09-4 (line 202)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K33
+    - K51
+    companion_refs: []
+  enforced_by: 'Now: `check_public_extract.py`. Add: gitleaks on PRs; GitHub secret scanning'
+  measurement:
+    metric: K33
+    formula: 'after gitleaks job: `gitleaks detect --log-opts=--all`; API `code-scanning/alerts`, `secret-scanning/alerts`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 9 Cybersecurity & Data Protection (area weight 5). Indicators: K33, K51. In the area''s M2 set: yes (M2 set as written: Q09-1 to Q09-4). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q09-5
+  record_type: imported
+  title: Each release has immutable source references, checksums and an SBOM (CycloneDX or SPDX, from syft);
+  statement: Each release has immutable source references, checksums and an SBOM (CycloneDX or SPDX, from syft); provenance when practical.
+  domain: security
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.9 Cybersecurity & Data Protection, requirement table row Q09-5 (line 203)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K34
+    - CI-06
+    - CI-08
+    companion_refs: []
+  enforced_by: 'Now: CI-06, CI-08 (job `pinned-release`). Add: syft step, artifact attestation'
+  measurement:
+    metric: K34
+    formula: 'today: `tools/check_release_manifest.py`; job `pinned-release` (two builds, `sha256sum -c`); after syft step: SBOM asset'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: n of 4
+  notes: 'Area 9 Cybersecurity & Data Protection (area weight 5). Indicators: K34. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q09-6
+  record_type: imported
+  title: 'Robot-facing interfaces expose only what is needed:'
+  statement: 'Robot-facing interfaces expose only what is needed: rosbridge allow-list complete and minimal, no final `/cmd_vel`, joint or motor command from the browser, authentication, authorization and encryption stated.'
+  domain: security
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.9 Cybersecurity & Data Protection, requirement table row Q09-6 (line 204)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K13
+    - UI-02
+    - UI-03
+    companion_refs: []
+  enforced_by: 'Now: UI-02, UI-03 (job `ros`). Human: access design'
+  measurement:
+    metric: K13
+    formula: 'today where JUnit is kept: `colcon test-result --all`; JUnit `tests` minus `skipped`; Jest `--json`; `ctest`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 9 Cybersecurity & Data Protection (area weight 5). Indicators: K13. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q10-1
+  record_type: imported
+  title: Every dataset has a registry entry valid against the schema, with licence, source, pinned revision, robot configuration, collection ...
+  statement: Every dataset has a registry entry valid against the schema, with licence, source, pinned revision, robot configuration, collection conditions and consent status. No dataset or weight is committed to git.
+  domain: ai
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.10 AI & Machine Learning Quality, requirement table row Q10-1 (line 216)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K36
+    - SIM-12
+    - SIM-13
+    - SIM-14
+    companion_refs: []
+  enforced_by: 'Now: SIM-12 (fixtures), SIM-13, SIM-14. Add: validator on the live registry; file size scan'
+  measurement:
+    metric: K36
+    formula: 'today: `oa-dataset-qa datasets/registry.yaml`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 10 AI & Machine Learning Quality (area weight 3). Indicators: K36. In the area''s M2 set: yes (M2 set as written: Q10-1; evaluation job on model changes). Enforcement today: card checks, at least one backed by a tool or CI job; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q10-2
+  record_type: imported
+  title: Every released model has a model card (intended use, training and evaluation data, metrics by condition, limits, licence).
+  statement: Every released model has a model card (intended use, training and evaluation data, metrics by condition, limits, licence).
+  domain: ai
+  class: baseline_only
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.10 AI & Machine Learning Quality, requirement table row Q10-2 (line 217)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K37
+    companion_refs: []
+  enforced_by: 'Add: template and presence check'
+  measurement:
+    metric: K37
+    formula: 'after template: files per model id'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 10 AI & Machine Learning Quality (area weight 3). Indicators: K37. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q10-3
+  record_type: imported
+  title: 'Every model has an evaluation report:'
+  statement: 'Every model has an evaluation report: accuracy or success rate with sample size and confidence interval, robustness, repeatability over seeds, generalization, inference latency.'
+  domain: ai
+  class: baseline_only
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.10 AI & Machine Learning Quality, requirement table row Q10-3 (line 218)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K37
+    companion_refs: []
+  enforced_by: 'Add: report schema check; evaluation job in simulation'
+  measurement:
+    metric: K37
+    formula: 'after template: files per model id'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 10 AI & Machine Learning Quality (area weight 3). Indicators: K37. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q10-4
+  record_type: imported
+  title: 'Training is reproducible:'
+  statement: 'Training is reproducible: code and dataset revision, dependency lock, seed and configuration are stored per run. Simulation and robot share joint order, units and control rate.'
+  domain: ai
+  class: baseline_only
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.10 AI & Machine Learning Quality, requirement table row Q10-4 (line 219)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K37
+    - SIM-15
+    companion_refs: []
+  enforced_by: 'Add: run manifest check. Now: SIM-15 (reviewer)'
+  measurement:
+    metric: K37
+    formula: 'after template: files per model id'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 10 AI & Machine Learning Quality (area weight 3). Indicators: K37. In the area''s M2 set: no. Enforcement today: only card checks decided by reviewer judgement or not yet in force; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q10-5
+  record_type: imported
+  title: No learned policy runs on the robot before offline and simulation evaluation and human acceptance.
+  statement: No learned policy runs on the robot before offline and simulation evaluation and human acceptance.
+  domain: ai
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.10 AI & Machine Learning Quality, requirement table row Q10-5 (line 220)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K25
+    - SIM-11
+    companion_refs: []
+  enforced_by: 'Now: SIM-11; tier gate on the policy runner'
+  measurement:
+    metric: K25
+    formula: 'today (API): merged PRs on `maintainers.yaml` safety paths, their reviews and AI disclosure'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 10 AI & Machine Learning Quality (area weight 3). Indicators: K25. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q11-1
+  record_type: imported
+  title: A breaking change to a message, service, action, schema, topic, QoS, parameter or launch argument has a contract change request, a ...
+  statement: A breaking change to a message, service, action, schema, topic, QoS, parameter or launch argument has a contract change request, a version bump and a consumer test.
+  domain: ros
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.11 Integration & Interoperability, requirement table row Q11-1 (line 232)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K38
+    - NAV-11
+    companion_refs: []
+  enforced_by: 'Now: `tools/verify.sh` of openamrobot-interfaces; NAV-11; tier gate'
+  measurement:
+    metric: K38
+    formula: 'today: `bash tools/verify.sh` in openamrobot-interfaces (compatibility and consumer stages)'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 11 Integration & Interoperability (area weight 4). Indicators: K38. In the area''s M2 set: yes (M2 set as written: Q11-1, Q11-3). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q11-2
+  record_type: imported
+  title: Every cross-repository reference is a full 40-character SHA, at most 30 days behind upstream without a recorded reason.
+  statement: Every cross-repository reference is a full 40-character SHA, at most 30 days behind upstream without a recorded reason.
+  domain: ros
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.11 Integration & Interoperability, requirement table row Q11-2 (line 233)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K39
+    - CI-06
+    - SIM-01
+    companion_refs: []
+  enforced_by: 'Now: SIM-01, CI-06. Add: age computation'
+  measurement:
+    metric: K39
+    formula: 'today: regex over `*.repos`, `upstream_pins.yaml`, workflow `ref:`; `git log -1 --format=%ct <sha>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%; days'
+  notes: 'Area 11 Integration & Interoperability (area weight 4). Indicators: K39. In the area''s M2 set: no. Enforcement today: card checks, at least one backed by a tool or CI job; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q11-3
+  record_type: imported
+  title: The manifest imports into a clean workspace, dependencies resolve, it builds, package names are unique.
+  statement: The manifest imports into a clean workspace, dependencies resolve, it builds, package names are unique. The target is ROS 2 Jazzy on Ubuntu 24.04 unless a declaration or decision says otherwise.
+  domain: ros
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.11 Integration & Interoperability, requirement table row Q11-3 (line 234)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K40
+    - CI-07
+    companion_refs: []
+  enforced_by: 'Now: CI-07 (`manifest-validation`, `jazzy-source-drivers`, `install`)'
+  measurement:
+    metric: K40
+    formula: 'today: `vcs import < <file>.repos && rosdep check && colcon build && colcon list` (jobs `manifest-validation`, `install`)'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: pass
+  notes: 'Area 11 Integration & Interoperability (area weight 4). Indicators: K40. In the area''s M2 set: yes (M2 set as written: Q11-1, Q11-3). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q11-4
+  record_type: imported
+  title: Publisher and subscriber pairs match in type, name and QoS;
+  statement: Publisher and subscriber pairs match in type, name and QoS; Twist and TwistStamped are never mixed on one chain. Firmware and host agree with the register on topics, node ids, rates and frames.
+  domain: ros
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.11 Integration & Interoperability, requirement table row Q11-4 (line 235)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K38
+    - FW-12
+    - NAV-05
+    - NAV-13
+    companion_refs: []
+  enforced_by: 'Now: NAV-05, NAV-13 (reviewer), FW-12. Add: contracts scan; `ros2 doctor --report` in SIL'
+  measurement:
+    metric: K38
+    formula: 'today: `bash tools/verify.sh` in openamrobot-interfaces (compatibility and consumer stages)'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 11 Integration & Interoperability (area weight 4). Indicators: K38. In the area''s M2 set: no. Enforcement today: card checks, at least one backed by a tool or CI job; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q12-1
+  record_type: imported
+  title: Every repository with code has PR jobs for build, test, lint, static analysis and security, named `quality/*`, called from the reusable ...
+  statement: Every repository with code has PR jobs for build, test, lint, static analysis and security, named `quality/*`, called from the reusable workflow.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.12 CI/CD & Development Automation, requirement table row Q12-1 (line 247)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K16
+    - K46
+    companion_refs: []
+  enforced_by: 'Now: reusable workflow (baseline; `quality/test` on request). Add: jobs of areas 1, 5, 9'
+  measurement:
+    metric: K16
+    formula: 'today: test files from `git ls-files` against files named in the JUnit artifacts of the newest run'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 12 CI/CD & Development Automation (area weight 5). Indicators: K16, K46. In the area''s M2 set: yes (M2 set as written: Q12-1). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q12-2
+  record_type: imported
+  title: The default branch is green.
+  statement: The default branch is green. A red default branch is fixed or reverted before anything else merges.
+  domain: cicd
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.12 CI/CD & Development Automation, requirement table row Q12-2 (line 248)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K41
+    - CI-16
+    companion_refs: []
+  enforced_by: 'Now: CI-16 (Steward gate)'
+  measurement:
+    metric: K41
+    formula: 'today (API): newest run per workflow on the default branch'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 12 CI/CD & Development Automation (area weight 5). Indicators: K41. In the area''s M2 set: no. Enforcement today: the named check is the Steward, which is on no default branch. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q12-3
+  record_type: imported
+  title: PR gates finish within 10 minutes at the median.
+  statement: PR gates finish within 10 minutes at the median. Longer suites run on a schedule.
+  domain: cicd
+  class: baseline_only
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.12 CI/CD & Development Automation, requirement table row Q12-3 (line 249)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K42
+    companion_refs: []
+  enforced_by: 'Add: run timing from the Actions API'
+  measurement:
+    metric: K42
+    formula: 'today (API): `run_started_at` to `updated_at` of PR runs, 30 days'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: minutes
+  notes: 'Area 12 CI/CD & Development Automation (area weight 5). Indicators: K42. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q12-4
+  record_type: imported
+  title: 'Images are pinned by digest and installs by version, every job has a timeout, and no check is weakened:'
+  statement: 'Images are pinned by digest and installs by version, every job has a timeout, and no check is weakened: no `continue-on-error` or `|| true` on a build or test command, no lowered count, no path filter hiding affected code.'
+  domain: cicd
+  class: baseline_only
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.12 CI/CD & Development Automation, requirement table row Q12-4 (line 250)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K43
+    - K44
+    - CI-11
+    - CI-14
+    companion_refs: []
+  enforced_by: 'Now: CI-11, CI-14 (reviewer). Add: rules in `check_workflow_policy.py`'
+  measurement:
+    metric: K43
+    formula: 'today: `grep -E ''container:|image:|FROM ''` for `@sha256:`; `pip install` lines for `==`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 12 CI/CD & Development Automation (area weight 5). Indicators: K43, K44. In the area''s M2 set: no. Enforcement today: only card checks decided by reviewer judgement or not yet in force; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q12-5
+  record_type: imported
+  title: A release is built by CI only from the release manifest, twice, with identical output, and tagged.
+  statement: A release is built by CI only from the release manifest, twice, with identical output, and tagged. Deployment to a robot is a recorded, person-started step with a rollback; CI never deploys to motion hardware.
+  domain: cicd
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.12 CI/CD & Development Automation, requirement table row Q12-5 (line 251)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K34
+    - K57
+    - CI-08
+    - CI-09
+    companion_refs: []
+  enforced_by: 'Now: CI-08, CI-09. Human record (release-owner)'
+  measurement:
+    metric: K34
+    formula: 'today: `tools/check_release_manifest.py`; job `pinned-release` (two builds, `sha256sum -c`); after syft step: SBOM asset'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: n of 4
+  notes: 'Area 12 CI/CD & Development Automation (area weight 5). Indicators: K34, K57. In the area''s M2 set: no. Enforcement today: card checks, at least one backed by a tool or CI job. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q13-1
+  record_type: imported
+  title: 'Every repository has, not empty:'
+  statement: 'Every repository has, not empty: README, LICENSE, LICENSING.md, NOTICE.md, CONTRIBUTING.md, SECURITY.md with a private reporting channel, CODEOWNERS for every path, CHANGELOG.md, STATE.md, AGENTS.md, CLAUDE.md, PR template, `.openamrobot/quality.yaml`.'
+  domain: organization
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.13 GitHub & Repository Management, requirement table row Q13-1 (line 263)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K45
+    - CI-12
+    companion_refs: []
+  enforced_by: 'Now: job `repository-quality` (five files), CI-12. Add: the full list'
+  measurement:
+    metric: K45
+    formula: 'today: `test -s` on the 13 files of Q13-1'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 13 GitHub & Repository Management (area weight 5). Indicators: K45. In the area''s M2 set: yes (M2 set as written: Q13-1, Q13-3). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q13-2
+  record_type: imported
+  title: The default branch takes changes only through PRs with a code-owner approval, blocks force-push and deletion, and requires the test and ...
+  statement: The default branch takes changes only through PRs with a code-owner approval, blocks force-push and deletion, and requires the test and evidence checks.
+  domain: organization
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.13 GitHub & Repository Management, requirement table row Q13-2 (line 264)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K46
+    companion_refs: []
+  enforced_by: 'Now: ruleset (review, DCO, licence agreement). Add: required `quality/*` checks'
+  measurement:
+    metric: K46
+    formula: 'today (API): `GET /repos/{o}/{r}/rules/branches/main`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 13 GitHub & Repository Management (area weight 5). Indicators: K46. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q13-3
+  record_type: imported
+  title: One branch per work package.
+  statement: One branch per work package. A PR fills every template section, discloses AI use and carries DCO sign-off.
+  domain: organization
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.13 GitHub & Repository Management, requirement table row Q13-3 (line 265)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K22
+    companion_refs: []
+  enforced_by: 'Now: DCO check, `check_pr_evidence.py`'
+  measurement:
+    metric: K22
+    formula: 'today (API): PR bodies of 30 days through `tools/check_pr_evidence.py`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 13 GitHub & Repository Management (area weight 5). Indicators: K22. In the area''s M2 set: yes (M2 set as written: Q13-1, Q13-3). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q13-4
+  record_type: imported
+  title: Every open PR and issue older than 30 days has a recorded next step;
+  statement: Every open PR and issue older than 30 days has a recorded next step; a closed item states the reason and where its value went.
+  domain: organization
+  class: warning
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.13 GitHub & Repository Management, requirement table row Q13-4 (line 266)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K47
+    companion_refs: []
+  enforced_by: 'Now: Steward queue and digest'
+  measurement:
+    metric: K47
+    formula: today (API and Steward state)
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 13 GitHub & Repository Management (area weight 5). Indicators: K47. In the area''s M2 set: no. Enforcement today: the named check is the Steward, which is on no default branch. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q13-5
+  record_type: imported
+  title: Versions follow Semantic Versioning.
+  statement: Versions follow Semantic Versioning. Each release has a tag `vMAJOR.MINOR.PATCH`, release notes and known limitations; evidence tags use another prefix.
+  domain: organization
+  class: baseline_only
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.13 GitHub & Repository Management, requirement table row Q13-5 (line 267)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K48
+    companion_refs: []
+  enforced_by: 'Add: tag scan. Release-owner'
+  measurement:
+    metric: K48
+    formula: 'today: `git tag --list`; API `releases`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 13 GitHub & Repository Management (area weight 5). Indicators: K48. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q14-1
+  record_type: imported
+  title: Each repository documents a quick start, user and developer how-to guides (install, build, test, configure, troubleshoot), an interface ...
+  statement: Each repository documents a quick start, user and developer how-to guides (install, build, test, configure, troubleshoot), an interface and parameter reference and an architecture explanation, updated in the same PR as the code.
+  domain: documentation
+  class: warning
+  severity: info
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.14 Documentation & Knowledge Management, requirement table row Q14-1 (line 279)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K05
+    - NAV-15
+    companion_refs: []
+  enforced_by: 'Add: presence and drift scan. Now: NAV-15 (reviewer)'
+  measurement:
+    metric: K05
+    formula: 'today: presence of `docs/architecture/**` and README sections; `git log -1 --format=%ct -- <docs>` against `-- <src>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: n of 5; days
+  notes: 'Area 14 Documentation & Knowledge Management (area weight 4). Indicators: K05. In the area''s M2 set: no. Enforcement today: only card checks decided by reviewer judgement or not yet in force; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q14-2
+  record_type: imported
+  title: 'Every documented command runs:'
+  statement: 'Every documented command runs: a CI job executes the quick-start and install commands on a clean runner.'
+  domain: documentation
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.14 Documentation & Knowledge Management, requirement table row Q14-2 (line 280)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K50
+    companion_refs: []
+  enforced_by: 'Now: jobs `install` (openamrobot-manifest, openamrobot-release). Add: per repository'
+  measurement:
+    metric: K50
+    formula: 'today: result of job `install`; after: one job per repository'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: pass
+  notes: 'Area 14 Documentation & Knowledge Management (area weight 4). Indicators: K50. In the area''s M2 set: yes (M2 set as written: Q14-2, Q14-3, Q14-4). Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q14-3
+  record_type: imported
+  title: Documentation builds strictly with zero warnings and zero broken links.
+  statement: Documentation builds strictly with zero warnings and zero broken links. One fact has one home.
+  domain: documentation
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.14 Documentation & Knowledge Management, requirement table row Q14-3 (line 281)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K49
+    - HW-02
+    companion_refs: []
+  enforced_by: 'Now: `mkdocs build --strict` and lychee (openamrobot-docs), job `links` (openamrobot-ui), HW-02'
+  measurement:
+    metric: K49
+    formula: 'today: `mkdocs build --strict`; `lychee --offline`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 14 Documentation & Knowledge Management (area weight 4). Indicators: K49. In the area''s M2 set: yes (M2 set as written: Q14-2, Q14-3, Q14-4). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q14-4
+  record_type: imported
+  title: Public material holds no internal link, price, private name or contact.
+  statement: Public material holds no internal link, price, private name or contact. The first customer application is called Use_Case_1.
+  domain: documentation
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.14 Documentation & Knowledge Management, requirement table row Q14-4 (line 282)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K51
+    - HW-04
+    - UI-15
+    companion_refs: []
+  enforced_by: 'Now: `check_public_extract.py` (HW-04, UI-15). Docs-owner'
+  measurement:
+    metric: K51
+    formula: 'today: `python3 tools/check_public_extract.py --root <repo> --allowlist public-extract-allowlist.yaml --repository <name>`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 14 Documentation & Knowledge Management (area weight 4). Indicators: K51. In the area''s M2 set: yes (M2 set as written: Q14-2, Q14-3, Q14-4). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q14-5
+  record_type: imported
+  title: A user-visible change enters CHANGELOG.md under Unreleased in the same PR;
+  statement: A user-visible change enters CHANGELOG.md under Unreleased in the same PR; a release dates the section and links test report and release notes.
+  domain: documentation
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.14 Documentation & Knowledge Management, requirement table row Q14-5 (line 283)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K45
+    - K48
+    companion_refs: []
+  enforced_by: 'Add: changelog check on PRs that touch source'
+  measurement:
+    metric: K45
+    formula: 'today: `test -s` on the 13 files of Q13-1'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 14 Documentation & Knowledge Management (area weight 4). Indicators: K45, K48. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q15-1
+  record_type: imported
+  title: The operator UI renders every route without console errors at 1280 x 800 and 1920 x 1200.
+  statement: The operator UI renders every route without console errors at 1280 x 800 and 1920 x 1200.
+  domain: ui
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.15 User Experience & Usability, requirement table row Q15-1 (line 295)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K52
+    - UI-10
+    companion_refs: []
+  enforced_by: 'Now: UI-10 (job `e2e`)'
+  measurement:
+    metric: K52
+    formula: 'today: `npm run test:e2e`; after `@axe-core/playwright`: serious and critical violations'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 15 User Experience & Usability (area weight 3). Indicators: K52. In the area''s M2 set: yes (M2 set as written: Q15-1 to Q15-3). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q15-2
+  record_type: imported
+  title: Every route has zero serious or critical accessibility violations;
+  statement: Every route has zero serious or critical accessibility violations; controls are keyboard-reachable and named.
+  domain: ui
+  class: hard_gate
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.15 User Experience & Usability, requirement table row Q15-2 (line 296)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K52
+    companion_refs: []
+  enforced_by: 'Add: `@axe-core/playwright` in `e2e`'
+  measurement:
+    metric: K52
+    formula: 'today: `npm run test:e2e`; after `@axe-core/playwright`: serious and critical violations'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 15 User Experience & Usability (area weight 3). Indicators: K52. In the area''s M2 set: yes (M2 set as written: Q15-1 to Q15-3). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q15-3
+  record_type: imported
+  title: 'Feedback is truthful:'
+  statement: 'Feedback is truthful: stale data shows UNKNOWN, fixtures and Demo Mode are labelled, the stop control is named "Stop (software)", never styled as an emergency stop.'
+  domain: ui
+  class: hard_gate
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.15 User Experience & Usability, requirement table row Q15-3 (line 297)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K53
+    - UI-04
+    - UI-06
+    - UI-07
+    companion_refs: []
+  enforced_by: 'Now: UI-04, UI-06, UI-07'
+  measurement:
+    metric: K53
+    formula: 'after panel list in `quality.yaml`: test names per panel; message catalogue schema'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 15 User Experience & Usability (area weight 3). Indicators: K53. In the area''s M2 set: yes (M2 set as written: Q15-1 to Q15-3). Enforcement today: card checks, at least one backed by a tool or CI job. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q15-4
+  record_type: imported
+  title: Installation follows one published procedure that CI executes on a clean machine.
+  statement: Installation follows one published procedure that CI executes on a clean machine.
+  domain: ui
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.15 User Experience & Usability, requirement table row Q15-4 (line 298)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K50
+    companion_refs: []
+  enforced_by: 'Now: job `install` (openamrobot-manifest)'
+  measurement:
+    metric: K50
+    formula: 'today: result of job `install`; after: one job per repository'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: pass
+  notes: 'Area 15 User Experience & Usability (area weight 3). Indicators: K50. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q15-5
+  record_type: imported
+  title: An error message states what happened, the likely cause and the next step.
+  statement: An error message states what happened, the likely cause and the next step. Terms, units and status vocabulary are the same in UI, command line, logs and documentation.
+  domain: ui
+  class: baseline_only
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.15 User Experience & Usability, requirement table row Q15-5 (line 299)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K53
+    - K21
+    companion_refs: []
+  enforced_by: 'Add: message catalogue with schema check. Now: `check_decisions.py` (status vocabulary)'
+  measurement:
+    metric: K53
+    formula: 'after panel list in `quality.yaml`: test names per panel; message catalogue schema'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 15 User Experience & Usability (area weight 3). Indicators: K53, K21. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named; the same cell also names a check to add. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q16-1
+  record_type: imported
+  title: Runtime code logs through the ROS logger or the firmware log channel with a severity.
+  statement: Runtime code logs through the ROS logger or the firmware log channel with a severity. Node code has no `print`.
+  domain: ros
+  class: hard_gate
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.16 Observability & Diagnostics, requirement table row Q16-1 (line 311)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K54
+    companion_refs: []
+  enforced_by: 'Add: ruff rule T201 on node modules'
+  measurement:
+    metric: K54
+    formula: 'today: `git grep -nE ''^\s*print\(''` outside tests and tools'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 16 Observability & Diagnostics (area weight 2). Indicators: K54. In the area''s M2 set: yes (M2 set as written: Q16-1, Q16-3, Q16-4). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q16-2
+  record_type: imported
+  title: Each declared runtime node publishes diagnostics (status, last error, staleness) and records events (stop, fault, mode change, operator ...
+  statement: Each declared runtime node publishes diagnostics (status, last error, staleness) and records events (stop, fault, mode change, operator action) with time and source. Critical paths expose timestamps or tracepoints.
+  domain: ros
+  class: baseline_only
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.16 Observability & Diagnostics, requirement table row Q16-2 (line 312)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K55
+    - K10
+    companion_refs: []
+  enforced_by: 'Add: publisher check in SIL; `runtime_nodes` in `quality.yaml`; event log test; ros2_tracing'
+  measurement:
+    metric: K55
+    formula: 'after SIL step: `ros2 topic info /diagnostics -v`; `grep -cE ''ERROR|FATAL'' launch.log`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%; count'
+  notes: 'Area 16 Observability & Diagnostics (area weight 2). Indicators: K55, K10. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q16-3
+  record_type: imported
+  title: Every CI test job keeps JUnit results and logs.
+  statement: Every CI test job keeps JUnit results and logs. SIL runs keep bus captures and launch logs.
+  domain: ros
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.16 Observability & Diagnostics, requirement table row Q16-3 (line 313)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K13
+    companion_refs: []
+  enforced_by: 'Now: artifact upload steps of the test jobs'
+  measurement:
+    metric: K13
+    formula: 'today where JUnit is kept: `colcon test-result --all`; JUnit `tests` minus `skipped`; Jest `--json`; `ctest`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 16 Observability & Diagnostics (area weight 2). Indicators: K13. In the area''s M2 set: yes (M2 set as written: Q16-1, Q16-3, Q16-4). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q16-4
+  record_type: imported
+  title: The SIL launch has no unexpected ERROR or FATAL line and `ros2 doctor --report` shows no failed check.
+  statement: The SIL launch has no unexpected ERROR or FATAL line and `ros2 doctor --report` shows no failed check.
+  domain: ros
+  class: hard_gate
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.16 Observability & Diagnostics, requirement table row Q16-4 (line 314)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K55
+    companion_refs: []
+  enforced_by: 'Add: step in `sil-tests`'
+  measurement:
+    metric: K55
+    formula: 'after SIL step: `ros2 topic info /diagnostics -v`; `grep -cE ''ERROR|FATAL'' launch.log`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%; count'
+  notes: 'Area 16 Observability & Diagnostics (area weight 2). Indicators: K55. In the area''s M2 set: yes (M2 set as written: Q16-1, Q16-3, Q16-4). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q17-1
+  record_type: imported
+  title: Each ecosystem has a lock or pin file.
+  statement: Each ecosystem has a lock or pin file. No dependency is more than one major version or 180 days behind without a recorded reason.
+  domain: software
+  class: hard_gate
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.17 Maintainability & Lifecycle Management, requirement table row Q17-1 (line 326)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K56
+    companion_refs: []
+  enforced_by: 'Add: Dependabot; `npm outdated --json`, `pip list --outdated`'
+  measurement:
+    metric: K56
+    formula: 'today: lock files against manifests; `npm outdated --json`; `pip list --outdated --format json`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%; count'
+  notes: 'Area 17 Maintainability & Lifecycle Management (area weight 3). Indicators: K56. In the area''s M2 set: yes (M2 set as written: Q17-1, Q17-2). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q17-2
+  record_type: imported
+  title: Nothing is added, removed or upgraded as a side effect;
+  statement: Nothing is added, removed or upgraded as a side effect; each dependency change names licence and source. A refactoring changes no behaviour or interface.
+  domain: software
+  class: hard_gate
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.17 Maintainability & Lifecycle Management, requirement table row Q17-2 (line 327)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K22
+    - CI-13
+    companion_refs: []
+  enforced_by: 'Now: `check_pr_evidence.py` (CI-13)'
+  measurement:
+    metric: K22
+    formula: 'today (API): PR bodies of 30 days through `tools/check_pr_evidence.py`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 17 Maintainability & Lifecycle Management (area weight 3). Indicators: K22. In the area''s M2 set: yes (M2 set as written: Q17-1, Q17-2). Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q17-3
+  record_type: imported
+  title: A public interface is deprecated for at least one minor release before removal;
+  statement: A public interface is deprecated for at least one minor release before removal; the changelog lists both.
+  domain: software
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.17 Maintainability & Lifecycle Management, requirement table row Q17-3 (line 328)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K38
+    companion_refs: []
+  enforced_by: 'Now: contract change request order. Reviewer'
+  measurement:
+    metric: K38
+    formula: 'today: `bash tools/verify.sh` in openamrobot-interfaces (compatibility and consumer stages)'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 17 Maintainability & Lifecycle Management (area weight 3). Indicators: K38. In the area''s M2 set: no. Enforcement today: a tool, CI job, ruleset or tier gate is named. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q17-4
+  record_type: imported
+  title: 'Each release can be rolled back:'
+  statement: 'Each release can be rolled back: the previous manifest still imports and builds; the rollback is documented and exercised once per release.'
+  domain: software
+  class: baseline_only
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.17 Maintainability & Lifecycle Management, requirement table row Q17-4 (line 329)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K57
+    companion_refs: []
+  enforced_by: 'Add: CI job on the previous manifest. Release-owner record'
+  measurement:
+    metric: K57
+    formula: 'after job: `vcs import < <previous>.repos && colcon build`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: pass
+  notes: 'Area 17 Maintainability & Lifecycle Management (area weight 3). Indicators: K57. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q18-1
+  record_type: imported
+  title: One scorecard file per repository is written every day with every indicator, its source and whether it was measured.
+  statement: One scorecard file per repository is written every day with every indicator, its source and whether it was measured. Targets change only through a reviewed PR.
+  domain: steward
+  class: hard_gate
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.18 Continuous Quality Improvement, requirement table row Q18-1 (line 341)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K58
+    companion_refs: []
+  enforced_by: 'Add: `tools/steward_scorecard.py` on a schedule. Review'
+  measurement:
+    metric: K58
+    formula: 'after `tools/steward_scorecard.py`: files in `scorecard/` dated today'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%'
+  notes: 'Area 18 Continuous Quality Improvement (area weight 3). Indicators: K58. In the area''s M2 set: yes (M2 set as written: Q18-1). Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q18-2
+  record_type: imported
+  title: At most one improvement mission a day and one PR per mission, with measurement before and after.
+  statement: At most one improvement mission a day and one PR per mission, with measurement before and after. A weekly report shows trends; a monthly review changes requirements, indicators or targets by PR.
+  domain: steward
+  class: baseline_only
+  severity: info
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.18 Continuous Quality Improvement, requirement table row Q18-2 (line 342)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K60
+    companion_refs: []
+  enforced_by: Steward loop and digest; caps in the harness policy; retro mission
+  measurement:
+    metric: K60
+    formula: 'today (API): Steward PRs with adopt, adapt or reject; reverts'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: counts
+  notes: 'Area 18 Continuous Quality Improvement (area weight 3). Indicators: K60. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q18-3
+  record_type: imported
+  title: Change fail rate and change lead time are tracked per repository;
+  statement: Change fail rate and change lead time are tracked per repository; every revert records its cause.
+  domain: steward
+  class: baseline_only
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.18 Continuous Quality Improvement, requirement table row Q18-3 (line 343)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K59
+    companion_refs: []
+  enforced_by: 'Add: git and API query in the scorecard'
+  measurement:
+    metric: K59
+    formula: 'today: `git log --since=30.days --grep=''^Revert'' --oneline | wc -l` over merges; API `created_at` to `merged_at`'
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: '%; days'
+  notes: 'Area 18 Continuous Quality Improvement (area weight 3). Indicators: K59. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'
+- id: Q18-4
+  record_type: imported
+  title: A defect is an issue with reproduction, severity and the test that now covers it.
+  statement: A defect is an issue with reproduction, severity and the test that now covers it. Feedback from real operation enters the same queue.
+  domain: steward
+  class: warning
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: Version 1.0 draft, 5 December 2026. Status: proposal for the owner''s approval, not yet in force.'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A, section 5.18 Continuous Quality Improvement, requirement table row Q18-4 (line 344)
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - K47
+    companion_refs: []
+  enforced_by: Issue templates. Reviewer
+  measurement:
+    metric: K47
+    formula: today (API and Steward state)
+    denominator: not stated in the source (Part B gives the unit only)
+    unit: count
+  notes: 'Area 18 Continuous Quality Improvement (area weight 3). Indicators: K47. In the area''s M2 set: no. Enforcement today: no check named for today. Class and severity come from the mapping tables in tools/import_existing.py, not from a per-row judgement.'

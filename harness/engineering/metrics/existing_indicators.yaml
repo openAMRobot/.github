@@ -1,0 +1,1820 @@
+schema_version: 1
+kind: metrics
+title: 'Existing standard: indicators K01 to K60, imported'
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: existing/existing_indicators.yaml
+  sha256: 55945e58c9a194820d09f22a4ac79c7bc645a37894842cdfb80965e42db300b3
+count: 60
+records:
+- id: K01
+  record_type: imported
+  name: languages with lint and format configuration (%)
+  domain: software
+  definition: languages with lint and format configuration
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `git ls-files` against `ruff.toml`, `[tool.ruff]`, `.clang-format`, `.clang-tidy`, `.eslintrc*`, `eslint.config.*`, `.yamllint`, `ament_lint_auto`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 369) and Part B scorecard row K01 (line 451)
+  linked_rules:
+  - Q01-1
+  notes: 'Scorecard weight W 3 (precondition of K02). Areas: 1. Applies to: R F U P. Computable today from a clone or the API.'
+- id: K02
+  record_type: imported
+  name: lint, format and static-analysis findings (count)
+  domain: software
+  definition: lint, format, static-analysis findings
+  unit: count
+  aggregation: per_repo
+  data_source: 'after `quality/lint`: `ruff check --output-format json .`; `clang-tidy -p build`; `cppcheck --xml`; `npx eslint -f json`; ament lint results'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0 new on changed files
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 370) and Part B scorecard row K02 (line 452)
+  linked_rules:
+  - Q01-2
+  - Q07-5
+  notes: 'Scorecard weight W 4 (defects caught before review). Areas: 1, 7. Applies to: R F U P. Computable only after an addition (after `quality/lint`).'
+- id: K03
+  record_type: imported
+  name: compiler warnings in project code (count)
+  domain: software
+  definition: compiler warnings in project code
+  unit: count
+  aggregation: per_repo
+  data_source: 'today (firmware build log), after `quality/build`: `grep -cE '': warning:'' build.log` without vendored paths'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '0'
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 371) and Part B scorecard row K03 (line 453)
+  linked_rules:
+  - Q01-3
+  notes: 'Scorecard weight W 3 (gate exists in firmware). Areas: 1. Applies to: R F. Computable today from a clone or the API.'
+- id: K04
+  record_type: imported
+  name: suppressions, skipped lint tests, TODO without issue (count)
+  domain: software
+  definition: suppressions, skipped lint tests, TODO without issue
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `git grep -nE ''noqa|NOLINT|eslint-disable|TODO|FIXME''` minus lines with `#<n>`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: not rising
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 372) and Part B scorecard row K04 (line 454)
+  linked_rules:
+  - Q01-4
+  notes: 'Scorecard weight W 2 (keeps K02 honest). Areas: 1. Applies to: all. Computable today from a clone or the API.'
+- id: K05
+  record_type: imported
+  name: architecture document and four documentation types present (n of 5); age against code (days)
+  domain: software
+  definition: architecture document and four documentation types; days behind code
+  unit: n of 5; days
+  aggregation: per_repo
+  data_source: 'today: presence of `docs/architecture/**` and README sections; `git log -1 --format=%ct -- <docs>` against `-- <src>`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '5'
+    target: 5; 30 days
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 373) and Part B scorecard row K05 (line 455)
+  linked_rules:
+  - Q02-1
+  - Q14-1
+  notes: 'Scorecard weight W 2 (people judge content). Areas: 2, 14. Applies to: all. Computable today from a clone or the API.'
+- id: K06
+  record_type: imported
+  name: undeclared, unused or cyclic dependencies (count)
+  domain: software
+  definition: undeclared, unused, cyclic dependencies
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `rosdep check --from-paths . --ignore-src`; import scan against `package.xml`; `colcon graph --dot`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0 undeclared
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 374) and Part B scorecard row K06 (line 456)
+  linked_rules:
+  - Q02-2
+  - Q02-3
+  notes: 'Scorecard weight W 3 (clean builds need it). Areas: 2. Applies to: R P. Computable today from a clone or the API.'
+- id: K07
+  record_type: imported
+  name: files over 500 lines, functions over complexity 15 (count)
+  domain: software
+  definition: files over 500 lines; functions over complexity 15
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `git ls-files | xargs wc -l`; `ruff check --select C901`; `lizard -C 15`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: not rising
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 375) and Part B scorecard row K07 (line 457)
+  linked_rules:
+  - Q02-4
+  notes: 'Scorecard weight W 2 (ratchet only). Areas: 2. Applies to: R F U P. Computable today from a clone or the API.'
+- id: K08
+  record_type: imported
+  name: declared algorithm modules with reference-value tests (%)
+  domain: software
+  definition: algorithm modules with reference-value tests
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after `algorithms` in `quality.yaml`: module to test-file map'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 376) and Part B scorecard row K08 (line 458)
+  linked_rules:
+  - Q03-1
+  - Q03-2
+  notes: 'Scorecard weight W 2 (needs the declared list). Areas: 3. Applies to: R F. Computable only after an addition (after `algorithms` in `quality.yaml`).'
+- id: K09
+  record_type: imported
+  name: benchmark change against the stored baseline (%)
+  domain: software
+  definition: benchmark change against baseline
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after `quality/benchmark`: `pytest --benchmark-json`; `pytest-benchmark compare`; `--benchmark_format=json`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: within 10
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 377) and Part B scorecard row K09 (line 459)
+  linked_rules:
+  - Q03-3
+  notes: 'Scorecard weight W 2 (few benchmarks exist). Areas: 3. Applies to: R F. Computable only after an addition (after `quality/benchmark`).'
+- id: K10
+  record_type: imported
+  name: latency and rate of declared paths in SIL (ms; Hz)
+  domain: software
+  definition: latency and rate of declared paths in SIL
+  unit: ms; Hz
+  aggregation: per_repo
+  data_source: 'after probe in `sil-tests`: rclpy receive timestamps, as `ros2 topic hz` and `ros2 topic delay` do'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: inside budget
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 378) and Part B scorecard row K10 (line 460)
+  linked_rules:
+  - Q04-1
+  - Q04-2
+  - Q16-2
+  notes: 'Scorecard weight W 3 (real-time needs numbers). Areas: 4, 16. Applies to: R. Computable only after an addition (after probe in `sil-tests`).'
+- id: K11
+  record_type: imported
+  name: CPU, memory, UI bundle size against budget (%)
+  domain: software
+  definition: CPU, memory, UI bundle against budget
+  unit: '% of budget'
+  aggregation: per_repo
+  data_source: 'after sampler: `psutil` per node in SIL; `du -sb web/build/static/js`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: 100 or less
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 379) and Part B scorecard row K11 (line 461)
+  linked_rules:
+  - Q04-3
+  notes: 'Scorecard weight W 2 (budgets not set yet). Areas: 4. Applies to: R U. Computable only after an addition (after sampler).'
+- id: K12
+  record_type: imported
+  name: firmware flash and RAM against budget (%)
+  domain: software
+  definition: firmware flash and RAM against budget
+  unit: '% of budget'
+  aggregation: per_repo
+  data_source: 'today (report only): `arm-none-eabi-size build/<preset>/OpenAMRobot.elf`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: 100 or less
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 380) and Part B scorecard row K12 (line 462)
+  linked_rules:
+  - Q04-3
+  notes: 'Scorecard weight W 2 (budget missing). Areas: 4. Applies to: F. Computable today from a clone or the API.'
+- id: K13
+  record_type: imported
+  name: executed tests per suite, from JUnit or CTest (count)
+  domain: software
+  definition: executed tests per suite
+  unit: count
+  aggregation: per_repo
+  data_source: 'today where JUnit is kept: `colcon test-result --all`; JUnit `tests` minus `skipped`; Jest `--json`; `ctest`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: above 0
+    target: never falls
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 381) and Part B scorecard row K13 (line 463)
+  linked_rules:
+  - Q05-1
+  - Q08-6
+  - Q09-6
+  - Q16-3
+  notes: 'Scorecard weight W 5 (the hard merge rule). Areas: 5, 8, 9, 16. Applies to: all. Computable today from a clone or the API.'
+- id: K14
+  record_type: imported
+  name: line and branch coverage (%)
+  domain: software
+  definition: line and branch coverage
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after `quality/coverage`: `coverage run --branch -m pytest && coverage json`; `lcov --summary`; `npm test -- --coverage --watchAll=false`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: measured
+    target: fall of 0.5 point at most; changed lines 80
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 382) and Part B scorecard row K14 (line 464)
+  linked_rules:
+  - Q05-2
+  notes: 'Scorecard weight W 4 (measured nowhere). Areas: 5. Applies to: R F U P. Computable only after an addition (after `quality/coverage`).'
+- id: K15
+  record_type: imported
+  name: skip, xfail, importorskip without an issue (count)
+  domain: software
+  definition: skip, xfail, importorskip without issue
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `git grep -nE ''mark\.(skip|xfail)|pytest\.skip\(|importorskip|unittest\.skip''` minus lines with `#<n>` or `issues/<n>`'
+  baseline:
+    state: MEASURED
+    value: 50
+    date: '2026-12-05'
+    revision: 'default branches at the commits of Part C row E1 (.github at the only caller with `harness_checks: true`; Watchdog scan on a schedule; 20 evals)'
+    method: 88 skip markers, 50 without an issue on the line; Part C calls this baseline a planning estimate (C.1)
+    measured_by: authors of the Steward package; not rerun by this import
+  thresholds:
+    minimum: '0'
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: false
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 383) and Part B scorecard row K15 (line 465)
+  linked_rules:
+  - Q05-3
+  notes: 'Scorecard weight W 3 (hidden skips hide failures). Areas: 5. Applies to: all. Computable today from a clone or the API.'
+- id: K16
+  record_type: imported
+  name: test files executed by a PR job (%)
+  domain: software
+  definition: test files run by a PR job
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: test files from `git ls-files` against files named in the JUnit artifacts of the newest run'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '95'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 384) and Part B scorecard row K16 (line 466)
+  linked_rules:
+  - Q05-1
+  - Q12-1
+  notes: 'Scorecard weight W 5 (tests outside CI protect nothing). Areas: 5, 12. Applies to: all. Computable today from a clone or the API.'
+- id: K17
+  record_type: imported
+  name: flaky tests in 30 days (count)
+  domain: software
+  definition: flaky tests in 30 days
+  unit: count
+  aggregation: per_repo
+  data_source: 'today (API): `GET /repos/{o}/{r}/actions/runs` with `run_attempt` above 1'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: 0 older than 14 days
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 385) and Part B scorecard row K17 (line 467)
+  linked_rules:
+  - Q05-6
+  notes: 'Scorecard weight W 4 (flakes erode the gate). Areas: 5. Applies to: all. Computable today from a clone or the API.'
+- id: K18
+  record_type: imported
+  name: declared validation layers and human records present (n of required)
+  domain: software
+  definition: validation layers V1 to V6 and human records
+  unit: n of required
+  aggregation: per_repo
+  data_source: 'after `evidence` in `quality.yaml`: suites per layer from JUnit; record files under `docs/evidence/**`, `release-metadata/**`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: every automated layer
+    target: all, with signed V5 and V6 records
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 386) and Part B scorecard row K18 (line 468)
+  linked_rules:
+  - Q05-5
+  - Q06-5
+  - Q08-5
+  notes: 'Scorecard weight W 3 (simulation is not acceptance). Areas: 5, 6, 8. Applies to: all. Computable only after an addition (after `evidence` in `quality.yaml`).'
+- id: K19
+  record_type: imported
+  name: consecutive passes of the repeat or soak run (count)
+  domain: software
+  definition: consecutive passes of the repeat or soak run
+  unit: count
+  aggregation: per_repo
+  data_source: 'after a weekly schedule on `gate-crash-angular-repeat`: run conclusions (API)'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '20'
+    target: 20 for 4 weeks
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 387) and Part B scorecard row K19 (line 469)
+  linked_rules:
+  - Q05-6
+  notes: 'Scorecard weight W 2 (endurance evidence). Areas: 5, 7. Applies to: R. Computable only after an addition (after a weekly schedule on `gate-crash-angular-repeat`).'
+- id: K20
+  record_type: imported
+  name: requirements traced to a test or record (%)
+  domain: ground_truth
+  definition: requirements traced
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after trace generator: ids in `decisions.yaml` and requirement lists against `covers:` markers'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: 100 for release scope
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 388) and Part B scorecard row K20 (line 470)
+  linked_rules:
+  - Q06-1
+  notes: 'Scorecard weight W 4 (requirements-driven principle). Areas: 6. Applies to: all. Computable only after an addition (after trace generator).'
+- id: K21
+  record_type: imported
+  name: contradictions of the decisions register (count)
+  domain: ground_truth
+  definition: register contradictions
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <repo> --repository <name>`'
+  baseline:
+    state: MEASURED
+    value: 136
+    date: '2026-12-05'
+    revision: 'default branches at the commits of Part C row E1 (.github at the only caller with `harness_checks: true`; Watchdog scan on a schedule; 20 evals)'
+    method: check_decisions.py findings on the 15 default branches; Part C calls this baseline a planning estimate (C.1)
+    measured_by: authors of the Steward package; not rerun by this import
+  thresholds:
+    minimum: 0 new
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: false
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 389) and Part B scorecard row K21 (line 471)
+  linked_rules:
+  - Q03-4
+  - Q06-2
+  - Q15-5
+  notes: 'Scorecard weight W 5 (truth is job one). Areas: 6, 3, 15. Applies to: all. Computable today from a clone or the API.'
+- id: K22
+  record_type: imported
+  name: merged PRs with a complete evidence section (%)
+  domain: ground_truth
+  definition: merged PRs with complete evidence
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today (API): PR bodies of 30 days through `tools/check_pr_evidence.py`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 100 of new PRs
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 390) and Part B scorecard row K22 (line 472)
+  linked_rules:
+  - Q04-4
+  - Q05-4
+  - Q06-3
+  - Q13-3
+  - Q17-2
+  notes: 'Scorecard weight W 4 (evidence rule). Areas: 6, 4, 5, 13, 17. Applies to: all. Computable today from a clone or the API.'
+- id: K23
+  record_type: imported
+  name: declared failure modes with a fault-injection test (%)
+  domain: software
+  definition: failure modes with fault-injection test
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after `failure_modes` in `quality.yaml`: mode to test map against JUnit'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 391) and Part B scorecard row K23 (line 473)
+  linked_rules:
+  - Q07-1
+  - Q07-2
+  - Q07-4
+  notes: 'Scorecard weight W 4 (fault tolerance needs proof). Areas: 7. Applies to: R F U. Computable only after an addition (after `failure_modes` in `quality.yaml`).'
+- id: K24
+  record_type: imported
+  name: launch files with a launch test (%)
+  domain: software
+  definition: launch files with a launch test
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `git ls-files ''*launch*''` against tests that import `launch_testing` or load the file'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: '90'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 392) and Part B scorecard row K24 (line 474)
+  linked_rules:
+  - Q07-3
+  notes: 'Scorecard weight W 3 (reviewer-only today). Areas: 7. Applies to: R. Computable today from a clone or the API.'
+- id: K25
+  record_type: imported
+  name: safety-path merges with two human approvals and no AI authorship (%)
+  domain: ros
+  definition: safety-path merges inside the rule
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today (API): merged PRs on `maintainers.yaml` safety paths, their reviews and AI disclosure'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 393) and Part B scorecard row K25 (line 475)
+  linked_rules:
+  - Q06-4
+  - Q08-1
+  - Q10-5
+  notes: 'Scorecard weight W 5 (safety rule). Areas: 8, 6, 10. Applies to: R F H U. Computable today from a clone or the API.'
+- id: K26
+  record_type: imported
+  name: publishers on the final `/cmd_vel` (count, must be 1)
+  domain: ros
+  definition: publishers on the final `/cmd_vel`
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: static tests (NAV-01, UI-01); after SIL probe: `ros2 topic info -v /cmd_vel`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '1'
+    target: '1'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 394) and Part B scorecard row K26 (line 476)
+  linked_rules:
+  - Q08-2
+  notes: 'Scorecard weight W 5 (one command path). Areas: 8. Applies to: R U. Computable today from a clone or the API.'
+- id: K27
+  record_type: imported
+  name: stop command to zero velocity in SIL (s)
+  domain: ros
+  definition: stop command to zero velocity in SIL
+  unit: s
+  aggregation: per_repo
+  data_source: 'today (manual run): `bound_s` printed by `gate-crash-angular-repeat`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded on command-path PRs
+    target: at or under the decided bound
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 395) and Part B scorecard row K27 (line 477)
+  linked_rules:
+  - Q08-3
+  notes: 'Scorecard weight W 4 (stop evidence, SIL only). Areas: 8. Applies to: R. Computable today from a clone or the API.'
+- id: K28
+  record_type: imported
+  name: control period jitter in Renode or SIL (ms)
+  domain: ros
+  definition: control period jitter
+  unit: ms
+  aggregation: per_repo
+  data_source: 'after probe: Renode tick timestamps; `controller_manager` update period in SIL'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: bound set by platform-lead
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 396) and Part B scorecard row K28 (line 478)
+  linked_rules:
+  - Q08-4
+  notes: 'Scorecard weight W 3 (determinism claim). Areas: 8. Applies to: R F. Computable only after an addition (after probe).'
+- id: K29
+  record_type: imported
+  name: actions pinned by full commit SHA (%)
+  domain: security
+  definition: actions pinned by SHA
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `python3 tools/check_workflow_policy.py --root <repo>`; `grep -cE ''uses:.*@[0-9a-f]{40}''`'
+  baseline:
+    state: MEASURED
+    value: 67.9
+    date: '2026-12-05'
+    revision: 'default branches at the commits of Part C row E1 (.github at the only caller with `harness_checks: true`; Watchdog scan on a schedule; 20 evals)'
+    method: '106 of 156 external uses: lines pinned by full SHA; Part C calls this baseline a planning estimate (C.1)'
+    measured_by: authors of the Steward package; not rerun by this import
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: false
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 397) and Part B scorecard row K29 (line 479)
+  linked_rules:
+  - Q09-1
+  notes: 'Scorecard weight W 5 (supply chain). Areas: 9. Applies to: all. Computable today from a clone or the API.'
+- id: K30
+  record_type: imported
+  name: workflows with read-only permissions (%); `pull_request_target` uses (count)
+  domain: security
+  definition: read-only top-level permissions; `pull_request_target`
+  unit: '%; count'
+  aggregation: per_repo
+  data_source: 'today: `grep -LE ''^permissions:'' .github/workflows/*.yml`; `grep -c pull_request_target`'
+  baseline:
+    state: MEASURED
+    value: 95.6
+    date: '2026-12-05'
+    revision: 'default branches at the commits of Part C row E1 (.github at the only caller with `harness_checks: true`; Watchdog scan on a schedule; 20 evals)'
+    method: 43 of 45 workflow files with a top-level permissions key (percentage computed by the import); no pull_request_target trigger found; Part C calls this baseline a planning estimate (C.1)
+    measured_by: authors of the Steward package; not rerun by this import
+  thresholds:
+    minimum: 100; 0
+    target: 100; 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: false
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 398) and Part B scorecard row K30 (line 480)
+  linked_rules:
+  - Q09-1
+  notes: 'Scorecard weight W 5 (token scope). Areas: 9. Applies to: all. Computable today from a clone or the API.'
+- id: K31
+  record_type: imported
+  name: high and critical dependency vulnerabilities (count; oldest in days)
+  domain: security
+  definition: high and critical vulnerabilities
+  unit: count; days
+  aggregation: per_repo
+  data_source: 'after `quality/security`: `osv-scanner -r --format json .`; `pip-audit -f json`; `npm audit --omit=dev --json`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: scan runs
+    target: 0 older than 14 days
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 399) and Part B scorecard row K31 (line 481)
+  linked_rules:
+  - Q09-2
+  notes: 'Scorecard weight W 5 (unknown today). Areas: 9. Applies to: R U P D. Computable only after an addition (after `quality/security`).'
+- id: K32
+  record_type: imported
+  name: ecosystems covered by an update tool (%)
+  domain: security
+  definition: ecosystems with an update tool
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `.github/dependabot.yml` or `renovate.json` against the manifests found'
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-05'
+    revision: 'default branches at the commits of Part C row E1 (.github at the only caller with `harness_checks: true`; Watchdog scan on a schedule; 20 evals)'
+    method: no Dependabot or Renovate file in any of the 15 repositories; Part C calls this baseline a planning estimate (C.1)
+    measured_by: authors of the Steward package; not rerun by this import
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: false
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 400) and Part B scorecard row K32 (line 482)
+  linked_rules:
+  - Q09-3
+  notes: 'Scorecard weight W 3 (keeps pins fresh). Areas: 9. Applies to: all. Computable today from a clone or the API.'
+- id: K33
+  record_type: imported
+  name: open secret and code-scanning alerts, high and critical (count)
+  domain: security
+  definition: secret findings; code-scanning alerts
+  unit: count
+  aggregation: per_repo
+  data_source: 'after gitleaks job: `gitleaks detect --log-opts=--all`; API `code-scanning/alerts`, `secret-scanning/alerts`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: scan runs
+    target: 0 high or critical
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 401) and Part B scorecard row K33 (line 483)
+  linked_rules:
+  - Q09-2
+  - Q09-4
+  notes: 'Scorecard weight W 5 (leak and exploit risk). Areas: 9. Applies to: all. Computable only after an addition (after gitleaks job).'
+- id: K34
+  record_type: imported
+  name: 'release integrity: immutable refs, identical builds, checksums, SBOM (n of 4)'
+  domain: security
+  definition: release integrity, n of 4
+  unit: n of 4
+  aggregation: per_repo
+  data_source: 'today: `tools/check_release_manifest.py`; job `pinned-release` (two builds, `sha256sum -c`); after syft step: SBOM asset'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '3'
+    target: '4'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 402) and Part B scorecard row K34 (line 484)
+  linked_rules:
+  - Q09-5
+  - Q12-5
+  notes: 'Scorecard weight W 4 (reproducible release). Areas: 9, 12. Applies to: M. Computable today from a clone or the API.'
+- id: K35
+  record_type: imported
+  name: OpenSSF Scorecard score (0 to 10)
+  domain: security
+  definition: OpenSSF Scorecard score
+  unit: 0 to 10
+  aggregation: per_repo
+  data_source: 'after weekly action: `scorecard --repo=github.com/openAMRobot/<repo> --format json`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: measured
+    target: '7'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 403) and Part B scorecard row K35 (line 485)
+  linked_rules:
+  - Q09-1
+  notes: 'Scorecard weight W 2 (coarse outside view). Areas: 9. Applies to: all. Computable only after an addition (after weekly action).'
+- id: K36
+  record_type: imported
+  name: dataset registry entries valid and documented (%)
+  domain: ai
+  definition: dataset registry valid and documented
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `oa-dataset-qa datasets/registry.yaml`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 404) and Part B scorecard row K36 (line 486)
+  linked_rules:
+  - Q10-1
+  notes: 'Scorecard weight W 3 (data provenance). Areas: 10. Applies to: AI. Computable today from a clone or the API.'
+- id: K37
+  record_type: imported
+  name: models with model card and evaluation report (%)
+  domain: ai
+  definition: models with card and evaluation report
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after template: files per model id'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 405) and Part B scorecard row K37 (line 487)
+  linked_rules:
+  - Q10-2
+  - Q10-3
+  - Q10-4
+  notes: 'Scorecard weight W 3 (no model without evaluation). Areas: 10. Applies to: AI. Computable only after an addition (after template).'
+- id: K38
+  record_type: imported
+  name: breaking interface changes without bump and consumer test (count)
+  domain: ros
+  definition: unprotected breaking interface changes
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `bash tools/verify.sh` in openamrobot-interfaces (compatibility and consumer stages)'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '0'
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 406) and Part B scorecard row K38 (line 488)
+  linked_rules:
+  - Q02-3
+  - Q11-1
+  - Q11-4
+  - Q17-3
+  notes: 'Scorecard weight W 4 (contracts). Areas: 11, 2, 17. Applies to: R. Computable today from a clone or the API.'
+- id: K39
+  record_type: imported
+  name: cross-repository pins that are full SHAs (%); oldest pin (days)
+  domain: ros
+  definition: pins as full SHA; oldest pin
+  unit: '%; days'
+  aggregation: per_repo
+  data_source: 'today: regex over `*.repos`, `upstream_pins.yaml`, workflow `ref:`; `git log -1 --format=%ct <sha>`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '100'
+    target: 100; 30 days
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 407) and Part B scorecard row K39 (line 489)
+  linked_rules:
+  - Q11-2
+  notes: 'Scorecard weight W 3 (cross-repository drift). Areas: 11. Applies to: R M. Computable today from a clone or the API.'
+- id: K40
+  record_type: imported
+  name: clean-workspace import, build, unique package names (pass or fail)
+  domain: ros
+  definition: clean workspace integration
+  unit: pass
+  aggregation: per_repo
+  data_source: 'today: `vcs import < <file>.repos && rosdep check && colcon build && colcon list` (jobs `manifest-validation`, `install`)'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: pass on PR
+    target: pass nightly
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 408) and Part B scorecard row K40 (line 490)
+  linked_rules:
+  - Q11-3
+  notes: 'Scorecard weight W 4 (whole-system proof). Areas: 11. Applies to: M. Computable today from a clone or the API.'
+- id: K41
+  record_type: imported
+  name: failing workflows on the default branch (count)
+  domain: cicd
+  definition: failing workflows on the default branch
+  unit: count
+  aggregation: per_repo
+  data_source: 'today (API): newest run per workflow on the default branch'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '0'
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 409) and Part B scorecard row K41 (line 491)
+  linked_rules:
+  - Q12-2
+  notes: 'Scorecard weight W 5 (nothing merges on red). Areas: 12. Applies to: all. Computable today from a clone or the API.'
+- id: K42
+  record_type: imported
+  name: median duration of PR checks (minutes)
+  domain: cicd
+  definition: median PR check duration
+  unit: minutes
+  aggregation: per_repo
+  data_source: 'today (API): `run_started_at` to `updated_at` of PR runs, 30 days'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: '10'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 410) and Part B scorecard row K42 (line 492)
+  linked_rules:
+  - Q12-3
+  notes: 'Scorecard weight W 3 (slow gates get bypassed). Areas: 12. Applies to: all. Computable today from a clone or the API.'
+- id: K43
+  record_type: imported
+  name: images pinned by digest, installs pinned by version (%)
+  domain: cicd
+  definition: images by digest, installs by version
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `grep -E ''container:|image:|FROM ''` for `@sha256:`; `pip install` lines for `==`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 411) and Part B scorecard row K43 (line 493)
+  linked_rules:
+  - Q12-4
+  notes: 'Scorecard weight W 3 (reproducible CI). Areas: 12. Applies to: all. Computable today from a clone or the API.'
+- id: K44
+  record_type: imported
+  name: weakened checks on build or test commands (count)
+  domain: cicd
+  definition: weakened checks
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `grep -n ''continue-on-error''` and `grep -nF ''|| true''` on build and test steps'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0 new
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 412) and Part B scorecard row K44 (line 494)
+  linked_rules:
+  - Q12-4
+  notes: 'Scorecard weight W 4 (a weak gate lies). Areas: 12. Applies to: all. Computable today from a clone or the API.'
+- id: K45
+  record_type: imported
+  name: repository contract files present and not empty (%)
+  domain: organization
+  definition: contract files present, not empty
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `test -s` on the 13 files of Q13-1'
+  baseline:
+    state: MEASURED
+    value: 67
+    date: '2026-12-05'
+    revision: 'default branches at the commits of Part C row E1 (.github at the only caller with `harness_checks: true`; Watchdog scan on a schedule; 20 evals)'
+    method: 131 of 195 contract files present and not empty; Part C calls this baseline a planning estimate (C.1)
+    measured_by: authors of the Steward package; not rerun by this import
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: false
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 413) and Part B scorecard row K45 (line 495)
+  linked_rules:
+  - Q13-1
+  - Q14-5
+  notes: 'Scorecard weight W 4 (cheap and visible). Areas: 13, 14. Applies to: all. Computable today from a clone or the API.'
+- id: K46
+  record_type: imported
+  name: test checks required by the default-branch ruleset (count)
+  domain: organization
+  definition: required test checks
+  unit: count
+  aggregation: per_repo
+  data_source: 'today (API): `GET /repos/{o}/{r}/rules/branches/main`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '1'
+    target: every `quality/*` job
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 414) and Part B scorecard row K46 (line 496)
+  linked_rules:
+  - Q12-1
+  - Q13-2
+  notes: 'Scorecard weight W 5 (GitHub merges red PRs today). Areas: 13, 12. Applies to: all. Computable today from a clone or the API.'
+- id: K47
+  record_type: imported
+  name: open items over 30 days without next step (count)
+  domain: organization
+  definition: open items over 30 days without next step
+  unit: count
+  aggregation: per_repo
+  data_source: today (API and Steward state)
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '0'
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 415) and Part B scorecard row K47 (line 497)
+  linked_rules:
+  - Q13-4
+  - Q18-4
+  notes: 'Scorecard weight W 5 (job three is clean-up). Areas: 13, 18. Applies to: all. Computable today from a clone or the API.'
+- id: K48
+  record_type: imported
+  name: tags that are semantic versions with release notes (%)
+  domain: organization
+  definition: semantic-version tags with release notes
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'today: `git tag --list`; API `releases`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 416) and Part B scorecard row K48 (line 498)
+  linked_rules:
+  - Q13-5
+  - Q14-5
+  notes: 'Scorecard weight W 2 (version clarity). Areas: 13, 14. Applies to: all. Computable today from a clone or the API.'
+- id: K49
+  record_type: imported
+  name: documentation build warnings and broken links (count)
+  domain: documentation
+  definition: docs build warnings, broken links
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `mkdocs build --strict`; `lychee --offline`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '0'
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 417) and Part B scorecard row K49 (line 499)
+  linked_rules:
+  - Q14-3
+  notes: 'Scorecard weight W 4 (broken docs block users). Areas: 14. Applies to: D U H. Computable today from a clone or the API.'
+- id: K50
+  record_type: imported
+  name: quick-start commands executed by CI (pass or fail)
+  domain: documentation
+  definition: quick-start commands run in CI
+  unit: pass
+  aggregation: per_repo
+  data_source: 'today: result of job `install`; after: one job per repository'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: pass
+    target: pass
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 418) and Part B scorecard row K50 (line 500)
+  linked_rules:
+  - Q14-2
+  - Q15-4
+  notes: 'Scorecard weight W 3 (documented commands must run). Areas: 14, 15. Applies to: R U M. Computable today from a clone or the API.'
+- id: K51
+  record_type: imported
+  name: public-extract findings (count)
+  domain: documentation
+  definition: public-extract findings
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `python3 tools/check_public_extract.py --root <repo> --allowlist public-extract-allowlist.yaml --repository <name>`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0 new
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 419) and Part B scorecard row K51 (line 501)
+  linked_rules:
+  - Q09-4
+  - Q14-4
+  notes: 'Scorecard weight W 4 (nothing private in public). Areas: 14, 9. Applies to: all. Computable today from a clone or the API.'
+- id: K52
+  record_type: imported
+  name: UI routes with console errors or accessibility violations (count)
+  domain: ui
+  definition: routes with console errors or accessibility violations
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `npm run test:e2e`; after `@axe-core/playwright`: serious and critical violations'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '0'
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 420) and Part B scorecard row K52 (line 502)
+  linked_rules:
+  - Q15-1
+  - Q15-2
+  notes: 'Scorecard weight W 3 (operator trust). Areas: 15. Applies to: U. Computable today from a clone or the API.'
+- id: K53
+  record_type: imported
+  name: status panels with fresh, stale, missing tests; errors with next step (%)
+  domain: ui
+  definition: status panels with three-state tests; errors with next step
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after panel list in `quality.yaml`: test names per panel; message catalogue schema'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 421) and Part B scorecard row K53 (line 503)
+  linked_rules:
+  - Q07-4
+  - Q15-3
+  - Q15-5
+  notes: 'Scorecard weight W 3 (no stale value shown as live). Areas: 15, 7. Applies to: U. Computable only after an addition (after panel list in `quality.yaml`).'
+- id: K54
+  record_type: imported
+  name: '`print` calls in runtime node sources (count)'
+  domain: ros
+  definition: '`print` calls in runtime node sources'
+  unit: count
+  aggregation: per_repo
+  data_source: 'today: `git grep -nE ''^\s*print\(''` outside tests and tools'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: '0'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 422) and Part B scorecard row K54 (line 504)
+  linked_rules:
+  - Q16-1
+  notes: 'Scorecard weight W 2 (logging hygiene). Areas: 16. Applies to: R. Computable today from a clone or the API.'
+- id: K55
+  record_type: imported
+  name: runtime nodes with diagnostics (%); error lines in the SIL log (count)
+  domain: ros
+  definition: nodes with diagnostics; error lines in SIL log
+  unit: '%; count'
+  aggregation: per_repo
+  data_source: 'after SIL step: `ros2 topic info /diagnostics -v`; `grep -cE ''ERROR|FATAL'' launch.log`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: 100; 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 423) and Part B scorecard row K55 (line 505)
+  linked_rules:
+  - Q16-2
+  - Q16-4
+  notes: 'Scorecard weight W 2 (field diagnosis). Areas: 16. Applies to: R. Computable only after an addition (after SIL step).'
+- id: K56
+  record_type: imported
+  name: ecosystems with a lock or pin file (%); dependencies behind (count)
+  domain: software
+  definition: lock or pin files; dependencies behind
+  unit: '%; count'
+  aggregation: per_repo
+  data_source: 'today: lock files against manifests; `npm outdated --json`; `pip list --outdated --format json`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '100'
+    target: 100; none over 180 days
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 424) and Part B scorecard row K56 (line 506)
+  linked_rules:
+  - Q17-1
+  notes: 'Scorecard weight W 3 (controlled updates). Areas: 17. Applies to: R U P D. Computable today from a clone or the API.'
+- id: K57
+  record_type: imported
+  name: previous release manifest still imports and builds (pass or fail)
+  domain: software
+  definition: previous release manifest builds
+  unit: pass
+  aggregation: per_repo
+  data_source: 'after job: `vcs import < <previous>.repos && colcon build`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: reported
+    target: pass
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 425) and Part B scorecard row K57 (line 507)
+  linked_rules:
+  - Q12-5
+  - Q17-4
+  notes: 'Scorecard weight W 2 (rollback proof). Areas: 17, 12. Applies to: M. Computable only after an addition (after job).'
+- id: K58
+  record_type: imported
+  name: repositories with a scorecard file for the day (%)
+  domain: steward
+  definition: repositories with today's scorecard
+  unit: '%'
+  aggregation: per_repo
+  data_source: 'after `tools/steward_scorecard.py`: files in `scorecard/` dated today'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: '100'
+    target: '100'
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: gate_input
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 426) and Part B scorecard row K58 (line 508)
+  linked_rules:
+  - Q18-1
+  notes: 'Scorecard weight W 3 (no measure, no trend). Areas: 18. Applies to: all. Computable only after an addition (after `tools/steward_scorecard.py`).'
+- id: K59
+  record_type: imported
+  name: change fail rate (%); change lead time (days)
+  domain: steward
+  definition: change fail rate; change lead time
+  unit: '%; days'
+  aggregation: per_repo
+  data_source: 'today: `git log --since=30.days --grep=''^Revert'' --oneline | wc -l` over merges; API `created_at` to `merged_at`'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: fail rate under 5
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 427) and Part B scorecard row K59 (line 509)
+  linked_rules:
+  - Q18-3
+  notes: 'Scorecard weight W 3 (delivery health). Areas: 18. Applies to: all. Computable today from a clone or the API.'
+- id: K60
+  record_type: imported
+  name: missions adopted, adapted, rejected, reverted (counts)
+  domain: steward
+  definition: mission outcomes
+  unit: counts
+  aggregation: per_repo
+  data_source: 'today (API): Steward PRs with adopt, adapt or reject; reverts'
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: recorded
+    target: adopted 70 % or more
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'minimum is the M2 target and target is the M3 target of Part B; Part B: targets are proposals for the owner'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  status: EXISTING
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d from [private workspace path] (Drive modifiedTime 2026-12-06T03:27:22.000Z)
+    location: Part A section 7 indicator index (line 428) and Part B scorecard row K60 (line 510)
+  linked_rules:
+  - Q18-2
+  notes: 'Scorecard weight W 2 (health of the loop). Areas: 18. Applies to: all. Computable today from a clone or the API.'

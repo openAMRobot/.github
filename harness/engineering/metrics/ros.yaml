@@ -1,0 +1,1434 @@
+schema_version: 1
+kind: metrics
+title: Proposed metrics, domain group ROS
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: metrics/ROS.yaml
+  sha256: c1af7e1c230873df90f0eb2547d262c5522456a8448c0645cacba408a22fa213
+count: 32
+records:
+- id: K220
+  record_type: proposed
+  name: Changed-line coverage of a PR
+  domain: software
+  definition: Share of the executable lines changed by a PR that the PR test run executes; refines K14 for the diff.
+  formula: covered changed lines / changed executable lines
+  denominator: changed executable lines in non-test, non-vendored files
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: coverage.xml of the PR test job and the PR diff
+  tool: pytest-cov, coverage.py, diff-cover, gcovr
+  tool_version: pytest-cov 6.x, coverage.py 7.x, diff-cover 9.x, gcovr 8.x
+  command: diff-cover build/<pkg>/coverage.xml --compare-branch origin/main --json-report diffcov.json
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 75
+    target: 85
+    advanced: 90
+    basis: companion_candidate
+    baseline_required: true
+    note: Q05-2 names 80 %. No coverage tooling exists in the seven repositories.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline; enters the EQI only after 20 measured PRs
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: Software
+  linked_rules:
+  - ENG-SW-001
+  companion_refs:
+  - S8.27
+  - PT.01
+- id: K221
+  record_type: proposed
+  name: Changed-branch coverage of a PR
+  domain: software
+  definition: Share of branch arcs starting on changed lines that the PR test run takes, per language.
+  formula: covered changed branch arcs / changed branch arcs
+  denominator: branch arcs starting on a changed line
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: coverage JSON (coverage.py --branch), gcovr --branches
+  tool: coverage.py, gcovr
+  tool_version: 7.x, 8.x
+  command: python3 -m pytest --cov --cov-branch --cov-report=json
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 65
+    target: 80
+    advanced: 90
+    basis: companion_candidate
+    baseline_required: true
+    note: Python and C++ are reported apart.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: Software
+  linked_rules:
+  - ENG-SW-002
+  companion_refs:
+  - S8.28
+  - PT.02
+- id: K222
+  record_type: proposed
+  name: Mutation score of the named decision modules
+  domain: software
+  definition: Killed mutants over covered, non-equivalent mutants in the named module list.
+  formula: killed / (generated - equivalent - uncovered)
+  denominator: mutants in the named modules executed by at least one test
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_package
+  data_source: weekly mutation job
+  tool: mutmut; Mull for the OpenArm emulator C++ codec and motor model
+  tool_version: mutmut 3.x; Mull 0.2x
+  command: mutmut run --paths-to-mutate <modules> && mutmut results
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 50
+    target: 70
+    advanced: 85
+    basis: companion_candidate
+    baseline_required: true
+    note: Research target; no upstream ROS project read here runs mutation testing in CI.
+  class: research_target
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: research target
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: Software
+  linked_rules:
+  - ENG-SW-003
+  companion_refs:
+  - S8.29
+  - PT.03
+- id: K223
+  record_type: proposed
+  name: Functions over cyclomatic complexity 10 and new or grown functions over 15
+  domain: software
+  definition: Count of production functions with CCN over 10, and count of functions over 15 that are new or grew against the frozen baseline. K07 keeps the count over 15.
+  formula: count(CCN > 10); count(new or grown CCN > 15)
+  denominator: production functions (tests excluded)
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: lizard CSV
+  tool: lizard (radon cc as a cross-check for Python)
+  tool_version: lizard 1.26.1; radon 6.0.1
+  command: 'lizard --csv -f files.lst   (files.lst: git ls-files of *.py, *.cpp, *.hpp, *.h without /vendor/ and evidence/)'
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 'over 10 / over 15 / maximum, production code: platform-sw 46 / 19 / 72 (dock_trigger.py:1352 _final_visual_approach); upperbody-sw 125 / 54 / 71 (diagnostics_live.py:299 grasp_numbers); interfaces 4 / 2 / 46; manifest 4 / 2 / 29; release 5 / 4 / 38; manipulation 0 / 0 / 8. Tests included: platform-sw 60 / 23, upperbody-sw 164 / 62'
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, interfaces 3e2bee2, manipulation 13565a5, manifest 9681daf, release 5f74990
+    method: lizard 1.26.1 --csv on git-tracked files, vendor and evidence excluded; radon 6.0.1 cc on Python gave 77 / 25 (platform-sw) and 177 / 65 (upperbody-sw) with tests
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: 15
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: '15 is the Q02-4 line; 10 and 7 are reported, not gated. Registry audit 13 Dec 2026: the companion target 10 and advanced 7 were removed from the thresholds; they are not adopted. Functions over 10 stay a reported count.'
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: ratchet violations only
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: Q02-4, K07
+  linked_rules:
+  - ENG-SW-004
+  companion_refs:
+  - S8.30
+  - PT.04
+- id: K224
+  record_type: proposed
+  name: Cognitive complexity of production functions
+  domain: software
+  definition: Maximum and count over 15 of cognitive complexity (Sonar definition) of production Python functions.
+  formula: max(cognitive complexity); count(cognitive complexity > 15)
+  denominator: production Python functions
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: complexipy output
+  tool: complexipy (or flake8-cognitive-complexity)
+  tool_version: complexipy 3.x
+  command: complexipy ros2/src tools --max-complexity-allowed 15 --output-json
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 20
+    target: 15
+    advanced: 10
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Not measured: no tool for it was in the sandbox. For C++ use clang-tidy readability-function-cognitive-complexity.'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table, row Cognitive complexity max 20/15/10
+  linked_rules:
+  - ENG-SW-004
+  companion_refs:
+  - S8.31
+- id: K225
+  record_type: proposed
+  name: Long functions and long files in production code
+  domain: software
+  definition: Production functions over 50 and over 100 lines and production files over 500 lines.
+  formula: count(function length > 50); count(> 100); count(file lines > 500)
+  denominator: production functions; production files
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: lizard CSV, wc -l
+  tool: lizard
+  tool_version: 1.26.1
+  command: lizard --csv -f files.lst | python3 tools/length_report.py
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 'functions over 50 / over 100 / longest; files over 500 (production): platform-sw 49 / 17 / 537; 8 files (17 with tests; largest dock_trigger.py 2937 lines); upperbody-sw 46 / 10 / 316; 8 files (13 with tests; largest scenarios.py 1460); interfaces 1 / 0 / 64; manifest 1 / 0 / 51; release 3 / 1 / 136; manipulation 0 / 0 / 50; no file over 500 in the four small repositories'
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, interfaces 3e2bee2, manipulation 13565a5, manifest 9681daf, release 5f74990
+    method: lizard 1.26.1 function start and end lines; line count of tracked files
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: Contextual; no gate.
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: contextual indicator
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: functions preferred at most 50 lines, investigate over 100
+  linked_rules:
+  - ENG-SW-005
+  companion_refs:
+  - S8.38
+- id: K226
+  record_type: proposed
+  name: Duplicated code share
+  domain: software
+  definition: Duplicated lines over total lines with one fixed tool and setting, production and test code apart.
+  formula: duplicated lines / total lines
+  denominator: non-blank source lines
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: jscpd JSON
+  tool: jscpd
+  tool_version: 4.x
+  command: npx --yes jscpd@4 --min-tokens 50 --min-lines 5 --reporters json --ignore '**/vendor/**,**/evidence/**' ros2 tools scripts
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 5
+    target: 3
+    advanced: 2
+    basis: companion_candidate
+    baseline_required: true
+    note: 'jscpd NOT MEASURED (no npm in the sandbox). Coarser stand-in, pylint symilar 4.2.0, minimum 10 identical lines, comments, docstrings and imports ignored, 13 Dec 2026: platform-sw production 228 of 18857 lines (1.21 %), all Python 937 of 41191 (2.27 %); upperbody-sw 13 of 21243 (0.06 %); interfaces, manifest, release, manipulation 0. Not comparable with jscpd.'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: tool-dependent; no baseline with the chosen tool
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: Software
+  linked_rules:
+  - ENG-SW-006
+  companion_refs:
+  - S8.32
+  - PT.05
+- id: K227
+  record_type: proposed
+  name: Docstring coverage of public Python and C++ definitions (component of K303)
+  domain: software
+  definition: Share of public modules, classes and functions of installed packages that carry a docstring.
+  formula: documented public definitions / public definitions
+  denominator: public definitions of installed Python packages (names without leading underscore)
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_package
+  data_source: ruff D100 to D103 statistics or interrogate
+  tool: ruff; interrogate
+  tool_version: 0.17.7; 1.7
+  command: ruff check --select D100,D101,D102,D103 --statistics ros2/src
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'No threshold: the companion candidate is held by K303. Not measured.'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  linked_rules:
+  - ENG-DOC-009
+  companion_refs:
+  - S8.33
+- id: K228
+  record_type: proposed
+  name: Flaky test rate
+  domain: software
+  definition: Test cases with both a pass and a fail on one commit SHA over test cases executed, 30 days. K17 keeps the count.
+  formula: flaky test cases / executed test cases
+  denominator: distinct test case ids executed in the window
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: Actions API run attempts and JUnit artifacts
+  tool: tools/flaky_scan.py (to be written), pytest-repeat
+  tool_version: n/a
+  command: python3 tools/flaky_scan.py --repo <repo> --days 30
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 3
+    target: 1
+    advanced: 0.2
+    basis: companion_candidate
+    baseline_required: true
+    note: 0.2 % needs at least 500 executed test cases to show one flaky test; platform-sw has 878 and upperbody-sw 1161 test functions.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: ci-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: Software
+  linked_rules:
+  - ENG-SW-009
+  companion_refs:
+  - S8.34
+  - PT.06
+- id: K229
+  record_type: proposed
+  name: Default-branch green-commit rate (commit level)
+  domain: cicd
+  definition: Commits on main on which every completed workflow run succeeded over commits with at least one completed run, 30 days. The run-level success rate is K310; K41 keeps the count of failing workflows.
+  formula: green commits / commits with at least one completed run
+  denominator: commits on main with at least one completed workflow run in the window
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: GitHub Actions REST API
+  tool: GitHub REST
+  tool_version: '2022-11-28'
+  command: GET /repos/openAMRobot/<repo>/actions/runs?branch=main&per_page=100&created=>=2026-11-13
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 'run level; commit level: platform-sw 96.3 % (52 of 54); 24 of 27. upperbody-sw 92.5 % (74 of 80); 13 of 19. interfaces 100 % (8 of 8); 4 of 4. manifest 100 % (15 of 15); 7 of 7. release 100 % (15 of 15); 8 of 8. manipulation 100 % (3 of 3) and comm 100 % (2 of 2), repository-quality only. Failures: sil-tests 2 of 6; Build 1 scene tests 5 of 14; OpenArm emulator tests 1 of 17'
+    date: '2026-12-13'
+    revision: runs created 13 Nov to 13 Dec 2026 02:40 UTC
+    method: Actions API through the read-only connector; one cancelled run excluded in each of the two large repositories
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'No threshold: the companion candidate (95, 99, 99.5 %) is held by K310 at run level. 99.5 % is not resolvable below about 200 runs per window.'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: per repository, only where a test job runs on main
+  owner: ci-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: Software
+  linked_rules:
+  - ENG-CI-002
+  companion_refs:
+  - S8.35
+  - PT.07
+  notes: 'Registry audit 13 Dec 2026: was defined as run level and commit level together; the run-level half duplicated K310 with another denominator (it counted timed_out and startup_failure as failures, K310 counts success and failure only). The run-level figures in the baseline value are the same runs as K310. Whether timed_out and startup_failure count as failures in K310 is open for the ci-owner (METRIC_AUDIT.csv).'
+- id: K230
+  record_type: proposed
+  name: PR check wall time per head SHA, p50 and p95
+  domain: cicd
+  definition: Longest workflow run per PR head SHA (run_started_at to updated_at), median and 95th percentile over 30 days; fast path and all workflows reported apart. K42 keeps the median.
+  formula: percentile over head SHAs of max(run duration)
+  denominator: PR head SHAs with a completed success or failure run
+  unit: min
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: GitHub Actions REST API
+  tool: GitHub REST
+  tool_version: '2022-11-28'
+  command: GET /repos/openAMRobot/<repo>/actions/runs?event=pull_request&per_page=100&created=>=2026-11-13
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 'all workflows, p50 / p95 per head SHA: platform-sw 7.4 / 90.7 min over 144 SHAs (latest 400 of 683 runs; station-alignment-tests p95 153.9 min); upperbody-sw 32.2 / 111.6 min over 67 SHAs (latest 400 of 1441 runs); interfaces 1.6 / 4.2 min over 32 SHAs (68 runs). Fast path: NOT_MEASURED, not defined'
+    date: '2026-12-13'
+    revision: pull_request runs created since 13 Nov 2026, read 13 Dec 2026
+    method: Actions API; the two large repositories are a truncated sample (most recent 400 runs)
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'No threshold: the companion candidate is held by K311. K42 keeps the median (existing target 10 min).'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: fast path undefined
+  owner: ci-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: Software
+  linked_rules:
+  - ENG-CI-001
+  companion_refs:
+  - S8.36
+  - PT.08
+  notes: 'Registry audit 13 Dec 2026: diagnostic next to K311; the two formulas differ (K311: last check finished minus first run created, queue included; K230: longest single run, started to updated).'
+- id: K231
+  record_type: proposed
+  name: Pure-logic modules with property-based tests
+  domain: software
+  definition: Share of the named pure decision modules with at least one Hypothesis test.
+  formula: modules with a Hypothesis test / named modules
+  denominator: modules under property_modules in quality.yaml
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: test source scan (import hypothesis)
+  tool: Python ast
+  tool_version: '3.12'
+  command: grep -rl 'from hypothesis' ros2/src tests tools | wc -l
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 0 in all seven repositories (no file imports hypothesis)
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, interfaces 3e2bee2, manipulation 13565a5, manifest 9681daf, release 5f74990
+    method: text search for hypothesis in tracked files, 13 Dec 2026, before the first sandbox reset
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Module list is a proposal.
+  class: research_target
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: research target
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: tools line
+  linked_rules:
+  - ENG-SW-014
+  companion_refs:
+  - S8.39
+- id: K232
+  record_type: proposed
+  name: Runtime nodes with a contract entry
+  domain: ros
+  definition: Share of nodes instantiated by the named launch files that have a complete entry in a node contract file.
+  formula: nodes with a complete entry / nodes found
+  denominator: nodes instantiated by the launch files named in quality.yaml
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: launch introspection and node_contracts.yaml
+  tool: tools/fitness/node_contracts.py (to be written)
+  tool_version: n/a
+  command: python3 tools/fitness/node_contracts.py --launch openamrobot_bringup bringup.launch.py
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: '0 % (no node contract file exists). Node classes found by ast: platform-sw 33 production (35 with tests), upperbody-sw 10, ui 6, embodied-ai 2'
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, interfaces 3e2bee2, manipulation 13565a5, manifest 9681daf, release 5f74990, ui 185d6a2, embodied-ai 32f0560
+    method: Python ast scan for classes deriving from Node; C++ nodes not counted
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: Coverage metric; content quality needs review.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no contract files yet
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: per-node contracts
+  linked_rules:
+  - ENG-ROS-001
+  companion_refs:
+  - S8.01
+- id: K233
+  record_type: proposed
+  name: Endpoints with an explicit QoS profile
+  domain: ros
+  definition: Share of create_publisher and create_subscription calls in production sources that pass a QoSProfile object and not a bare integer depth.
+  formula: calls with a profile argument / calls
+  denominator: publisher and subscription creation calls in non-test, non-vendored Python sources
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: Python ast scan
+  tool: tools/fitness/scan_endpoints.py (prototype written and run in this review, lost in the reset)
+  tool_version: Python 3.13
+  command: python3 tools/fitness/scan_endpoints.py <repo>
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: platform-sw 35 of 123 (28.5 %); upperbody-sw 19 of 61 (31.1 %); ui 10 of 24 (41.7 %); embodied-ai 0 of 3; platform-fw tools 4 of 10
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, interfaces 3e2bee2, manipulation 13565a5, manifest 9681daf, release 5f74990, ui 185d6a2, embodied-ai 32f0560, platform-fw 1bf2df3
+    method: 'Python ast: third argument of create_publisher, fourth of create_subscription; integer constant counted as implicit'
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+    note: Review aid, not a defect count; rclcpp endpoints are not in the scan.
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: review aid
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'validation list: QoS'
+  linked_rules:
+  - ENG-ROS-002
+  companion_refs:
+  - S8.21
+- id: K234
+  record_type: proposed
+  name: Public interfaces with a runtime contract test
+  domain: ros
+  definition: Share of public topics, services and actions with a passing producer and consumer exchange test at the declared QoS.
+  formula: interfaces with a runtime exchange test / public interfaces
+  denominator: interfaces declared public in CONTRACT.md files and node contracts
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: tools/verify.sh stages of openamrobot-interfaces
+  tool: pytest with rclpy
+  tool_version: ROS 2 Jazzy
+  command: bash tools/verify.sh
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 1 of 3 top-level public types (NavigationStatus on /navigation/status; MoveBase action and ArrayPoseStampedWithCovariance have a consumer build only); by definition file 12 of 14 are reached through NavigationStatus nesting, which was read from the file names, not verified field by field
+    date: '2026-12-13'
+    revision: interfaces 3e2bee2
+    method: reading of tests/navigation_exchange.py, tests/install_consumer/src/consumer.cpp and tools/verify.sh
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: Public list must be fixed first.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: denominator not fixed
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 100 % public interface contract tests
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: ROS
+  linked_rules:
+  - ENG-ROS-003
+  companion_refs:
+  - S8.11
+  - PT.11
+- id: K237
+  record_type: proposed
+  name: Jetson CPU use in the nominal scenario
+  domain: ros
+  definition: Mean and p95 of total CPU busy share on the reference Jetson during the defined nominal scenario.
+  formula: mean(cpu busy share) over the scenario
+  denominator: scenario samples at 1 Hz, at least 600 s
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_robot
+  data_source: psutil sampler and tegrastats log
+  tool: psutil; tegrastats
+  tool_version: 5.9; as shipped with L4T
+  command: python3 tools/perf/sample_nodes.py --seconds 600 --out perf.json
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 70
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Physical measurement by people; hosted-runner values are stored apart and never substituted.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no measurement
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: Jetson CPU at most 70 % mean
+  linked_rules:
+  - ENG-ROS-007
+  companion_refs:
+  - S8.03
+- id: K238
+  record_type: proposed
+  name: Jetson memory use in the nominal scenario
+  domain: ros
+  definition: Peak used memory (including GPU allocations on unified memory) over total memory on the reference Jetson.
+  formula: max(used) / total
+  denominator: 8 GB on the Orin NX 8 GB of the COMPUTE entry
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_robot
+  data_source: tegrastats RAM field, psutil
+  tool: tegrastats; psutil
+  tool_version: as shipped; 5.9
+  command: tegrastats --interval 1000 --logfile tegra.log
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 80
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Physical measurement by people.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no measurement
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: RAM at most 80 %
+  linked_rules:
+  - ENG-ROS-007
+  companion_refs:
+  - S8.04
+- id: K239
+  record_type: proposed
+  name: Resource regression against the previous record
+  domain: ros
+  definition: Relative change of K237, K238 and per-node CPU against the last stored record of the same scenario and hardware.
+  formula: (value - previous) / previous
+  denominator: previous stored record of the same scenario
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_release
+  data_source: perf.json history
+  tool: tools/perf/compare.py (to be written)
+  tool_version: n/a
+  command: python3 tools/perf/compare.py perf.json harness/baselines/perf_<scenario>.json
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 10
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Needs the run-to-run spread from at least 5 repeats before 10 % means anything. Refines K09.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no measurement
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: resource regression at most 10 %
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: ROS
+  linked_rules:
+  - ENG-ROS-007
+  companion_refs:
+  - S8.05
+  - PT.09
+- id: K240
+  record_type: proposed
+  name: Unexpected node exits in the soak run
+  domain: ros
+  definition: Node processes that exit non-zero or are respawned, plus unhandled Python exceptions in node logs, during the soak.
+  formula: count of unexpected exits + count of unhandled exception tracebacks
+  denominator: soak duration in hours, stated with the count
+  unit: count
+  direction: lower_is_better
+  aggregation: per_run
+  data_source: launch process events and ~/.ros/log
+  tool: launch_testing; tools/perf/soak_report.py (to be written)
+  tool_version: ROS 2 Jazzy
+  command: python3 tools/perf/soak_report.py --log ~/.ros/log
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: Zero in 8 h is a target for the SIL soak; on the robot it is a human-run record.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no soak exists
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: zero unexpected crashes in 8 h, unhandled exceptions
+  linked_rules:
+  - ENG-ROS-008
+  companion_refs:
+  - S8.07
+  - S8.10
+- id: K241
+  record_type: proposed
+  name: Sensor message loss in the nominal test
+  domain: ros
+  definition: One minus received over expected messages per sensor topic in the defined nominal test.
+  formula: 1 - received / (nominal rate x duration)
+  denominator: expected messages per topic; at least 10000 to resolve 0.1 %
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_run
+  data_source: rosbag of the run, topic statistics
+  tool: ros2 bag, tools/perf/soak_report.py
+  tool_version: ROS 2 Jazzy
+  command: ros2 bag info soak_bag ; python3 tools/perf/soak_report.py --bag soak_bag
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 0.1
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Nominal rates must come from the node contracts first.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no measurement
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: sensor loss under 0.1 %
+  linked_rules:
+  - ENG-ROS-008
+  companion_refs:
+  - S8.06
+- id: K242
+  record_type: proposed
+  name: Compute matrix fields pinned and confirmed
+  domain: ros
+  definition: Of eight compute matrix fields (JetPack, Jetson Linux, Ubuntu, kernel, ROS distro and install method, CUDA, TensorRT, camera SDKs), how many are named in register and manifest and confirmed on the image.
+  formula: count of pinned and confirmed fields
+  denominator: 8 fields
+  unit: count
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: decisions.yaml, release manifest, image report
+  tool: PyYAML; commands on the image
+  tool_version: n/a
+  command: cat /etc/nv_tegra_release ; lsb_release -a ; ros2 doctor --report
+  cadence: per_release
+  baseline:
+    state: MEASURED
+    value: '0 of 8: no JetPack, L4T, CUDA or Isaac ROS pin in any default branch or in decisions.yaml; ROS 2 Jazzy on Ubuntu 24.04 amd64 is pinned for CI and the digital twin only'
+    date: '2026-12-13'
+    revision: org default branches of 13 Dec 2026; .github b3002a1
+    method: case-insensitive search for jetpack and l4t over the staged repositories; the only hits were the docs BOM issue 7 export (D20, CMP-004) and backlog row REL-04
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: 8
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: UNVERIFIED until an image exists.
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: release readiness item, not a quality score
+  owner: release-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: Verify JetPack/Ubuntu/ROS/CUDA matrix
+  linked_rules:
+  - ENG-ROS-009
+  companion_refs:
+  - S8.26
+- id: K243
+  record_type: proposed
+  name: Velocity publishers outside the declared authority graph
+  domain: navigation
+  definition: Twist and TwistStamped publishers in non-test sources that are not a declared mux input, a chain node output or an entry of the bypass register. K26 keeps the publisher count on the final topic.
+  formula: count of undeclared velocity publishers
+  denominator: velocity publishers in non-test sources of platform-sw, upperbody-sw, ui, embodied-ai, platform-fw tools
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: authority.json of tools/fitness/motion_authority.py
+  tool: Python ast, PyYAML, launch introspection
+  tool_version: Python 3.13 prototype in this review
+  command: python3 tools/fitness/motion_authority.py --json authority.json
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: '6 files publish a velocity command outside the chain and no bypass register exists: platform-sw tools/diagnostics/high_rate_capture.py:37 and powered_debug_test.py:39 (/cmd_vel); platform-fw tools/encoder-calibration/align_enc_cal.py:42 and encoder_calib.py:36 (/cmd_vel); upperbody-sw openamrobot_build1_scene/scenarios.py:100 (/cmd_vel, scenarios without Nav2) and station_departure.py:350 (cmd_vel_smoothed, simulation harness). Chain publishers found: dock_trigger.py:527, safety_stop_gate_node.py:284 and 290, ui_cmd_vel_relay_node.py:82, zlac8015d_node.py:21 (SIL), policy_runner_node.py:76 (topic from a parameter without default)'
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, interfaces 3e2bee2, manipulation 13565a5, manifest 9681daf, release 5f74990, platform-fw 1bf2df3, embodied-ai 32f0560, ui 185d6a2
+    method: Python ast over create_publisher and create_subscription with Twist or TwistStamped, topic resolved from literals, module constants and declare_parameter defaults; YAML parsed with PyYAML; rclcpp and JavaScript publishers read by text search only
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero undeclared; declared bypass tools are counted in K244.
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: zero-tolerance once the bypass register exists
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: zero duplicate motion authorities
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: ROS
+  linked_rules:
+  - ENG-NAV-001
+  - ENG-NAV-002
+  - ENG-NAV-003
+  companion_refs:
+  - S8.09
+  - PT.10
+- id: K244
+  record_type: proposed
+  name: Registered bypass velocity publishers
+  domain: navigation
+  definition: 'Entries of the bypass register: tools and simulation harnesses allowed to publish a velocity command outside the chain, with profile and reason.'
+  formula: count of register entries
+  denominator: register entries
+  unit: count
+  direction: informational
+  aggregation: org
+  data_source: harness/motion_bypass.yaml (proposed)
+  tool: PyYAML
+  tool_version: '6'
+  command: python3 -c "import yaml;print(len(yaml.safe_load(open('harness/motion_bypass.yaml'))['entries']))"
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: register does not exist; 6 candidate files (see K243)
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, interfaces 3e2bee2, manipulation 13565a5, manifest 9681daf, release 5f74990
+    method: same scan as K243
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Informational; growth is reviewed by the platform lead.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: informational
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: zero duplicate motion authorities
+  linked_rules:
+  - ENG-NAV-001
+  companion_refs:
+  - S8.09
+- id: K245
+  record_type: proposed
+  name: Navigation scenario success with interval
+  domain: navigation
+  definition: Successes over attempts per named simulation scenario with a 95 % Wilson interval.
+  formula: successes / attempts per scenario
+  denominator: attempts per scenario and seed list
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_run
+  data_source: trial JSON of the clearance and station-alignment runners and the Build 1 scene
+  tool: existing trial runners
+  tool_version: as at 73c7242 and 21a82d9
+  command: python3 tools/perf/success_report.py trials/*.json
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 95
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: L2 evidence only; at least 60 attempts per scenario for a 95 % claim.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no pooled baseline
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: navigation success at least 95 %
+  linked_rules:
+  - ENG-NAV-005
+  companion_refs:
+  - S8.24
+- id: K246
+  record_type: proposed
+  name: Placeholder limit entries
+  domain: manipulation
+  definition: Limit entries tagged engineering_default or placeholder in MoveIt and simulation dynamics files.
+  formula: count of tagged entries
+  denominator: limit entries
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: joint_limits.yaml and sim_dynamics profiles
+  tool: ruamel.yaml
+  tool_version: '0.18'
+  command: python3 tools/fitness/placeholder_limits.py ros2/src/openamrobot_upperbody_moveit/config/joint_limits.yaml
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: The file header says every acceleration entry is a placeholder; the count was not taken.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: not a quality score
+  owner: manipulation-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: joint_limits.yaml header
+  linked_rules:
+  - ENG-MAN-002
+  companion_refs:
+  - S8.16
+- id: K247
+  record_type: proposed
+  name: Manipulation scenario success and collision-free share
+  domain: manipulation
+  definition: Successes over attempts per named simulation scenario with a 95 % Wilson interval; executed trajectories with a collision state.
+  formula: successes / attempts; colliding trajectories / executed trajectories
+  denominator: attempts per scenario; executed trajectories
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_run
+  data_source: Build 1 scene and Baseline 1 acceptance results
+  tool: existing scenario runners
+  tool_version: as at 21a82d9
+  command: colcon test --packages-select openamrobot_build1_scene
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 95
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: L2 evidence only.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no pooled baseline
+  owner: manipulation-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: manipulation success at least 95 %; collision-free test cases
+  linked_rules:
+  - ENG-MAN-004
+  companion_refs:
+  - S8.24
+  - S8.25
+- id: K248
+  record_type: proposed
+  name: Simulation and robot contract mismatches
+  domain: simulation
+  definition: Shared interfaces whose name, type, frame or QoS differ between the simulation and the real launch profile.
+  formula: count of mismatching shared interfaces
+  denominator: interfaces marked shared in node contracts
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: launch introspection of both profiles
+  tool: tools/fitness/profile_parity.py (to be written)
+  tool_version: n/a
+  command: python3 tools/fitness/profile_parity.py --sim ... --real ...
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: Depends on K232.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no measurement
+  owner: robot-description-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: shared simulation/physical interfaces
+  linked_rules:
+  - ENG-SIM-001
+  companion_refs:
+  - S8.15
+  - S8.45
+- id: K249
+  record_type: proposed
+  name: Simulation backends with an executed parity gate
+  domain: simulation
+  definition: Of Gazebo, MuJoCo and Isaac Sim, how many ran their parity gate on the commit (PASS or FAIL); BLOCKED and NOT RUN do not count.
+  formula: count of backends with an executed gate
+  denominator: 3 backends
+  unit: count
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: JUnit of simulation/tests and the result step of simulators.yml
+  tool: pytest
+  tool_version: as pinned
+  command: python3 tools/count_ci_tests.py simulation-tests.xml
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 2
+    target: 3
+    advanced: 3
+    basis: none
+    baseline_required: true
+    note: Whether a GPU runner is configured (vars.ISAAC_GPU_RUNNER) is NOT VERIFIED.
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: availability of a GPU runner is infrastructure, not quality
+  owner: robot-description-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: .github/workflows/simulators.yml
+  linked_rules:
+  - ENG-SIM-002
+  companion_refs:
+  - S8.45
+- id: K250
+  record_type: proposed
+  name: Model consumers with a matching expansion lock hash
+  domain: simulation
+  definition: Share of consumer scene files that record the expansion hash and upper-body commit of the generated model they load, matching the lock.
+  formula: scene files with a matching hash / scene files that load a robot model
+  denominator: consumer scene files
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: consumer scene YAML and simulation/digital_twin.lock.yaml
+  tool: PyYAML
+  tool_version: '6'
+  command: python3 tools/fitness/model_lock_trace.py
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: true
+    note: One scene file with a recorded expansion id was seen (one embodied-ai gym scene file); match not computed.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no measurement
+  owner: ai-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamrobot-embodied-ai
+    revision: 32f0560
+    location: gym scene configuration
+  linked_rules:
+  - ENG-SIM-003
+  companion_refs:
+  - S8.45
+- id: K251
+  record_type: proposed
+  name: Frames with two parents or undeclared TF publishers
+  domain: ros
+  definition: Child frames observed under more than one parent plus nodes publishing /tf or /tf_static outside the declared set, on the running SIL or Build 1 graph.
+  formula: count of double-parent frames + undeclared tf publishers
+  denominator: frames observed in a 30 s capture
+  unit: count
+  direction: lower_is_better
+  aggregation: per_run
+  data_source: single_writer_check report
+  tool: single_writer_check.py (exists for Build 1)
+  tool_version: as at 21a82d9
+  command: ros2 run openamrobot_build1_scene single_writer_check
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Not run in this review.
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: zero-tolerance correctness
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: zero TF inconsistencies
+  linked_rules:
+  - ENG-ROS-006
+  companion_refs:
+  - S8.08
+  - S8.18
+- id: K252
+  record_type: proposed
+  name: Joint limit disagreements between model sources
+  domain: manipulation
+  definition: Limit values that differ between URDF, joint_limits.yaml, ros2_control, controller YAML and SRDF states without a recorded reason.
+  formula: count of disagreeing joint and limit-kind pairs
+  denominator: joints x limit kinds
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: expanded URDF, SRDF, YAML files
+  tool: tools/fitness/joint_limits.py (to be written)
+  tool_version: n/a
+  command: python3 tools/fitness/joint_limits.py ...
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: Not computed (no Xacro in the sandbox).
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no measurement
+  owner: manipulation-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: URDF/SRDF joint limits
+  linked_rules:
+  - ENG-MAN-001
+  companion_refs:
+  - S8.16
+- id: K253
+  record_type: proposed
+  name: Interface definitions in the compatibility snapshot
+  domain: ros
+  definition: Share of .msg, .srv and .action files of openamrobot-interfaces recorded in compatibility/jazzy.json and compared by tools/check_compatibility.py.
+  formula: definitions in the snapshot / definition files
+  denominator: files matching ros2/*/{msg,srv,action}/*
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: compatibility/jazzy.json
+  tool: tools/check_compatibility.py (exists)
+  tool_version: as at 3e2bee2
+  command: python3 tools/check_compatibility.py
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 14 of 14 (openamr_nav_msgs 12 messages; openamr_ui_msgs 1 message and 1 action). One more .msg file exists outside this repository, in openamrobot-ui, and is outside the snapshot
+    date: '2026-12-13'
+    revision: interfaces 3e2bee2
+    method: json.load of compatibility/jazzy.json and git ls-files
+    measured_by: ROS specialist of the review board, remote sandbox
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: false
+    note: Already enforced by verify.sh stage interface-compatibility.
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: measured and enforced
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamrobot-interfaces
+    revision: 3e2bee2
+    location: compatibility/jazzy.json
+  linked_rules:
+  - ENG-ROS-003
+  companion_refs:
+  - S8.11

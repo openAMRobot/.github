@@ -1,0 +1,1214 @@
+schema_version: 1
+kind: metrics
+title: Proposed metrics, domain group ELEC
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: metrics/ELEC.yaml
+  sha256: 42c19ba7be9c8b9b63f1f5ab1b21efa110362dd9405fd8125bda758ed1dce66a
+count: 25
+records:
+- id: K170
+  record_type: proposed
+  name: Electrical circuits with a machine-readable design source
+  domain: electrical
+  definition: Share of the circuits built by the project whose design source is a KiCad project or a schema-checked net table in a hardware repository.
+  formula: circuits with a machine-readable source / circuits in the declared circuit list
+  numerator: circuits with a KiCad project or schema-checked table
+  denominator: circuits in the declared circuit list
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: git ls-files of both hardware repositories; Drive folder BOM and schematics
+  tool: git
+  tool_version: 2.x
+  command: git ls-files | grep -E '\.(kicad_pro|kicad_sch|kicad_pcb)$' | wc -l
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: platform-hw 54ebd606, upperbody-hw 464e3bc8 and 13 other default branches; Drive folder listing of 13 Dec 2026 (102 entries)
+    method: 'file extension filter over 15 clones and the Drive listing: 0 KiCad or other EDA files; schematics are 5 PNG sheets, 1 PDF and workbook tabs'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: target is a proposal for the electrical owner
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: desk estimate or presence count that the owner has not approved as a quality score
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Start here, row Drawings
+  linked_rules:
+  - ENG-ELEC-001
+  companion_refs:
+  - S6.01
+  - S6.20
+- id: K171
+  record_type: proposed
+  name: Unexplained ERC and DRC errors
+  domain: electrical
+  definition: Violations of severity error from kicad-cli ERC and DRC with schematic parity that no exclusion with an issue number covers.
+  formula: count of errors without exclusion, summed over all tracked KiCad projects
+  numerator: errors without exclusion
+  denominator: all errors reported
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: erc.json and drc.json of the CI run
+  tool: kicad-cli
+  tool_version: 10.0.x by container digest (PR 37 pins 10.0.6; newest tag read 10.0.9)
+  command: kicad-cli sch erc --severity-error --exit-code-violations --format json -o erc.json <file>; kicad-cli pcb drc --schematic-parity --severity-error --exit-code-violations --format json -o drc.json <file>
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: upstream_practice
+    baseline_required: true
+    note: no KiCad project exists; the result is NOT RUN
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: openamr-platform-hw PR 37 (draft)
+    revision: head 5bbd5767, updated 22 Nov 2026
+    location: tools/ci/kicad_checks.sh, check_bom.py, check_electrical_contract.py, interfaces/electrical/base-controller-io.yaml
+    url: https://github.com/openAMRobot/openamr-platform-hw/pull/37
+  linked_rules:
+  - ENG-ELEC-002
+  companion_refs:
+  - S6.01
+- id: K172
+  record_type: proposed
+  name: Schematic, BOM and order list parity mismatches
+  domain: electrical
+  definition: IDs cited in the order list that resolve to no hardware row, plus fitted electrical hardware rows that no order row or kit cites.
+  formula: unresolved order IDs + fitted electrical rows without an order row
+  numerator: unresolved IDs and uncited rows
+  denominator: IDs cited by the order list plus fitted electrical hardware rows
+  unit: count
+  direction: lower_is_better
+  aggregation: per_release
+  data_source: BOM workbook tabs Hardware BOM, Order list, Materials detail, History
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_parity.py <workbook.xlsx>
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 4 unresolved order IDs; 16 fitted electrical rows without an order row
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: 'script bom_parity.py on the workbook: 88 IDs cited by 63 order rows; aliases COIL-TVS/C4-SUP, F-CHB/C1-FB, F-CHG/PWR-022 and PWR-003-H without a row; 98 fitted electrical rows, 21 uncited of which 5 are alias or parsing artefacts'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: each remaining mismatch needs a recorded reason
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tabs Hardware BOM and Order list
+  linked_rules:
+  - ENG-ELEC-003
+  companion_refs:
+  - S6.02
+- id: K173
+  record_type: proposed
+  name: Pin map parity mismatches
+  domain: electrical
+  definition: Documented controller pins that are missing or on another peripheral in the CubeMX .ioc, and configured signal pins that no document names.
+  formula: pins missing or different + configured pins undocumented
+  numerator: mismatching pins
+  denominator: documented pins plus configured non-board pins
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: BOM workbook tab Harness endpoints; boards/stm32/OpenAMRobot/OpenAMRobot.ioc
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I pin_parity.py <workbook.xlsx> OpenAMRobot.ioc
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 0 missing or different of 20 documented H723 pins; 6 configured pins not in the harness sheet
+    date: '2026-12-13'
+    revision: platform-fw main 1bf2df3c (.ioc blob b831c1e6) against BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: 'script pin_parity.py: PD0/PD1 FDCAN1, PD12/PD13 FDCAN3, PE11 to PE14 SPI4 and chip select, six sensor UART RX pins, four trigger outputs all present; UART4, 5, 7, 8 TX and FDCAN2 RX, TX are configured but not in the sheet; UART 9600 and FDCAN 500, 250, 500 kbit/s agree with the BOM'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: false
+    note: zero is a correctness property; gating only after the contract is approved
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic parity check
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamr-platform-fw PR 28 (draft)
+    revision: head 343ee3ab, updated 22 Nov 2026
+    location: tools/ci/check_ioc_contract.py
+    url: https://github.com/openAMRobot/openamr-platform-fw/pull/28
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: section 4
+  linked_rules:
+  - ENG-ELEC-004
+  companion_refs:
+  - S6.04
+  notes: 'The lift controller pin map (G474) has no firmware on the default branch to compare with: NOT_MEASURED for that board.'
+- id: K174
+  record_type: proposed
+  name: Required controller signals without a released pin
+  domain: electrical
+  definition: Signals that the design needs on a controller and that have no released pin assignment (unassigned or candidate only).
+  formula: count of required signals with state unassigned or candidate
+  numerator: signals unassigned or candidate
+  denominator: required signals of the variant
+  unit: count
+  direction: lower_is_better
+  aggregation: per_robot
+  data_source: Option B electrical release register section 4; BOM tab G474 pin map
+  tool: manual read
+  tool_version: n/a
+  command: 'none: read from the register table'
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 'shared: 4 unassigned (RESET NO2 input, IMU INT1, lift Hall 1, lift Hall 2); Option B adds 6 unassigned command signals (speed, forward, reverse per side) and 4 candidate encoder pins'
+    date: '2026-12-13'
+    revision: Option B electrical release register of 6 Dec 2026; BOM 7.17-G tab G474 pin map
+    method: manual count from the two tables
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: zero before the harness is cut; the owner releases pins
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: desk estimate or presence count that the owner has not approved as a quality score
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: section 4
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tab G474 pin map
+  linked_rules:
+  - ENG-ELEC-004
+  companion_refs:
+  - S6.04
+- id: K175
+  record_type: proposed
+  name: Duplicate CAN node IDs and COB-IDs per bus
+  domain: electrical
+  definition: Node IDs or COB-IDs that occur more than once on one bus, plus allocation values that differ between two consumers.
+  formula: duplicates + disagreements
+  numerator: duplicate or disagreeing identifiers
+  denominator: all node IDs and COB-IDs in the allocation
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: actuator_ledger.yaml (upperbody-sw), sil.yaml (platform-sw), BOM rows, register
+  tool: Python, PyYAML
+  tool_version: 3.12, 6
+  command: python3 -I can_id_dups.py actuator_ledger.yaml sil.yaml
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: upperbody-sw 21a82d9d, platform-sw 73c72423, BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: 'script can_id_dups.py: CAN1 node 1; CAN2 0x01 and 0x40; CAN3 0x10 and 0x01 with 11 distinct COB-IDs; arm buses can0 and can1 with 8 distinct send and receive IDs each; BOM, register and .ioc bitrates agree (500, 250, 500 kbit/s); one naming hazard CAN1 against can1'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: false
+    note: zero is a correctness property
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic check
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-ELEC-005
+  companion_refs:
+  - S6.05
+  - S6.06
+  notes: No firmware constant for a node ID exists on the default branch of either firmware repository; the firmware side is NOT_MEASURED.
+- id: K176
+  record_type: proposed
+  name: Power branches with complete protection data
+  domain: electrical
+  definition: Share of the branches of the power tree that state protective device, rating, DC voltage rating, conductor cross-section and load.
+  formula: complete branches / all branches
+  numerator: branches with complete data
+  denominator: branches of the power tree of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: BOM workbook fuse rows and Harness endpoints
+  tool: manual count today; check_power_tree.py once the table exists
+  tool_version: n/a
+  command: none today
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 9 of 16 (56 percent), Option A
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: 'manual count: complete for F0, F-TRAC, both arm fuses, F-LIFT, F-J401, F-SAFE, F-CHB, F-CHG; conductor not stated for F-5V, F-PANEL, F-HUB, F-FAN and the precharge fuse; no source-end protection decision for the W13 tap and the 5 V field outputs'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 100 percent is the companion candidate; the owner confirms
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: fuse rows; Harness endpoints
+  linked_rules:
+  - ENG-ELEC-006
+  companion_refs:
+  - S6.03
+  - S6.12
+- id: K177
+  record_type: proposed
+  name: Battery-bus loads with a documented input range that covers the supply window
+  domain: electrical
+  definition: Share of the load classes on the battery bus or the switched bus, and of bus-derived controller inputs, whose documented permitted range covers the declared pack window.
+  formula: load classes documented and covering / all load classes
+  numerator: load classes documented and covering
+  denominator: all load classes on the battery or switched bus
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: BOM workbook, hold register, datasheets, actuator ledger
+  tool: manual read today; check_power_tree.py later
+  tool_version: n/a
+  command: none today
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 4 of 14 (29 percent); 3 documented and not covering; 7 without a documented range
+    date: '2026-12-13'
+    revision: BOM 7.17-G; Option B register of 6 Dec 2026; MEAN WELL RSD-60 specification 2026-07-09; Finder series 55 data sheet; window 22.4 to 29.2 V as used in the BOM
+    method: 'inspection of the documents; covering: J4011, RSD-60G-5, ST7300USBME, tablet adapter; not covering: ZBLD drivers (28.8 V), Finder 55.33 coils (26.4 V), G474 analog inputs (about 5.12 V at 29.2 V); not documented: ZLAC8015D lower limit, hub-motor brake, arm supplier limit, lift column, fan, head light, contactor coil'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: the window is not an approved value; the cut-off voltage is open
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: E-01, E-12
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Critical electrical holds
+  linked_rules:
+  - ENG-ELEC-007
+  companion_refs:
+  - S6.18
+  - S6.19
+- id: K178
+  record_type: proposed
+  name: Documented continuous load against branch rating (desk estimate)
+  domain: electrical
+  definition: Free share of the lowest rating in each branch path, computed from documented continuous load figures. A loading figure, not a safety limit.
+  formula: (lowest rating in the path - documented continuous load) / lowest rating in the path, per branch; the minimum is reported
+  numerator: rating minus load
+  denominator: lowest of fuse, conductor and connector rating in the path
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: BOM fuse rows and load figures; datasheets
+  tool: Python calculation
+  tool_version: '3.12'
+  command: python3 tools/ci/power_budget.py (to be written)
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 'fuse rating only: traction 67, each arm 50 (17 for the 10 s envelope), lift 53, RSD-60G-5 input 32 at 20 V and full output, charge 33; compute, fan and stop feeds not computable'
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9; RSD-60 specification 2026-07-09
+    method: 'desk estimate: 13 A of 40 A, 15 A and 25 A of 30 A, 7 A of 15 A, 60 W / 0.88 / 20 V = 3.4 A of 5 A, 20 A of 30 A; conductor and connector ratings are not in the table'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 20
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 20 percent is a candidate until the electrical owner sets it from the worst-case analysis
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: desk estimate or presence count that the owner has not approved as a quality score
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Electrical
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: fuse rows
+  linked_rules:
+  - ENG-ELEC-008
+  companion_refs:
+  - S6.08
+  - PT.40
+- id: K179
+  record_type: proposed
+  name: Measured continuous branch current margin
+  domain: electrical
+  definition: Free share of the lowest rating in each branch path at the measured worst-case continuous current.
+  formula: (lowest rating in the path - measured continuous current) / lowest rating in the path, per branch; the minimum is reported
+  numerator: rating minus measured current
+  denominator: lowest rating in the branch path
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: signed bench record at L4
+  tool: calibrated DC logger
+  tool_version: instrument in the record
+  command: 'none: bench procedure of the electrical owner'
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 20
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: no bench measurement exists
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Electrical
+  linked_rules:
+  - ENG-ELEC-008
+  companion_refs:
+  - S6.08
+  - PT.40
+- id: K180
+  record_type: proposed
+  name: Converter output margin (desk estimate)
+  domain: electrical
+  definition: Free share of the rated continuous output of each DC-DC converter at the documented load.
+  formula: (rated output - documented load) / rated output, per converter
+  numerator: rated output minus load
+  denominator: rated continuous output of the converter
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: BOM rows and converter datasheets
+  tool: Python calculation
+  tool_version: '3.12'
+  command: python3 tools/ci/power_budget.py (to be written)
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 'RSD-60G-5: about 80 with the loads listed in the BOM (2.2 A of 12 A; list incomplete); Option B traction converter of the procurement list: 25 at both drivers'' rated 7.5 A (15 A of 20 A)'
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9; RSD-60 specification 2026-07-09; DDR-480 specification 2026-09-10
+    method: desk estimate from rated values; no load was measured
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 25
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 25 percent is a candidate
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: desk estimate or presence count that the owner has not approved as a quality score
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Electrical
+  linked_rules:
+  - ENG-ELEC-008
+  companion_refs:
+  - S6.09
+  - PT.41
+- id: K181
+  record_type: proposed
+  name: Thermal headroom of the hot-parts list
+  domain: electrical
+  definition: Smallest difference between the derated temperature limit and the measured temperature at worst-case load over the hot-parts list.
+  formula: derated limit - measured temperature, minimum over the list
+  numerator: limit minus measured temperature
+  denominator: hot-parts list
+  unit: C
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: signed bench record at L4
+  tool: thermocouple logger or thermal camera
+  tool_version: instrument in the record
+  command: 'none: bench procedure of the electrical owner'
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 15
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 15 C is a candidate; no temperature has been measured
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Electrical
+  linked_rules:
+  - ENG-ELEC-009
+  companion_refs:
+  - S6.10
+  - PT.42
+- id: K182
+  record_type: proposed
+  name: Transient classes with a signed bench record
+  domain: electrical
+  definition: Number of the six transient classes (precharge, inrush, brownout, regeneration and load dump, reverse polarity, BMS cut-off) that have a signed bench record for the released configuration.
+  formula: count of classes with a signed record
+  numerator: classes with a record
+  denominator: six transient classes
+  unit: n of 6
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: release evidence folder
+  tool: presence check
+  tool_version: n/a
+  command: none today
+  cadence: per_release
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: Drive folder BOM and schematics, 07 Evidence and open items, listing of 13 Dec 2026
+    method: the folder holds host-test logs, a rebuild log and a note that Renode was not run; no bench record of a transient; BOM 7.17-G lists first-power measurements as to do
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 6
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: whether this feeds release readiness is an owner decision
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: safety-approvers
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Open points and owners
+  linked_rules:
+  - ENG-ELEC-010
+  companion_refs:
+  - S6.07
+  - S6.16
+  - S6.17
+- id: K183
+  record_type: proposed
+  name: Open electrical hold points
+  domain: electrical
+  definition: Electrical holds that are open, and holds without an owner or a closure evidence type.
+  formula: count of open holds; count of holds without owner or evidence type
+  numerator: open holds
+  denominator: all electrical holds
+  unit: count
+  direction: informational
+  aggregation: per_robot
+  data_source: Option B electrical release register; BOM column Engineering disposition
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_measure.py <workbook.xlsx>
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 'E-register: 12 HOLD and 1 NOT FITTED of 13; BOM hardware rows on hold: 27 (15 Candidate / hold, 8 HOLD / alternate, 3 Wait for order code, 1 Selection pending)'
+    date: '2026-12-13'
+    revision: Option B register of 6 Dec 2026; BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: read of the register table; disposition count by script bom_measure.py
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: information for the release decision; no target
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Option B electrical and BOM release register ([electrical-owner])
+    revision: 6 Dec 2026
+    location: section 3, E-01 to E-13; section 4 pin register
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: Hardware BOM, column Engineering disposition
+  linked_rules:
+  - ENG-ELEC-012
+  companion_refs:
+  - S6.11
+- id: K184
+  record_type: proposed
+  name: Safety-circuit facts on which current sources disagree
+  domain: electrical
+  definition: Facts about the stop chain, contactors, brakes, E-stop, reset, precharge, BMS fault path and regulated rails that two current sources state differently.
+  formula: count of facts with at least two differing current statements
+  numerator: facts with a disagreement
+  denominator: safety-circuit facts in the fact list
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: decisions.yaml, issue 104, BOM in force, procurement list, schematic sheets, actuator ledger
+  tool: check_decisions.py plus a fact table
+  tool_version: as pinned in openAMRobot/.github
+  command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository <name>
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 11
+    date: '2026-12-13'
+    revision: register b3002a1e; issue 104 of 7 Dec 2026; BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9; procurement list of 7 Dec 2026 (comparison of 8 Dec); actuator ledger 21a82d9d
+    method: 'manual comparison, listed in evidence/ELEC.md finding F-ELEC-03: stop scope, brake supply, stop operators, reset operator, safety relay, contactors, regulated 24 V rails, BMS fault path, lift supply in the ledger, lift stop sensors, sonar part'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: each disagreement is resolved by the owners, never by the Steward
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: safety-approvers
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github issue 104, owner decisions of 26 Nov to 7 Dec 2026
+    revision: open, 7 Dec 2026
+    location: Decisions register entry
+    url: https://github.com/openAMRobot/.github/issues/104
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1e (11 Dec 2026); register content unchanged since 10 Nov 2026 per issue 104
+    location: whole document
+  - ref: Procurement BOM of 7 Dec 2026 compared with BOM 7.17-F (project folder, Evans_update_2026-12-08/COMPARE_with_7.17-F.md)
+    revision: 8 Dec 2026
+    location: whole document
+  linked_rules:
+  - ENG-ELEC-011
+  companion_refs:
+  - S6.13
+  - S6.14
+- id: K185
+  record_type: proposed
+  name: Harness rows released for cutting
+  domain: electrical
+  definition: Share of fitted harness rows with both endpoints, conductor, protective device and a length measured on the robot.
+  formula: rows complete and measured / fitted rows
+  numerator: complete and measured rows
+  denominator: fitted harness rows of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: BOM workbook tab Harness endpoints; Option B wire schedule
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_parity.py <workbook.xlsx>
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 0 of 43 fitted rows; 28 with estimated or to-be-measured length, 8 with an open pin or connector, 2 marked DO NOT WIRE
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: script bom_parity.py on tab Harness endpoints (45 rows, 2 not fitted)
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 100 percent before a harness is cut
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tab Harness endpoints
+  linked_rules:
+  - ENG-ELEC-013
+  companion_refs:
+  - S6.11
+- id: K186
+  record_type: proposed
+  name: Electrical FMEA rows above the action threshold that are tracked
+  domain: electrical
+  definition: Share of FMEA rows at or above the action threshold that have a backlog item or a signed acceptance.
+  formula: tracked rows / rows at or above the threshold
+  numerator: rows with a backlog item or acceptance
+  denominator: FMEA rows at or above the action threshold
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_robot
+  data_source: electrical FMEA sheet
+  tool: Python check
+  tool_version: '3.12'
+  command: python3 tools/ci/check_fmea.py (to be written)
+  cadence: per_document_issue
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'no FMEA exists: 0 search hits in the organization and none in the Drive folder on 13 Dec 2026'
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: 'safety or release-blocker indicator: shown on its own, never averaged into an index'
+  owner: safety-approvers
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-ELEC-014
+  companion_refs:
+  - S6.11
+- id: K187
+  record_type: proposed
+  name: Order rows with an exact part number
+  domain: procurement
+  definition: Share of order rows that name an exact manufacturer part number, order code or drawing number.
+  formula: rows with an exact identifier / all order rows
+  numerator: rows with an exact identifier
+  denominator: order rows of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: BOM workbook tab Order list
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_measure.py <workbook.xlsx> --list
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 57.1 (36 of 63); Option A 61.8 (34 of 55); Option B 55.9 (33 of 59)
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: 'script bom_measure.py: a row counts as undefined when the identifier cell contains TBD, pending, missing, open, candidate, required, not yet, choose, per routes, build-to-spec, proposed or a functional description'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 100 percent for a BOM called final
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: procurement-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  - ref: BOM 7.17-G engineering candidate (Drive, BOM and schematics, 02 BOM and electrical)
+    revision: 7 Dec 2026, md5 aceeb1b9f21dcd91360ba187df3892c4, NOT PROCUREMENT-FINAL
+    location: tab Order list
+  linked_rules:
+  - ENG-PROC-001
+  companion_refs:
+  - S6.21
+- id: K188
+  record_type: proposed
+  name: Order rows with a named supplier or route
+  domain: procurement
+  definition: Share of order rows whose supplier field names a supplier or route, not a placeholder.
+  formula: rows with a named supplier / all order rows
+  numerator: rows with a named supplier
+  denominator: order rows of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: BOM workbook tab Order list (private column)
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_measure.py <workbook.xlsx>
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 95.2 (60 of 63); field filled in 63 of 63
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: script bom_measure.py; the script prints counts only, no supplier name
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 100 percent is the companion candidate
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: procurement-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-PROC-002
+  companion_refs:
+  - S6.21
+- id: K189
+  record_type: proposed
+  name: Order rows with dated price evidence
+  domain: procurement
+  definition: Share of order rows with a numeric unit price and a dated evidence entry. Presence only; no amount leaves the private workbook.
+  formula: rows with a numeric price / all order rows
+  numerator: rows with a numeric price
+  denominator: order rows of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: BOM workbook tab Order list (private columns)
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_measure.py <workbook.xlsx>
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 30.2 (19 of 63); 44 rows say RFQ
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: script bom_measure.py; prints counts only
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 95
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 95 percent is the companion candidate; catalogue prices are not quotations
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: procurement-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-PROC-002
+  companion_refs:
+  - S6.22
+- id: K190
+  record_type: proposed
+  name: Purchased rows with a recorded lifecycle state
+  domain: procurement
+  definition: Share of purchased rows with a lifecycle state and the date it was checked.
+  formula: rows with state and date / purchased rows
+  numerator: rows with lifecycle state and date
+  denominator: purchased rows of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: BOM workbook
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_measure.py <workbook.xlsx>
+  cadence: monthly
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: the order list has no lifecycle column (header check by script)
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: target is a proposal
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: procurement-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-PROC-003
+  companion_refs:
+  - S6.24
+- id: K191
+  record_type: proposed
+  name: Purchased rows with an approved alternate or an accepted single-source note
+  domain: procurement
+  definition: Share of purchased rows that name an alternate approved by the row owner, or state that single sourcing is accepted and why.
+  formula: rows with alternate or note / purchased rows
+  numerator: rows with an alternate or a note
+  denominator: purchased rows of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: BOM workbook
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_measure.py <workbook.xlsx>
+  cadence: monthly
+  baseline:
+    state: MEASURED
+    value: '0.7 (1 of 146 hardware rows: the lift column has a conditional fallback)'
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: 'script bom_measure.py: no alternates column; text search for fallback or second source finds MEC-020 only'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: target is a proposal
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: procurement-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-PROC-003
+  companion_refs:
+  - S6.25
+- id: K192
+  record_type: proposed
+  name: Order rows that depend on one named part without an alternate
+  domain: procurement
+  definition: Order rows that name exactly one part and have neither an approved alternate nor an accepted single-source note.
+  formula: count of such rows
+  numerator: rows with one part and no alternate
+  denominator: order rows of the variant
+  unit: count
+  direction: lower_is_better
+  aggregation: per_release
+  data_source: BOM workbook
+  tool: Python, openpyxl
+  tool_version: 3.12, 3.1
+  command: python3 -I bom_measure.py <workbook.xlsx>
+  cadence: monthly
+  baseline:
+    state: MEASURED
+    value: 'Option A: 33 of 55 order rows; 21 further rows are not yet defined'
+    date: '2026-12-13'
+    revision: BOM 7.17-G engineering candidate, 7 Dec 2026, md5 aceeb1b9
+    method: 'derived from the script counts: 34 rows with an exact part, minus the lift column that has a fallback. Which of the 33 are a real supply risk is a judgement of the procurement owner'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: no target before the procurement owner classifies the rows
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: desk estimate or presence count that the owner has not approved as a quality score
+  owner: procurement-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-PROC-003
+  companion_refs:
+  - S6.23
+- id: K193
+  record_type: proposed
+  name: BOM issues presented as current
+  domain: procurement
+  definition: Distinct BOM issues that the register, the repositories, Drive or the documentation present as the current one.
+  formula: count of distinct issues presented as current
+  numerator: distinct current issues
+  denominator: sources that name a BOM issue as current
+  unit: count
+  direction: target_band
+  aggregation: org
+  data_source: decisions.yaml; platform-hw manufacturing/bom; Drive folder; issue 104
+  tool: check_decisions.py; folder listing
+  tool_version: as pinned
+  command: python3 tools/check_decisions.py ...; sha256sum <workbook>
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 5
+    date: '2026-12-13'
+    revision: register b3002a1e; platform-hw 54ebd606; Drive listing of 13 Dec 2026; issue 104; procurement list of 7 Dec 2026
+    method: 'count: 7.14 (register), 7.15 (public workbook in platform-hw), 7.17-F (reference in issue 104 and the docs), 7.17-G (engineering candidate on Drive), procurement list without issue number'
+    measured_by: review agent ELEC, read-only
+  thresholds:
+    minimum: 1
+    target: 1
+    advanced: 1
+    basis: none
+    baseline_required: true
+    note: one issue in force is the definition of a baseline, not a tuned number
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: deterministic document check
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1e (11 Dec 2026); register content unchanged since 10 Nov 2026 per issue 104
+    location: BOM-ISSUE-IN-FORCE
+  - ref: openAMRobot/.github issue 104, owner decisions of 26 Nov to 7 Dec 2026
+    revision: open, 7 Dec 2026
+    location: Decisions register entry
+    url: https://github.com/openAMRobot/.github/issues/104
+  linked_rules:
+  - ENG-PROC-005
+  companion_refs:
+  - S6.02
+- id: K194
+  record_type: proposed
+  name: Order rows with a complete landed-cost entry
+  domain: procurement
+  definition: Share of order rows for which part cost, freight, duty, tooling share, labour, yield loss and service share are entered in the private cost model.
+  formula: rows with all cost elements / all order rows
+  numerator: rows with all cost elements
+  denominator: order rows of the variant
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: private cost model
+  tool: spreadsheet
+  tool_version: n/a
+  command: 'none: run by the procurement owner'
+  cadence: monthly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: research indicator; a 5 to 10 percent saving is measured only against a complete model
+  class: research_target
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: desk estimate or presence count that the owner has not approved as a quality score
+  owner: procurement-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S6
+    revision: 0.2 of 13 Dec 2026
+    location: Electronics and procurement
+  linked_rules:
+  - ENG-PROC-006
+  companion_refs:
+  - S6.26
+  - S6.27

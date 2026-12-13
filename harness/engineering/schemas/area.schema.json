@@ -1,0 +1,47 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "area.schema.json",
+ "title": "Area of the existing 18-area standard",
+ "$comment": "Written by tools/engineering_registry.py import from existing/existing_maturity_and_missions.yaml",
+ "type": "object",
+ "required": [
+  "number",
+  "name",
+  "requirements",
+  "registry_status",
+  "enforcement"
+ ],
+ "properties": {
+  "number": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "name": {
+   "type": "string",
+   "minLength": 3
+  },
+  "requirements": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "m3_indicators": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "registry_status": {
+   "const": "PROPOSED",
+   "description": "Every registry record is a proposal until its owner approves it."
+  },
+  "enforcement": {
+   "enum": [
+    "unarmed",
+    "armed"
+   ],
+   "description": "unarmed: nothing evaluates this record as a gate. armed is refused by tools/engineering_registry.py validate until the owner arms it in a reviewed PR."
+  }
+ }
+}
