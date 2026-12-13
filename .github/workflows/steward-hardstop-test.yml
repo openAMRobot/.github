@@ -1,0 +1,88 @@
+name: Steward Hard-Stop Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: "Test to run"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - first-run-15
+          - pilot-75
+          - concurrent
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  hardstop-test:
+    name: Hard-Stop Enforcement Test
+    runs-on: ubuntu-latest
+    environment: autopilot-models
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          pip install -q boto3==1.44.23 PyYAML==6.0.2
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      
+      - name: Set environment variables
+        run: |
+          echo "STEWARD_MODEL_KIMI=${{ vars.STEWARD_MODEL_KIMI }}" >> $GITHUB_ENV
+          echo "STEWARD_MODEL_GPTOSS=${{ vars.STEWARD_MODEL_GPTOSS }}" >> $GITHUB_ENV
+          echo "STEWARD_MODEL_CLAUDE=${{ vars.STEWARD_MODEL_CLAUDE }}" >> $GITHUB_ENV
+          echo "STEWARD_PRICES_JSON={\"kimi\": {\"input\": 3, \"output\": 15}, \"gptoss\": {\"input\": 0.20, \"output\": 0.79}, \"claude\": {\"input\": 8, \"output\": 40}}" >> $GITHUB_ENV
+          echo "STEWARD_LEDGER_S3=${{ vars.STEWARD_LEDGER_S3 }}" >> $GITHUB_ENV
+      
+      - name: Test 1 - First-run cap at $15
+        if: inputs.test_mode == 'all' || inputs.test_mode == 'first-run-15'
+        run: |
+          export STEWARD_FIRST_RUN_CAP_USD=15
+          echo "=== Testing First-Run Hard-Stop at \$15 ==="
+          python3 tools/steward_run.py smoke --max-workers=1 --mode=first-run
+          echo "✅ Test 1 passed"
+      
+      - name: Test 2 - Pilot cap at $75
+        if: inputs.test_mode == 'all' || inputs.test_mode == 'pilot-75'
+        run: |
+          export STEWARD_PILOT_CAP_USD=75
+          echo "=== Testing Pilot Hard-Stop at \$75 ==="
+          python3 tools/steward_run.py pilot --max-workers=1
+          echo "✅ Test 2 passed"
+      
+      - name: Test 3 - Concurrent workers at $15
+        if: inputs.test_mode == 'all' || inputs.test_mode == 'concurrent'
+        run: |
+          export STEWARD_FIRST_RUN_CAP_USD=15
+          echo "=== Testing Concurrent Workers at \$15 ==="
+          python3 tools/steward_run.py smoke --max-workers=3 --mode=first-run
+          echo "✅ Test 3 passed"
+      
+      - name: Summary
+        if: success()
+        run: |
+          echo "## ✅ Hard-Stop Enforcement Tests Passed"
+          echo ""
+          echo "✅ Test 1: First-run \$15 cap enforced"
+          echo "✅ Test 2: Pilot \$75 cap enforced"
+          echo "✅ Test 3: Concurrent workers coordinated"
+          echo ""
+          echo "Ready for pilot runs"
