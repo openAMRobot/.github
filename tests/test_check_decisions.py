@@ -7,6 +7,7 @@ document.
 import contextlib
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -38,6 +39,15 @@ def setUpModule():
     unittest.addModuleCleanup(patcher.stop)
     for key in ("GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", "WATCHDOG_ANNOTATION", "WATCHDOG_ANNOTATIONS"):
         os.environ.pop(key, None)
+
+
+class RegisterLoading(unittest.TestCase):
+    def test_duplicate_source_keys_fail_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "decisions.yaml"
+            path.write_text("schema_version: 1\nsources:\n  P-03-rev20.6: first\n  P-03-rev20.6: second\n", encoding="utf-8")
+            with self.assertRaisesRegex(cd.DecisionError, "duplicate mapping key"):
+                cd.load_decisions(path)
 
 
 class FixtureMatrix(unittest.TestCase):
@@ -262,6 +272,19 @@ decisions:
                 with self.assertRaisesRegex(cd.DecisionError, expected):
                     cd.load_decisions(self.write(text))
 
+    def test_unless_scope_sentence(self):
+        text = self.BASE.replace("check: [{pattern: '(?P<found>x)'}]",
+                                 "check: [{pattern: '(?P<found>\\bxx\\b)', unless: 'never', unless_scope: sentence}]")
+        decisions = cd.load_decisions(self.write(text))
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.md").write_text("Never xx here. But xx there.\nNever xx; never xx.\n", encoding="utf-8")
+            lines = [f["line"] for f in cd.scan(tmp, decisions)[0]]
+        self.assertEqual(lines, [1])
+        with self.assertRaisesRegex(cd.DecisionError, "unless_scope must be one of"):
+            cd.load_decisions(self.write(text.replace("unless_scope: sentence", "unless_scope: file")))
+        self.assertEqual(cd.unless_text("A b. C d; e f", 6, "sentence"), "C d;")
+        self.assertEqual(cd.unless_text("A b. C d; e f", 6, None), "A b. C d; e f")
+
     def test_owner_and_reviewer_must_be_maintainers_roles(self):
         with self.assertRaisesRegex(cd.DecisionError, "owner 'somebody' is not a role"):
             cd.load_decisions(self.write(self.BASE.replace("owner: platform-lead", "owner: somebody")),
@@ -396,6 +419,81 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("docs/a.md", "An uncertified button is fine for prototypes.\n", "x"),
                          ["SAFETY-PROCUREMENT"])
 
+    def test_wiring_not_in_the_cover_slot(self):
+        # P-03 rev20.4 item 28 (8 Nov 2026): no cable or busbar in the slot between the panel upper edges and the cover, none on a
+        # panel edge; upper-body cables through the two openings beside the lift.
+        repo = "openamrobot-docs"
+        for text in ("The side trunk cable runs along the cover slot to the rear.\n",
+                     "The side trunk cable runs along the cover slot zone to the rear.\n",   # review on #90: a word elsewhere must not exempt it
+                     "The harness runs through the cover slot; the mast is nearby.\n",
+                     "The harness runs through the cover slot in the rear cover skirt.\n",
+                     "The cable runs along the cover slot in the rear panel area.\n",
+                     "The wiring runs through the cover slot on the front panel.\n",
+                     "The BMS busbar rises across the side slot to the tray.\n",
+                     "The trunk cable lies on the upper edge of the side panel.\n",
+                     # third review on #90: a named cover slot followed by a location is still the cover slot
+                     "The harness runs through the cover slot.\n",
+                     "The harness runs through the cover slot in the rear cover skirt.\n",
+                     "The cable runs along the cover slot in the rear panel area.\n",
+                     "The wiring runs through the cover slot on the front panel.\n",
+                     # an unqualified slot followed by a cover, panel or base location is the cover slot too
+                     "The cable runs in the slot in the rear cover skirt.\n",
+                     "The cable runs in the slot of the rear panel area.\n",
+                     "The harness runs along the slot on the side panels.\n",
+                     # an allowed route and a prohibited one in one sentence or one line
+                     "The motor leads pass through the slot in the electronics bracket and the trunk cable runs along the cover slot.\n",
+                     "The motor leads pass through the slot in the electronics bracket, while the side trunk harness runs through the cover slot.\n",
+                     "Upper-body cables enter through the two openings left and right of the lift; the trunk cable runs along the cover slot.\n",
+                     "No cable runs in the cover slot at the front. The trunk cable runs along the cover slot at the rear.\n",
+                     "The rear cable was rerouted in October. The harness runs through the cover slot on the front panel.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["WIRING-ROUTING"], text)
+        for text in ("No cable runs in the cover slot.\n",
+                     "The motor leads pass through the slot in the electronics bracket.\n",
+                     "The branch leads pass through the slot in the centre-bracket side wall.\n",
+                     "The sensor cable runs in the slot of the static column.\n",
+                     "The sensor cable runs in the slot of the static column bracket.\n",
+                     "The lift leads pass through the slot in the mast adapter bracket.\n",
+                     "The harness is clipped in the slot of the aluminium extrusion profile.\n",
+                     "Sleeve P-clips sit in the T-slot of the static column.\n",
+                     "Upper-body cables enter the base through the two openings left and right of the lift.\n",
+                     # clearly historical text
+                     "Until 8 Nov 2026 the trunk cable ran along the cover slot (superseded by P-03 rev20.5 item 29).\n",
+                     "The harness was routed through the cover slot in the rear cover skirt in the October model.\n",
+                     "Historical: the cable runs along the cover slot on the front panel (CAD Rev A).\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+        by_id = {d["id"]: d for d in self.decisions}
+        values = " ".join(by_id["WIRING-ROUTING"]["values"])
+        for phrase in ("lower edge of the top cover", "upper edges of the side, front and rear panels", "two openings left and right of the lift",
+                       "at the rear (no LiDAR)", "chassis and the cover do not change",
+                       "scripts/roadmap_model/slot_rule.py", "exact segment test"):
+            self.assertIn(phrase, values)
+        self.assertNotIn("sampled every", values)   # the docs check is an exact segment test, not a sampling step
+
+    def test_bom_7_15_is_the_roadmap_extract_source_not_canonical(self):
+        # Owner review of docs #84 (10 Nov 2026): the public roadmap parts extract comes from BOM Issue 7.15; Issue 7.14 stays the
+        # canonical procurement baseline until the BOM owner confirms 7.15.
+        d = {d["id"]: d for d in self.decisions}["BOM-ISSUE-IN-FORCE"]
+        self.assertIn("Issue 7.14", d["value"])
+        self.assertEqual(d["public_extract"]["source"], "BOM-Issue-7.15")
+        self.assertTrue(d["public_extract"]["canonical"].startswith("no:"))
+        data = yaml.load((ROOT / "decisions.yaml").read_text(encoding="utf-8"), Loader=cd.RegisterLoader)
+        self.assertIn("source of the public roadmap parts extract", data["sources"]["BOM-Issue-7.15"]["title"])
+        self.assertEqual(self.ids("docs/a.md", "The canonical BOM is Issue 7.15.\n", "x"), ["BOM-ISSUE-IN-FORCE"])
+        self.assertEqual(self.ids("docs/a.md", "Hardware page PARTS imported from BOM Issue 7.15 (roadmap extract).\n", "x"), [])
+
+    def test_receiver_frame_20_mm_sides_15_mm_above(self):
+        # P-03 rev20.4 item 28 (8 Nov 2026): no metal within 20 mm of the receiver sides (plastic frame), 15 mm above.
+        repo = "openamrobot-docs"
+        for text in ("No metal within 15 mm of any side of the receiver.\n", "Keep a 15 mm offset from any side of the receiver.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["CHARGING"], text)
+        for text in ("No metal within 20 mm of the receiver sides; parts above it sit 15 mm above its top.\n",
+                     "The 15 mm from any side was replaced by the 20 mm plastic frame.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+        values = " ".join({d["id"]: d for d in self.decisions}["CHARGING"]["values"])
+        for phrase in ("20 +-10 mm", "within 20 mm of the receiver sides", "plastic frame screwed to the steel base sheet", "designed by the mechanical owner",
+                       "15 mm above its top"):
+            self.assertIn(phrase, values)
+
     def test_tof_pitch_is_10_degrees(self):
         # Alex decision 20 Oct 2026: ToF cliff pitch 10 degrees down; 20 degrees is superseded.
         self.assertEqual(self.ids("docs/a.md", "The TF-Luna is pitched 20 degrees down.\n", "openamrobot-docs"), ["NEAR-FIELD-FRAMES"])
@@ -426,13 +524,20 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("docs/a.md", "BOM per P-03 rev18.1 line 7.\n", "x"), ["BOM-ISSUE-IN-FORCE"])
         self.assertEqual(self.ids("docs/a.md", "Issue 7.6 is canonical; Issue 6 is superseded.\n", "x"), [])
 
-    def test_bom_issue_7_10_in_force(self):
+    # P-03 rev20.2 item 26: BOM Issue 7.14 is canonical; Issue 7.10 and 7.11 are retired.
+    def test_bom_issue_7_14_in_force(self):
         for text in ("The canonical BOM is Issue 7.\n", "BOM Issue 7.1 is the BOM of record.\n",
-                     "BOM Issue 7.8 is canonical.\n", "BOM Issue 7.9 is canonical.\n"):
+                     "BOM Issue 7.8 is canonical.\n", "BOM Issue 7.9 is canonical.\n",
+                     "BOM Issue 7.10 is canonical.\n", "BOM Issue 7.11 is the BOM in force.\n",
+                     "The canonical BOM is Issue 7.11.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), ["BOM-ISSUE-IN-FORCE"], text)
-        for text in ("BOM Issue 7.10 is canonical.\n", "Issue 7.8 was canonical until Issue 7.10 superseded it.\n",
-                     "The earlier canonical BOM was Issue 7.8.\n"):
+        for text in ("BOM Issue 7.14 is canonical.\n", "Issue 7.10 was canonical until Issue 7.14 superseded it.\n",
+                     "The earlier canonical BOM was Issue 7.11.\n", "The canonical BOM is Issue 7.14.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
+        by_id = {d["id"]: d for d in self.decisions}
+        retired = [s["value"] for s in by_id["BOM-ISSUE-IN-FORCE"]["supersedes"]]
+        self.assertIn("Issue 7.10", retired)
+        self.assertIn("Issue 7.11", retired)
 
     # P-03 rev19.2 item 20 (E-01 rev1.1): each check flags the stale wording and accepts a
     # sentence that labels it as superseded, removed or legacy.
@@ -504,6 +609,115 @@ class RealRegister(unittest.TestCase):
         for text in ("Plug-presence switch PWR-020 (removed, superseded by wireless charging).\n",
                      "Charging uses the TZBOT WCM-500-24 at 28.4 V.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+
+    # Alex decision 2026-11-02: manual SB50 charging with the Daly charger at any time; wireless prepared.
+    def test_daly_charger_is_not_bench_only(self):
+        repo = "openamr-platform-hw"
+        for text in ("The Daly 28.4 V / 20 A charger is bench only.\n",
+                     "Bench-only charging with the Daly PWR-005.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["CHARGING"], text)
+        for text in ("Manual charging through SB50 with the Daly 28.4 V / 20 A charger at any time.\n",
+                     "The Daly charger was bench only (superseded on 2 Nov 2026).\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+        by_id = {d["id"]: d for d in self.decisions}
+        values = " ".join(by_id["CHARGING"]["values"])
+        for phrase in ("prepared in OpenAMRobot 2.0", "170 x 150 x 52 mm", "bottom 2 mm below the base sheet (about 50 mm above the floor)",
+                       "KCHG", "installed physically later", "available at any time", "turns 180 degrees"):
+            self.assertIn(phrase, values)
+        self.assertIn("turns 180 degrees", by_id["DOCK-NO-CONTACTS"]["value"])
+
+    def test_battery_in_two_trays(self):
+        for text in ("Battery: a single row of 8 cells across the robot.\n",
+                     "The 8 LF105 cells across the robot at the rear.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), ["BATTERY-PLACEMENT"], text)
+        for text in ("8 x LF105 in two removable trays of 4 cells in the rear side pockets, joined by PWR-018.\n",
+                     "The single row of 8 cells was replaced by two trays.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
+
+    def test_2026_11_08_baseline_checks(self):
+        # P-03 rev20.6 item 30 (decision baseline of 8 Nov 2026): new and changed patterns
+        cases = [
+            ("config/ekf.yaml", "    imu0: /imu/data\n", "openamr-platform-sw", ["IMU-TOPIC-OWNERSHIP"]),
+            ("config/ekf.yaml", "    imu0: /imu/data_raw\n", "openamr-platform-sw", []),
+            ("docs/a.md", "The 2.0 compute is the Jetson Orin NX 16 GB on a reComputer Robotics J401.\n", "x", ["COMPUTE"]),
+            ("docs/a.md", "Jetson Orin NX 8 GB on the Robotics 104 (was 16 GB on the Robotics J401).\n", "x", []),
+            ("docs/a.md", "The foot is fixed with four screws on a 224 x 40 mm pattern.\n", "x", ["LIFT"]),
+            ("docs/a.md", "The foot is fixed through the 260 x 30 mm tabs; 224 x 40 mm is DOLD-internal.\n", "x", []),
+            ("docs/a.md", "Stop sensors IME12-04BNSZC0S, PNP 24 V.\n", "openamr-upperbody-fw", ["UPPERBODY-CONTROLLER"]),
+            ("docs/a.md", "Stop sensors IME12-04BNSZC0S, NPN NO, 10 to 30 V.\n", "openamr-upperbody-fw", []),
+            ("docs/a.md", "Build 1 uses a 0.3 m/s cap.\n", "x", ["SPEED-CEILING"]),
+            ("docs/a.md", "Resume restarts the last goal.\n", "openamr-platform-sw", ["STOP-RELEASE"]),
+            ("docs/a.md", "Resume never restarts the last goal; the operator sends a new goal.\n", "openamr-platform-sw", []),
+            ("docs/a.md", "A reconnect resumes motion.\n", "openamr-platform-sw", ["UI-LINK-LOSS"]),
+        ]
+        for name, text, repo, want in cases:
+            self.assertEqual(self.ids(name, text, repo), want, text)
+
+    def test_2026_11_02_values_recorded(self):
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        self.assertIn("Alex decision 2026-11-02", data["sources"])
+        self.assertIn("P-03 rev20.4 item 28", data["in_force"]["note"])
+        by_id = {d["id"]: d for d in self.decisions}
+        changed = ("CHARGING", "DOCK-NO-CONTACTS", "OPERATOR-PANEL", "TABLET-MOUNT", "HEAD-CAMERA-IDENTITY",
+                   "SAFETY-PROCUREMENT", "BATTERY-PLACEMENT", "LIFT", "FRAMES-REP105")
+        refined_3_nov = ("SAFETY-PROCUREMENT", "BATTERY-PLACEMENT")  # Alex decision 2026-11-03
+        refined_8_nov = ("TABLET-MOUNT", "HEAD-CAMERA-IDENTITY", "CHARGING", "LIFT")  # P-03 rev20.4 item 28 to rev20.6 item 30 (8 Nov 2026)
+        doc_8_nov = {"CHARGING": "P-03-rev20.5", "LIFT": "P-03-rev20.6"}  # LIFT: D-20 and D-21 (rev20.6 item 30)
+        for did in changed:
+            day = "2026-11-08" if did in refined_8_nov else "2026-11-03" if did in refined_3_nov else "2026-11-02"
+            doc = doc_8_nov.get(did, "P-03-rev20.4") if did in refined_8_nov else "Alex decision " + day
+            self.assertEqual(by_id[did]["source"]["document"], doc, did)
+            self.assertEqual(by_id[did]["date"], cd.as_date(day), did)
+            self.assertTrue(any("Alex decision 2026-11-02" in s["source"] for s in by_id[did]["supersedes"]), did)
+        lift = " ".join(by_id["LIFT"]["values"])
+        for phrase in ("verified in simulation", "IME12-04BNSZC0S", "120 / 295 / 470 mm",
+                       "425 x 100 x 10 mm, 6082-T6", "centre-frame arch", "260 x 30 mm", "DIN 7984 M8 x 14",
+                       "224 x 40 mm pattern is DOLD-internal", "350 x 140 x 10 mm", "NPN, normally open"):
+            self.assertIn(phrase, lift)
+        self.assertEqual(by_id["COMPUTE"]["source"]["document"], "P-03-rev20.5")
+        self.assertIn("Orin NX 8 GB", by_id["COMPUTE"]["value"])
+        self.assertIn("the EKF reads /imu/data_raw directly", " ".join(by_id["IMU-TOPIC-OWNERSHIP"]["values"]))
+        for did in ("STOP-RELEASE", "UI-LINK-LOSS", "UPPERBODY-CONTROLLER", "MASS-LEDGER"):
+            self.assertEqual(by_id[did]["source"]["document"], "P-03-rev20.6", did)
+        self.assertNotIn("lift approved in principle", by_id["LIFT"]["values"])
+        self.assertTrue(any("wheel radius 0.100 m" in v and "2 mm tyre compression" in v
+                            for v in by_id["FRAMES-REP105"]["values"]))
+        tablet = " ".join(by_id["TABLET-MOUNT"]["values"])
+        for phrase in ("55 mm lower", "40 mm on 2 Nov 2026", "10 mm below the Getac bottom edge", "no rotation and no landscape"):
+            self.assertIn(phrase, tablet)
+
+    def test_2026_11_03_values_recorded(self):
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        self.assertIn("Alex decision 2026-11-03", data["sources"])
+        by_id = {d["id"]: d for d in self.decisions}
+        safety = " ".join(by_id["SAFETY-PROCUREMENT"]["values"])
+        for phrase in ("K1/K2 decided: Gigavac GX11CAC", "LC1D80BD", "3RT2045", "do not fit"):
+            self.assertIn(phrase, safety)
+        battery = " ".join(by_id["BATTERY-PLACEMENT"]["values"])
+        for phrase in ("164 x 66 x 21 mm", "right side wall", "SafetyHub 150", "Blue Sea 5046", "busbars", "nothing on top of the cells"):
+            self.assertIn(phrase, battery)
+        self.assertIn("15 mm above its top", " ".join(by_id["CHARGING"]["values"]))   # 3 Nov gap above the receiver, kept on 8 Nov
+        self.assertIn("open U-ring guide", " ".join(by_id["LIFT"]["values"]))
+
+    def test_2026_11_08_item_30_values_recorded(self):
+        """P-03 rev20.6 item 30: D-20 lift fixing, D-21 backing plate (LIFT) and D-01 compute (COMPUTE)."""
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        self.assertIn("P-03-rev20.6", data["sources"])
+        by_id = {d["id"]: d for d in self.decisions}
+        lift = " ".join(by_id["LIFT"]["values"])
+        for phrase in ("260 x 30 mm", "DIN 7984 M8 x 14", "tapped in MEC-019", "350 x 140 x 10 mm", "internal to the DOLD assembly",
+                       "laser-cut tapped steel plate", "press-in nuts"):
+            self.assertIn(phrase, lift)
+        self.assertNotIn("four fixing screws on a 224 x 40 mm pattern", lift)
+        self.assertTrue(any("224 x 40 mm" in s_["value"] for s_ in by_id["LIFT"]["supersedes"]))
+        compute = by_id["COMPUTE"]
+        self.assertIn("Orin NX 8 GB", compute["value"])
+        self.assertIn("Robotics 104", compute["value"])
+        self.assertTrue(any("Orin NX 16 GB" in s_["value"] for s_ in compute["supersedes"]))
+        # Review of #90: ROADMAP.md names the decided module, the 8 GB Orin NX on the Robotics 104, not the J401.
+        roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
+        self.assertIn("Jetson Orin NX 8 GB on the reComputer Robotics 104", roadmap)
+        self.assertNotIn("J401", roadmap)
 
     def test_bms_run_ok_dropped(self):
         repo = "openamr-platform-fw"
@@ -643,9 +857,66 @@ class RealRegister(unittest.TestCase):
 
     def test_icm42688p_is_the_2_0_imu(self):
         for text in ("The ICM-42688-P is selected as the OpenAMRobot 2.0 IMU.\n",
-                     "ICM-42688-P (MIKROE-4237, SPI) is the baseline IMU; WHO_AM_I 0x47 at boot.\n"):
+                     "ICM-42688-P (TDK EV_ICM-42688-P, SPI4) is the baseline IMU; WHO_AM_I 0x47 at boot.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
         self.assertEqual(self.ids("docs/a.md", "The Gate A IMU is the MPU6050.\n", "x"), ["BASE-CONTROLLER-GATES"])
+
+    # P-03 rev20.2 item 26: the TDK EV_ICM-42688-P replaces the MIKROE-4237 board.
+    def test_mikroe_4237_is_superseded(self):
+        for text in ("ICM-42688-P (MIKROE-4237, SPI) is the baseline IMU.\n", "IMU board: MIKROE-4237 on SPI4.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), ["BASE-CONTROLLER-GATES"], text)
+        for text in ("MIKROE-4237 is superseded by the TDK EV_ICM-42688-P.\n",
+                     "The EV_ICM-42688-P replaces the MIKROE-4237 (same sensor).\n",
+                     "Historical: the IMU was on a MIKROE-4237.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
+        # Robot-description files are covered by FRAMES-REP105, without a duplicate finding.
+        self.assertEqual(self.ids("urdf/base.urdf.xacro", "<!-- imu_link: ICM-42688-P on MIKROE-4237 -->\n"),
+                         ["FRAMES-REP105"])
+        self.assertEqual(self.ids("urdf/base.urdf.xacro", "<!-- imu_link: EV_ICM-42688-P (replaces MIKROE-4237) -->\n"), [])
+        by_id = {d["id"]: d for d in self.decisions}
+        self.assertTrue(any("EV_ICM-42688-P" in v for v in by_id["FRAMES-REP105"]["values"]))
+        self.assertTrue(any("SPI4" in v and "EV_ICM-42688-P" in v for v in by_id["BASE-CONTROLLER-GATES"]["values"]))
+
+    # P-03 rev20.2 item 26: values recorded without a new pattern.
+    def test_rev20_2_values_in_force(self):
+        # P-03 rev20.2 values stay; P-03 rev20.6 (8 Nov 2026) is the addendum in force (item 30: Build 1 decision baseline).
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        self.assertEqual((data["in_force"]["source"], data["in_force"]["date"]), ("P-03-rev20.6", cd.as_date("2026-11-08")))
+        by_id = {d["id"]: d for d in self.decisions}
+        self.assertTrue(any("DDR-240B-24" in v and "F-LIFT 15 A" in v for v in by_id["POWER-RAILS"]["values"]))
+        self.assertTrue(any("6 Nm holding" in v for v in by_id["DRIVETRAIN"]["values"]))
+        self.assertNotIn("pending", by_id["DRIVETRAIN"]["fix_hint"])
+        self.assertTrue(any("holding test on the delivered unit" in v for v in by_id["LIFT"]["values"]))
+        self.assertIn("not a configuration ID", by_id["CONFIG-IDS"]["note"])
+        for did in ("BOM-ISSUE-IN-FORCE", "FRAMES-REP105", "BASE-CONTROLLER-GATES", "DRIVETRAIN", "LIFT"):
+            self.assertTrue(by_id[did]["supersedes"], did)
+        self.assertEqual((by_id["COMPONENT-AVAILABILITY"]["kind"], by_id["COMPONENT-AVAILABILITY"]["owner"]),
+                         ("limit", "platform-lead"))
+        self.assertEqual(by_id["TABLET-MOUNT"]["kind"], "configuration")
+
+    def test_component_availability(self):
+        for name in ("docs/BOM.md", "hw/procurement/parts.yaml", "bom/bom_2_0.yml"):
+            self.assertEqual(self.ids(name, "PSU-01 single-source part, selected.\n", "x"),
+                             ["COMPONENT-AVAILABILITY"], name)
+        for text in ("PSU-01 single-source part, named option next to PSU-02 (second-sourced).\n",
+                     "Selected: PSU-02; single-source alternative PSU-01 as an option.\n",
+                     "PSU-01 is single-source and not selected.\n"):
+            self.assertEqual(self.ids("docs/BOM.md", text, "x"), [], text)
+        # Outside BOM and procurement files the rule is not scanned.
+        self.assertEqual(self.ids("docs/a.md", "PSU-01 single-source part, selected.\n", "x"), [])
+
+    # Alex decision 2026-11-02: ZX80 portrait only on a fixed mount; no rotation, no landscape.
+    def test_tablet_mount(self):
+        for text in ("The ZX80 tablet default position is landscape.\n",
+                     "Tablet mount: landscape (default, 234 x 149.8 mm) or portrait (149.8 x 234 mm).\n",
+                     "The ZX80 sits on a rotatable mount.\n",
+                     "The tablet position is a configuration ID.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), ["TABLET-MOUNT"], text)
+        for text in ("The ZX80 tablet is in portrait (149.8 x 234 mm) on a fixed mount.\n",
+                     "The ZX80 tablet has no landscape position and no rotation.\n",
+                     "The rotatable mount with a landscape default is superseded.\n",
+                     "The tablet position is a mount setting, not a configuration ID.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 
     def test_mpu6050_explanatory_gate_a_text_is_accepted(self):
         # Text explaining why the Gate A chip is not an MPU6050 is not a finding.
@@ -719,20 +990,26 @@ class RealRegister(unittest.TestCase):
                      "Planning groups: arm, arm+lift.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 
-    def test_head_camera_lens_42_mm_ahead(self):
-        # P-03 rev20.0 item 18 (28 Oct 2026): lens 42 mm ahead of the arm mount point, was 22 mm.
+    def test_head_camera_lens_60_mm_ahead(self):
+        # P-03 rev20.4 item 28 (8 Nov 2026): lens 60 mm ahead of the arm mount point; 57 mm on 2 Nov, 42 mm in P-03 rev20.1 item 18, 22 mm before.
         repo = "openamrobot-docs"
-        for text in ("Head-camera lens 0.022 m ahead of and 0.223 m above the arm mount point.\n",
-                     "The ZED Mini lens sits 22 mm ahead of the shoulder.\n"):
+        for text in ("Head-camera lens 0.057 m ahead of and 0.223 m above the arm mount point.\n",
+                     "The ZED Mini lens sits 57 mm ahead of the arm mount.\n",
+                     "Head-camera lens 0.022 m ahead of and 0.223 m above the arm mount point.\n",
+                     "The ZED Mini lens sits 22 mm ahead of the shoulder.\n",
+                     "Head-camera lens 0.042 m ahead of and 0.223 m above the arm mount point.\n",
+                     "The ZED Mini lens sits 42 mm ahead of the arm mount.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), ["HEAD-CAMERA-IDENTITY"], text)
-        for text in ("Head-camera lens 0.042 m ahead of and 0.223 m above the arm mount point.\n",
-                     "The lens was 22 mm ahead of the shoulder before the 28 Oct correction.\n",
-                     "Lens 0.022 m ahead (superseded by 42 mm).\n",
+        for text in ("Head-camera lens 0.060 m ahead of and 0.223 m above the arm mount point.\n",
+                     "The lens was 57 mm ahead of the arm mount before the 8 Nov decision.\n",
+                     "Lens 0.042 m ahead (superseded by 60 mm).\n",
                      "Historical layout: lens 22 mm ahead of the shoulder.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+        by_id = {d["id"]: d for d in self.decisions}
+        self.assertIn("lens 0.060 m ahead of and 0.223 m above", " ".join(by_id["HEAD-CAMERA-IDENTITY"]["values"]))
 
     def test_head_camera_pitch_baseline_30(self):
-        # P-03 rev20.0 items 15 and 17 (28 Oct 2026): baseline pitch 30 degrees, hp30; was 25 degrees, hp25.
+        # P-03 rev20.1 items 15 and 17 (values of the rev20.0 28 Oct 2026 corrections): baseline pitch 30 degrees, hp30; was 25 degrees, hp25.
         repo = "openamr-upperbody-sw"
         self.assertEqual(self.ids("docs/a.md", "Head-camera pitch 15 to 35 degrees down, baseline 25 degrees.\n", repo),
                          ["HEAD-CAMERA-IDENTITY"])
@@ -755,11 +1032,127 @@ class RealRegister(unittest.TestCase):
                      "Chest E-stop: from the OpenArm kit.\n",
                      "Second E-stop from the OpenArm 2.0 kit.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), ["SAFETY-PROCUREMENT"], text)
-        for text in ("Second E-stop: Schneider XB4BS8445 with ZBE-102 on the rear face of the static lift column.\n",
+        for text in ("Second E-stop: Schneider XB4BS8445 with ZBE-102 on top of the moving adapter plate, button up.\n",
                      "The chest button was from the OpenArm kit.\n",
                      "Chest E-stop from the OpenArm kit (superseded by P-03 rev20.0 item 24).\n",
                      "It replaces the OpenArm kit button.\n",
                      "Historical: the OpenArm kit chest button.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+
+    def test_second_estop_on_the_adapter_plate(self):
+        # Alex decision 2026-11-02: second E-stop on top of the moving adapter plate; no longer on the static column.
+        repo = "openamrobot-docs"
+        for text in ("Second E-stop: Schneider XB4BS8445 with ZBE-102 on the rear face of the static lift column.\n",
+                     "The E-stop on the static column, close to its upper edge.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["SAFETY-PROCUREMENT"], text)
+        for text in ("Second E-stop on the adapter plate, behind the arm post; no longer on the static column.\n",
+                     "The second E-stop was on the static lift column (superseded).\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+        by_id = {d["id"]: d for d in self.decisions}
+        self.assertIn("0.90 / 1.08 / 1.25 m", " ".join(by_id["SAFETY-PROCUREMENT"]["values"]))
+
+    def test_p03_rev20_1_values_are_cited(self):
+        # Owner decision 30 Oct 2026: P-03 rev20.1 values stay cited (30 degrees, hp30, ZX80 panel);
+        # P-03 rev20.2 is in force from 1 Nov 2026 (test_rev20_2_values_in_force).
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(data["in_force"]["source"], "P-03-rev20.6")
+        self.assertIn("P-03-rev20.1", data["sources"])
+        by_id = {d["id"]: d for d in self.decisions}
+        self.assertEqual(by_id["CONFIG-IDS"]["source"]["document"], "P-03-rev20.1")
+        # Alex decision 2026-11-02 is the primary source; the rev20.1 values stay cited in the item.
+        expected = {"HEAD-CAMERA-IDENTITY": "P-03-rev20.4", "OPERATOR-PANEL": "Alex decision 2026-11-02"}
+        for did in ("HEAD-CAMERA-IDENTITY", "OPERATOR-PANEL"):
+            self.assertEqual(by_id[did]["source"]["document"], expected[did], did)
+            self.assertIn("P-03-rev20.1", by_id[did]["source"]["item"], did)
+        self.assertIn("baseline 30 degrees", " ".join(by_id["HEAD-CAMERA-IDENTITY"]["values"]))
+        self.assertIn("(baseline hp30)", " ".join(by_id["CONFIG-IDS"]["values"]))
+        self.assertIn("item 24", by_id["OPERATOR-PANEL"]["source"]["item"])
+        self.assertIn("ZX80", by_id["OPERATOR-PANEL"]["source"]["item"])
+
+    def test_ui_manual_velocity_input_is_proposed_and_not_scanned(self):
+        # Alex decision 30 Oct 2026; source PR openamr-platform-sw #90 open, so stored as open (Proposed).
+        by_id = {d["id"]: d for d in self.decisions}
+        entry = by_id["UI-MANUAL-VELOCITY-INPUT"]
+        self.assertEqual(entry["status"], "open")
+        self.assertTrue(entry["title"].startswith("Proposed:"))
+        bad = ("The UI publishes geometry_msgs/Twist on /ui/cmd_vel.\n",
+               "Call /safety/stop_lock_engage again to release the lock.\n",
+               "/safety/stop_lock uses best_effort QoS.\n")
+        good = ("The UI publishes geometry_msgs/TwistStamped on /ui/cmd_vel.\n",
+                "/safety/stop_lock_engage engages; /safety/stop_lock_release releases.\n",
+                "/safety/stop_lock is reliable and transient local.\n",
+                "/ui/cmd_vel is not geometry_msgs/Twist.\n")
+        for text in bad:
+            self.assertEqual(self.ids("docs/a.md", text, "openamrobot-ui"), [], text)
+            self.assertTrue(any(re.search(c["pattern"], text, re.IGNORECASE)
+                                and not re.search(c.get("unless") or "$^", text, re.IGNORECASE)
+                                for c in entry["check"]), text)
+        for text in good:
+            self.assertFalse(any(re.search(c["pattern"], text, re.IGNORECASE)
+                                 and not re.search(c.get("unless") or "$^", text, re.IGNORECASE)
+                                 for c in entry["check"]), text)
+
+    def test_safety_stopped_comes_only_from_the_hardwired_chain(self):
+        # Alex decision 30 Oct 2026: status vocabulary.
+        repo = "openamrobot-ui"
+        for text in ("Set SAFETY_STOPPED when /safety/stop_lock is true.\n",
+                     "A heartbeat timeout raises SAFETY_STOPPED.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["STATUS-VOCABULARY"], text)
+        for text in ("SAFETY_STOPPED comes only from the hardwired chain diagnostic.\n",
+                     "The stop lock shows STOPPED (SOFTWARE), not SAFETY_STOPPED.\n",
+                     "Robot states: READY, EXECUTING, WAITING, BLOCKED, RECOVERING, NEEDS_ASSISTANCE, SAFETY_STOPPED, FAULTED.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+
+    def test_software_stop_is_base_only_and_not_an_estop(self):
+        # Alex decision 30 Oct 2026 and E-01 rev1.5: E-stop means only the hardwired buttons.
+        repo = "openamrobot-ui"
+        for text in ("Press the software E-stop on the panel.\n",
+                     "The UI E-stop halts the robot.\n",
+                     "Stop (software) halts the base, both arms and the lift.\n",
+                     "Stop (software) is a safety function.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["STOP-SCOPE"], text)
+        for text in ("Stop (software), base-only: stops base motion.\n",
+                     "Target: Stop (software) will cover base, arms and lift.\n",
+                     "Stop (software) is a functional stop, not a safety function.\n",
+                     "There is no software E-stop; E-stop means the hardwired buttons.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+
+    def test_operator_panel_is_the_getac_zx80(self):
+        # P-03 rev20.1 item 24: Getac ZX80, 8 inch, 1920 x 1200; supersedes ZX10.
+        repo = "openamrobot-ui"
+        self.assertEqual(self.ids("docs/a.md", "Operator panel: Getac ZX10.\n", repo), ["OPERATOR-PANEL"])
+        for text in ("Operator panel: Getac ZX80, 8 inch, 1920 x 1200, portrait.\n",
+                     "The ZX10 was replaced by the ZX80.\n",
+                     "Getac ZX10 (superseded).\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+        by_id = {d["id"]: d for d in self.decisions}
+        self.assertIn("portrait only (149.8 mm wide x 234 mm tall) on a fixed mount", by_id["OPERATOR-PANEL"]["value"])
+
+    def test_zx80_portrait_only_no_landscape(self):
+        # Alex decision 2026-11-02: portrait only on a fixed mount; landscape or rotation presented as current is flagged.
+        repo = "openamrobot-ui"
+        good = ("Layout for the ZX80 in portrait.\n",
+                "The ZX80 default orientation is portrait.\n",
+                "ZX80: portrait only, no landscape position.\n",
+                "The ZX80 landscape default was superseded on 2 Nov 2026.\n")
+        bad = ("ZX80: landscape by default; portrait is the second locked position.\n",
+               "Layout for the ZX80 in landscape.\n",
+               "The ZX80 rotating mount locks in two positions.\n")
+        for text in good:
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+            self.assertEqual(self.ids("src/layout.ts", "// " + text, repo), [], text)
+        for text in bad:
+            # One finding per line: TABLET-MOUNT in text files, OPERATOR-PANEL in UI code.
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["TABLET-MOUNT"], text)
+            self.assertEqual(self.ids("src/layout.ts", "// " + text, repo), ["OPERATOR-PANEL"], text)
+
+    def test_ui_gate_a_is_6_november(self):
+        # Alex decision 30 Oct 2026: full UI Gate A on 6 November 2026; 30 October was partial (A1).
+        repo = "openamrobot-docs"
+        self.assertEqual(self.ids("docs/a.md", "UI Gate A passed on 30 October 2026.\n", repo), ["UI-GATE-A"])
+        for text in ("Full UI Gate A on 6 November 2026.\n",
+                     "30 October 2026: partial UI Gate A result (A1).\n",
+                     "Gate A (Teensy, MPU6500) test log of 30 October 2026.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
 
     def test_legacy_label_exempts_compute(self):

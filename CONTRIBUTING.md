@@ -7,6 +7,24 @@ whole path. Engineering detail lives in the
 [Engineering Quality Standard](ENGINEERING_QUALITY_STANDARD.md); the rules the checks enforce
 are in [AGENTS.md](AGENTS.md).
 
+## Start here
+
+You do not need hardware to start. The whole robot runs in Gazebo, MuJoCo and Isaac Sim, so
+a first contribution fits on a laptop and often in an evening.
+
+- **Ten tracks are open:** simulation and digital twins, robot learning and embodied AI,
+  perception, manipulation, navigation and ROS 2, firmware, electronics, mechanical design,
+  operator UI, QA, DevOps and documentation. Each is described with its repositories on
+  [botshare.ai/contribute](https://botshare.ai/contribute).
+- **We answer fast.** A maintainer replies to a new pull request or question within two
+  working days.
+- **You are credited.** Contributors appear on the [Team page](https://botshare.ai/team), in
+  release notes and in the repository history.
+- **You can grow.** One issue, then a feature, then a module you own, then a team you lead.
+  Long-term contributors become maintainers and join our Berlin hackathons and build crew.
+
+The steps below are the whole path from first issue to merged pull request.
+
 ## 1. Find a task
 
 - Look for issues labelled
@@ -16,13 +34,16 @@ are in [AGENTS.md](AGENTS.md).
 
   | Area | Repository |
   |---|---|
-  | documentation | openamrobot-docs |
+  | simulation and digital twins (Gazebo, MuJoCo, Isaac Sim, Isaac Lab) | openamr-platform-sw, openamr-upperbody-sw |
+  | robot learning and embodied AI | openamrobot-embodied-ai |
+  | perception and computer vision | openamr-platform-sw, openamrobot-embodied-ai |
+  | manipulation | openamrobot-manipulation, openamr-upperbody-sw |
   | navigation and bring-up | openamr-platform-sw |
-  | base firmware | openamr-platform-fw |
-  | hardware (CAD, BOM, wiring) | openamr-platform-hw, openamr-upperbody-hw |
   | interfaces (messages, schemas) | openamrobot-interfaces |
-  | manipulation | openamrobot-manipulation |
+  | base and upper-body firmware | openamr-platform-fw, openamr-upperbody-fw |
+  | hardware (CAD, BOM, wiring) | openamr-platform-hw, openamr-upperbody-hw |
   | operator UI | openamrobot-ui |
+  | documentation | openamrobot-docs |
   | manifest and release | openamrobot-manifest, openamrobot-release |
   | CI and this harness | .github |
 
@@ -34,7 +55,7 @@ are in [AGENTS.md](AGENTS.md).
 
 ## 2. Set up
 
-1. Sign the contributor agreement once: see [CLA.md](CLA.md).
+1. Accept the contributor agreement: see [CLA.md](CLA.md). Contributors under 18 need the guardian consent described there first.
 2. Fork the repository and create **one branch per work package**.
 3. Sign off every commit: `git commit -s`. The sign-off certifies the [DCO](DCO.md) with your
    own name and e-mail.
@@ -53,6 +74,12 @@ are in [AGENTS.md](AGENTS.md).
 - Do not add, remove or upgrade a dependency unless the task asks for it.
 - Do not change E-stop, brake, contactor, watchdog, motor-enable or charge-inhibit logic
   unless the platform lead has agreed it in the issue; such changes need two human reviewers.
+
+**Hardware and procurement.** Every part in a BOM or procurement list must be available from
+stock at two or more independent suppliers. A single-source part may appear only as a named
+option next to a second-sourced alternative, and a part with no stock is not selected. The rule
+is recorded as COMPONENT-AVAILABILITY in [decisions.yaml](decisions.yaml) (P-03 rev20.2 item
+26). The automated check reads wording only; the reviewer checks the supplier columns.
 
 ## 4. Open a draft pull request
 
@@ -102,8 +129,7 @@ A maintainer merges; approval or a green check alone does not accept a contribut
 ## Legal, conduct and contact
 
 Contributions are governed by the [IP Policy](IP_POLICY.md), the
-[Individual](INDIVIDUAL_CONTRIBUTOR_AGREEMENT.md) or
-[Corporate](CORPORATE_CONTRIBUTOR_AGREEMENT.md) Contributor Agreement, the
+contributor agreement version you accepted ([CLA.md](CLA.md)), the
 [AI contribution policy](AI_CONTRIBUTION_POLICY.md) and the
 [third-party policy](THIRD_PARTY_POLICY.md). Identify any material you did not create
 yourself with its source and licence. Do not submit secrets, personal data or confidential

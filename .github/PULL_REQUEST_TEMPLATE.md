@@ -35,6 +35,16 @@ Head SHA:
 
 <!-- None, or each added, removed or upgraded dependency with licence and source. -->
 
+## Decisions impact
+
+<!-- Does this PR state, use or change a value, limit, exclusion or distinction held in
+openAMRobot/.github decisions.yaml (the register)? Tick exactly one and fill it in.
+The evidence check compares your answer with the values your diff touches. -->
+
+- [ ] None: no register value is stated, used or changed.
+- [ ] Consumer: uses or aligns with these entries, unchanged: <IDs>
+- [ ] Change: needs a new or changed decision; change request #<issue> (entry: <ID or NEW>)
+
 ## Safety impact
 
 <!-- None, or: motion / power / battery / actuator / safety I/O / E-stop / brake / contactor /
@@ -57,6 +67,7 @@ platform lead. Telemetry and fixtures are not safety evidence. -->
 
 - [ ] Every commit is signed off under the [DCO](https://github.com/openAMRobot/.github/blob/main/DCO.md).
 - [ ] I am covered by an accepted [Contributor Agreement](https://github.com/openAMRobot/.github/blob/main/CLA.md).
-- [ ] Third-party material is identified with source and licence.
+- [ ] Third-party and background material is identified with source and licence, and nothing included or required is under non-commercial, copyleft or other restricted terms ([policy](https://github.com/openAMRobot/.github/blob/main/THIRD_PARTY_POLICY.md)).
+- [ ] Any dataset, simulation asset, model or weights comes with its provenance card.
 - [ ] No confidential, personal, credential or export-controlled information is included.
 - [ ] No partner, customer or private person is named; the application is Use_Case_1.
