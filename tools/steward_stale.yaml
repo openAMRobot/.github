@@ -1,0 +1,24 @@
+# Stale draft parameters for tools/steward_stale.py (owner decisions OD-1 and OD-2 of
+# 5 Dec 2026, RC2 decision record of 7 Dec 2026, Engineering Steward directive R3).
+#
+# Status: proposed, inactive until the CI owner and platform lead land it via policy.
+# This file is not harness/policy.yaml and changes no tier. No workflow runs the tool;
+# the tool only prints a plan and writes nothing to GitHub. To activate, the CI owner and
+# the platform lead move these values into harness/policy.yaml in one reviewed PR (a
+# steward.stale_drafts key, the name used in the owner-decision record) and add a
+# workflow; until then every action in the plan is a proposal for a person.
+status: proposed, inactive until the CI owner and platform lead land it via policy
+# Age counts from when GitHub recorded the current head (see tools/steward_stale.py).
+agent_notice_from_days: 14     # an agent-authored draft gets a notice from day 14
+agent_notice_hours: 24         # and may be taken over 24 h after that notice
+human_notice_from_days: 21     # a person's draft gets a notice from day 21
+human_notice_hours: 48         # and may be taken over 48 h after that notice
+disposition_days: 30           # from day 30 a disposition is required
+dispositions:
+  - finish
+  - salvage
+  - supersede
+  - close-with-evidence
+  - reserved-core-handover
+# Tiers that form the reserved core: never demoted or taken over, only reported.
+reserved_tiers: [C, D]

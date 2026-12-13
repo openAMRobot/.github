@@ -30,15 +30,15 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Contributor agreement 2.0 | #95, #96 merged (2026-11-22) | activated 2026-11-22 18:05 UTC; CLA Assistant presents 2.0; evidence in CLA.md | each contributor accepts 2.0 on the next pull request; guardian consent for contributors under 18 |
 | Profile robot prices (6 Dec 2026) | claude/profile-prices-2026-12-06 | draft PR | owner adopt; list plus 500 (NVIDIA cost), December founder price 20% off the new list |
 | Contributor recruitment (6 Dec 2026) | claude/contributors-2026-12-06 | draft PR | owner adopt; profile Join the team section, compact support block, CONTRIBUTING start-here and full area table |
-| Steward 2.0 registry as data (R3, 13 Dec 2026) | steward/r3-registry-import | local commit, not pushed | owner review: harness/engineering (238 rules, 218 metrics, 63 profile parameters, 80 skills, 45 missions, existing 85/96/60, crosswalk), all PROPOSED, 0 armed; location vs harness/steward (OQ-REG-03); `python3 tools/engineering_registry.py validate harness/engineering` |
+| Stale drafts OD-1/OD-2 plan (directive R3, 13 Dec 2026) | steward/r3-stale-draft-od1 | tools/steward_stale.py, tools/steward_stale.yaml, tests/test_steward_stale.py; report and plan only, proposed and inactive, no GitHub write, no policy or tier change | CI owner and platform lead decide whether to land the parameters in harness/policy.yaml and add a workflow |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
-| Steward 2.0 model layer (R3, 13 Dec 2026) | steward/r3-model-adapters-budget | draft PR | owner adopt (ci-owner, steward-owner); AWS role, models and environment autopilot-models exist (13 Dec 2026); still needed: S3 ledger object with access for the role, `STEWARD_PRICES_JSON`, `STEWARD_LEDGER_S3`; then one smoke run |
-| Spending limit of the model layer | steward/fix-spending-limit, on top of the branch above | draft PR | a missing ledger, an answer without token counts, cached tokens and hidden library retries no longer escape the limit; first-run and pilot limits on one ledger; tested with a fake provider only | CI owner review; then combine with steward/shadow-mode |
 
 ## RC.2 ownership handoff
 
-The 7 December decision recorded in #107 assigns CI, release and QA to `KARTHIKEYAN124`. Watchdog workflow-policy findings and audit prefixes
-`CI` and `PR` resolve through `ci-owner` and will route to this account when the updated maintainer map is deployed.
+The 7 December decision recorded in #107 assigns CI, release and QA to
+`KARTHIKEYAN124`. Watchdog workflow-policy findings and audit prefixes
+`CI` and `PR` resolve through `ci-owner` and will route to this account
+when the updated maintainer map is deployed.
 
 The maintainer map names the electrical owner and platform lead for both
 firmware repositories. The repositories' own CODEOWNERS files and effective
@@ -58,4 +58,4 @@ This repository holds the register (decisions.yaml) and its checkers; it impleme
 - Register values against the P-03 rev20.2 source document (held outside any repository), since 2026-11-01
 - Scans of consumer repositories against the new patterns, since 2026-11-01
 - Register values of 2 Nov 2026 against the owner's decision record and P-03 (not yet entered there), since 2026-11-02
-- Steward Bedrock adapters against a live endpoint: no AWS credential in the authoring session (13 Dec 2026); only a fake client was exercised. The S3 ledger was tested with an in-memory conditional-PUT fake, not real S3.
+- tools/steward_stale.py against live PR data (fixtures only), since 2026-12-13
