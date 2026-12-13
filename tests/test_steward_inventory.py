@@ -320,6 +320,24 @@ class History(unittest.TestCase):
         self.assertEqual((real["cycles"], real["notice"]["kind"], real["notice"]["created_at"]), (2, "merge", ago(2)))
         self.assertEqual(real["human_comments_after_notice"], 1)
 
+    def test_an_edited_notice_is_no_notice(self):
+        """An edit could put a new head under an old creation time."""
+        notice = f"<!-- steward-notice kind=merge head={HEAD} -->"
+        self.assertIsNone(self.item([comment(notice, ago(2), BOT, updated=ago(1))])["notice"])
+
+    def test_the_newest_change_of_eligibility_is_read(self):
+        for kind in ("converted_to_draft", "ready_for_review", "reopened", "base_ref_changed", "head_ref_force_pushed"):
+            item = self.item([], [event(kind, ago(5)), event(kind, ago(3)), event("assigned", ago(1))])
+            self.assertEqual(item["eligibility_changed_at"], ago(3), kind)
+        self.assertIsNone(self.item([], [event("assigned", ago(1))])["eligibility_changed_at"])
+
+    def test_a_review_after_the_notice_counts_as_a_comment(self):
+        fake, notice = FakeGitHub(), f"<!-- steward-notice kind=merge head={HEAD} -->"
+        fake.add_pr(1)
+        fake.history(1, comments=[comment(notice, ago(2), BOT)])
+        fake.routes[f"/repos/{ORG}/{REPO}/pulls/1/reviews"] = [{"user": PERSON, "submitted_at": ago(1), "state": "COMMENTED"}]
+        self.assertEqual(one(fake)["item"]["human_comments_after_notice"], 1)
+
     def test_reopened_only_by_a_person_after_a_steward_close(self):
         for events, expected in (
                 ([event("closed", ago(3), BOT), event("reopened", ago(2))], True),

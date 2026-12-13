@@ -119,7 +119,7 @@ class Merge(Base):
 
     def test_age_bands_to_the_second(self):
         self.assertAction(case(item__created_at=days_ago(14, -1)), "comment-only", "under 14 days")
-        self.assertAction(case(item__created_at=days_ago(14)), "merge")
+        self.assertAction(case(item__created_at=days_ago(14)), "notice-merge")       # the notice starts now, not earlier
         self.assertEqual(run(case(item__created_at=days_ago(30, -1)))["band"], "14-to-30")
         self.assertEqual(run(case(item__created_at=days_ago(30)))["band"], "30-plus")
 
@@ -234,7 +234,7 @@ class Merge(Base):
 
     def test_a_persons_draft_merges_only_from_21_days_and_after_48_hours(self):
         self.assertAction(case(item__draft=True), "comment-only", "younger than 21 days")
-        old = dict(item__draft=True, item__created_at=days_ago(21))
+        old = dict(item__draft=True, item__created_at=days_ago(23))
         self.assertAction(case(**old), "wait", "merge notice running")              # the notice is 25 hours old
         self.assertAction(case(live__notice=None, **old), "notice-merge", "48 hour notice")
         self.assertAction(case(live__notice={"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(48)}, **old), "merge")
@@ -270,7 +270,7 @@ class Merge(Base):
         self.assertAction(case(item__author_association="CONTRIBUTOR", live__author_has_write=True), "merge")
 
     def test_workflow_and_contract_changes_need_their_own_proof(self):
-        old_draft = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(22))
+        old_draft = dict(item__draft=True, item__ai_disclosed=True, item__created_at=days_ago(23))
         workflow = dict(item__files=["site/build.py", ".github/workflows/ci.yml"], **old_draft)
         # Shared rules v3: a workflow (tier D) is never merged by an agent; with the 5 Dec demotion
         # switched back on in the policy, the workflow guard still has to pass.
@@ -372,7 +372,7 @@ class StaleDrafts(Base):
 
     def test_tier_d_drafts_fall_to_tier_b_at_21_days_to_the_second_when_switched_on(self):
         policy = self.demoting()
-        out = self.assertAction(self.old(**self.WORKFLOW), "merge", policy=policy)
+        out = self.assertAction(self.old(**self.WORKFLOW), "notice-merge", policy=policy)
         self.assertEqual((out["tier"], out["path_tier"], out["demoted"], out["reserved"]), ("B", "D", True, False))
         young = self.assertAction(self.old(21, item__created_at=days_ago(21, -1), **self.WORKFLOW), "hand-to-human",
                                   "tier D", policy=policy)
@@ -393,7 +393,7 @@ class StaleDrafts(Base):
 
     def test_an_old_demoted_draft_can_be_closed_with_salvage(self):
         verdict = dict(case()["verdict"], **{"class": "already-landed"}, action="close")
-        data = self.old(item__files=[".github/workflows/ci.yml"], verdict=verdict, staleness__landed="full",
+        data = self.old(24, item__files=[".github/workflows/ci.yml"], verdict=verdict, staleness__landed="full",
                         staleness__net_change=False, live__notice={"kind": "close", "head_sha": HEAD, "created_at": hours_ago(49)})
         self.assertAction(data, "close", policy=self.demoting())
         self.assertAction(data, "hand-to-human", "tier D")
@@ -480,6 +480,58 @@ def close_case(cls="already-landed", action="close", units=None, **over):
 
 def unit(destination, ref, uid="U1"):
     return {"id": uid, "kind": "fix", "summary": "s", "destination": destination, "destination_ref": ref, "evidence_ids": ["E1"]}
+
+
+class NoticeEligibility(Base):
+    """A notice counts only when it was posted after the item became eligible and nothing that
+    decides eligibility changed since. Reported by the independent test lane, 13 Dec 2026."""
+
+    @staticmethod
+    def notice(hours, kind="merge", head=HEAD):
+        return {"kind": kind, "head_sha": head, "created_at": hours_ago(hours)}
+
+    def test_a_notice_from_before_day_14_does_not_count(self):
+        item = dict(item__created_at=days_ago(15))
+        self.assertAction(case(live__notice=self.notice(24 * 5), **item), "notice-merge")
+        self.assertAction(case(live__notice=self.notice(24.01), **item), "notice-merge")
+        self.assertAction(case(live__notice=self.notice(24), **item), "merge")          # posted on day 14 to the second
+        self.assertAction(case(live__notice=self.notice(24 * 400), **item), "notice-merge")      # older than the item
+
+    def test_a_persons_draft_needs_a_notice_from_day_21_on(self):
+        draft = dict(item__draft=True, item__ai_disclosed=False)
+        early, later = dict(draft, item__created_at=days_ago(21)), dict(draft, item__created_at=days_ago(23))
+        self.assertAction(case(live__notice=self.notice(24 * 6), **early), "notice-merge", "48 hour notice")
+        self.assertAction(case(live__notice=self.notice(48.01), **later), "notice-merge", "48 hour notice")
+        self.assertAction(case(live__notice=self.notice(48), **later), "merge")
+        self.assertAction(case(live__notice=self.notice(47.9), **later), "wait", "merge notice running")
+
+    def test_a_demoted_draft_needs_a_notice_from_day_21_on(self):
+        policy = base_policy()
+        policy["steward"]["stale_drafts"]["demote_tiers"] = ["C", "D"]
+        draft = dict(item__draft=True, item__ai_disclosed=True, item__files=["launch/robot.launch.py"])
+        self.assertAction(case(live__notice=self.notice(24 * 3), item__created_at=days_ago(22), **draft), "notice-merge",
+                          policy=policy)
+        self.assertAction(case(live__notice=self.notice(24), item__created_at=days_ago(22), **draft), "merge", policy=policy)
+
+    def test_a_close_notice_from_before_day_14_does_not_count(self):
+        for make, head in ((close_case, HEAD), (issue_case, "rev-1")):
+            item = dict(item__created_at=days_ago(16))
+            self.assertAction(make(live__notice=self.notice(24 * 4, "close", head), **item), "notice-close")
+            self.assertAction(make(live__notice=self.notice(48, "close", head), **item), "close")
+
+    def test_a_change_of_eligibility_after_the_notice_starts_a_new_one(self):
+        for fact in ("labels_changed_at", "eligibility_changed_at"):
+            self.assertAction(case(**{f"item__{fact}": hours_ago(2)}), "notice-merge")
+            self.assertAction(case(**{f"item__{fact}": hours_ago(26)}), "merge")
+            self.assertAction(case(**{f"item__{fact}": None}), "merge")
+            self.assertAction(case(**{f"item__{fact}": "rubbish"}), "wait", "notice time")
+
+    def test_a_notice_without_a_usable_time_writes_nothing(self):
+        for bad in (None, "", "rubbish", 5, "2026-12-01T00:00:00", hours_ago(-2)):        # the last two: no zone, future
+            for make, kind, head in ((case, "merge", HEAD), (close_case, "close", HEAD), (issue_case, "close", "rev-1")):
+                with self.subTest(bad=bad, make=make.__name__):
+                    self.assertAction(make(live__notice={"kind": kind, "head_sha": head, "created_at": bad}), "wait", "notice time")
+        self.assertAction(case(live__notice={"kind": "merge", "head_sha": HEAD}), "wait", "notice time")
 
 
 class Close(Base):
@@ -707,13 +759,14 @@ class Evidence(Base):
             self.assertAction(issue_case("actionable", "issue-to-pr", usage=usage), "wait", "were not read")
 
     def test_an_unread_comment_count_voids_the_notice(self):
+        START = NOW - dt.timedelta(days=6)
         notice = {"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(25)}
-        self.assertEqual(gate.notice_state({"notice": notice, "human_comments_after_notice": 0}, "merge", HEAD, 24, NOW)[0], "passed")
+        self.assertEqual(gate.notice_state({"notice": notice, "human_comments_after_notice": 0}, "merge", HEAD, 24, NOW, START)[0], "passed")
         for unread in ({"notice": notice}, {"notice": notice, "human_comments_after_notice": None},
                        {"notice": notice, "human_comments_after_notice": True}):
-            self.assertEqual(gate.notice_state(unread, "merge", HEAD, 24, NOW)[0], "void")
+            self.assertEqual(gate.notice_state(unread, "merge", HEAD, 24, NOW, START)[0], "void")
         self.assertEqual(gate.notice_state({"notice": dict(notice, head_sha=None), "human_comments_after_notice": 0},
-                                           "merge", None, 24, NOW)[0], "none")
+                                           "merge", None, 24, NOW, START)[0], "none")
 
     def test_a_dry_run_returns_no_action_and_keeps_the_plan(self):
         for switches in (dict(switches__stage="4"), dict(switches__stage=""), dict(switches__comment="false")):

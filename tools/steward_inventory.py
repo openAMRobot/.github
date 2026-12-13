@@ -49,6 +49,8 @@ DIFF_NOT_READ = "diff-not-read"
 REVIEW_MARKER = re.compile(r"<!-- steward-review head=([0-9a-f]{40,64}) class=([\w-]+) cycle=(\d+) -->")
 NOTICE_MARKER = re.compile(r"<!-- steward-notice kind=(merge|close) head=([0-9a-f]{40,64}) -->")
 LINKED = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+((?:[\w.-]+/[\w.-]+)?#\d+)", re.I)
+# After one of these the conditions of an earlier notice may no longer hold; a new notice is needed.
+ELIGIBILITY_EVENTS = ("converted_to_draft", "ready_for_review", "reopened", "base_ref_changed", "head_ref_force_pushed")
 HARDWARE = re.compile(r"\b(?:bench|HIL|on the robot)\b", re.I)
 
 
@@ -147,7 +149,8 @@ def comment_facts(comments, bot):
             cycles = max(cycles, int(match.group(3)))
             review = {"state_id": match.group(1), "at": comment.get("updated_at") or comment["created_at"]}
         match = NOTICE_MARKER.search(body)
-        if match:
+        if match and comment.get("updated_at") in (None, comment["created_at"]):
+            # An edited comment could carry a new head under an old time, so it is no notice.
             notice = {"kind": match.group(1), "head_sha": match.group(2), "created_at": comment["created_at"]}
     return {"cycles": cycles, "notice": notice, "last_review": review}
 
@@ -206,8 +209,9 @@ class Reader:
             rows = self.gh.every(f"{base}/issues/{number}/events?per_page=100")
             labels = [e["created_at"] for e in rows if e["event"] in ("labeled", "unlabeled")
                       and (e.get("actor") or {}).get("login", "").lower() != self.bot.lower()]
+            changes = [e["created_at"] for e in rows if e["event"] in ELIGIBILITY_EVENTS]
             return {"reopened_after_steward_close": reopened_after_close(rows, self.bot),
-                    "labels_changed_at": newest(labels)}
+                    "labels_changed_at": newest(labels), "eligibility_changed_at": newest(changes)}
 
         def reviews():
             rows = self.gh.every(f"{base}/pulls/{number}/reviews?per_page=100")
@@ -223,7 +227,7 @@ class Reader:
         earlier = [r for r in (item.get("last_review"), previous) if r]
         if earlier:
             item["last_review"] = max(earlier, key=lambda r: gate.parse_time(r["at"]))
-        if item["kind"] == "pr" and item.get("last_review"):
+        if item["kind"] == "pr" and (item.get("last_review") or item.get("notice")):
             more = attempt(errors, "reviews", reviews)     # only needed to see what is new since then
             found = found if more is not None else None
             times += more or []
