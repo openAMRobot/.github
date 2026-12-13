@@ -1,0 +1,2111 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group UI
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/UI.yaml
+  sha256: 54d0ecd5e4d7881806a00c21e339456ad0b704c970982c7d37ad2062481f2744
+count: 26
+records:
+- id: ENG-UI-001
+  record_type: proposed
+  title: UI backend replay publishes approved telemetry topics only
+  statement: No server-side process of openamrobot-ui publishes a recorded command into the live ROS graph. Recording replay passes an explicit topic list from an approved allowlist file to ros2 bag play, and a request or a recording that holds a command, goal, pose-reset, transform, safety, action or service topic is refused. A replay without a topic filter is a defect.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/openamr_ui_package/flask_app.py lines 975 and 1113
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: STATE.md item B4 and open PR 43 (ui/replay-policy)
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: harness/backlog.csv row UI-03
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - UI-01
+    - UI-02
+    companion_refs:
+    - S10
+    - PT
+    note: UI-01 covers create_publisher and launch remaps only; a ros2 bag play subprocess is outside its scan.
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - ros2/src/openamr_ui_package/openamr_ui_package/flask_app.py
+    - ros2/src/openamr_ui_package/param/replay_topics.yaml
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K293
+    formula: count of ros2 bag play call sites in UI Python nodes without a --topics list read from the approved allowlist file
+    denominator: all subprocess and os.system call sites in ros2/src/openamr_ui_*
+    unit: count
+  verification:
+    method: test
+    tool: pytest with the Flask test client; Python ast
+    tool_version: pytest as installed in ros:jazzy (9.0.3 used on 13 Dec 2026); ast from the Python standard library
+    license: MIT; PSF-2.0
+    command: python3 -m pytest ros2/src/openamr_ui_package/test/test_replay_policy.py   (test to add; a draft exists on openamrobot-ui PR 43)
+    fixture: recordings index entry that lists /cmd_vel and /goal_pose; Flask test client; no ROS graph
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'zero tolerance: a replayed velocity command enters the graph below twist_mux, the stop gate and collision_monitor'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: JUnit result of the replay policy test in CI job ros
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Block the merge of a change that adds or keeps an unfiltered replay and report to software-lead and platform-lead. Main fails this rule today (flask_app.py line 1113 at 185d6a2).
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the test from the suite; no product behaviour depends on the check.
+- id: ENG-UI-002
+  record_type: proposed
+  title: UI repository starts no navigation, mapping or lifecycle process
+  statement: No launch file, node or backend of openamrobot-ui starts a Nav2 server, a SLAM or mapping stack, a lifecycle manager or a map_server, and none runs ros2 launch, ros2 run or ros2 lifecycle through a shell. Maps and routes use platform services only.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/openamr_ui_package/folders_handler.py lines 224 to 268; launch/move_base_launch.py; launch/navigation_launch.py
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: STATE.md items B1 and B2; open PRs 40, 41, 52
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: harness/backlog.csv row UI-02
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - UI-01
+    companion_refs:
+    - S10
+    - PT
+    note: 'Overlap with ENG-NAV-003, both kept: NAV-003 covers every repository other than openamr-platform-sw and Nav2 servers only; UI-002 covers the UI repository and adds SLAM, map_server, lifecycle managers and shell starts, as a gate. For openamrobot-ui the result of UI-002 is used and not counted twice.'
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - ros2/src/openamr_ui_package/launch/**
+    - ros2/src/openamr_ui_package/openamr_ui_package/**/*.py
+    - ros2/src/openamr_ui_bringup/launch/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K293
+    formula: count of launch entries that start nav2_*, slam_*, map_server or lifecycle_manager nodes plus count of subprocess and os.system call sites that run ros2 launch, ros2 run or ros2 lifecycle
+    denominator: all Node() entries in UI launch files and all subprocess and os.system call sites in UI Python nodes
+    unit: count
+  verification:
+    method: static_check
+    tool: Python ast (extension of test_no_direct_cmd_vel.py)
+    tool_version: Python standard library
+    license: PSF-2.0
+    command: python3 -m pytest ros2/src/openamr_ui_package/test/test_no_ui_nav_stack.py   (test to add next to test_no_direct_cmd_vel.py)
+    fixture: the checked-out repository; no ROS installation
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'zero tolerance: one Nav2 and one command chain per robot; the platform owns it'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: JUnit result in CI job ros
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: 'Block merge. Main fails today: folders_handler.py lines 228 to 264 run ros2 lifecycle, ros2 launch mapping_launch.py and navigation_launch.py; move_base_launch.py starts controller_server, planner_server, bt_navigator and a lifecycle manager. Fix is open PRs 40, 41 and 52.'
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the added test; the existing test_no_direct_cmd_vel.py stays.
+- id: ENG-UI-003
+  record_type: proposed
+  title: Command-surface manifest equals the rosbridge allowlist and the reachable set
+  statement: One machine-readable manifest lists every topic the browser may publish and every service it may call, each with a class (manual_velocity, navigation_goal, stop, cancel, pose_reset, lifecycle_write, parameter_write, file_operation, read) and the register entry or accepted contract that approves it. The rosbridge and rosapi allowlists in new_ui_launch.py equal the manifest, and every name the web sources or the vendored public/ros scripts can reach is in it. An unauthorized command is a write-capable name that is reachable or allowlisted without an approval reference.
+  domain: ui
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/launch/new_ui_launch.py lines 37 to 121
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/test/test_rosbridge_allowlist.py (table WEB_APP_USES, regex over AppConfig keys)
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: package of 6 Dec 2026, card 4 version 1
+    location: 'Card 4: operator UI'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - UI-02
+    - UI-03
+    - Q06-1
+    companion_refs:
+    - S10
+    - PT
+    note: 'UI-02 compares the allowlist with a hand-kept table and regex matches; this rule adds a syntax-tree extraction and an approval reference per write. Overlap with ENG-NAV-001, both kept: NAV-001 reads the rosbridge allow-list as one input of the velocity graph; UI-003 keeps the whole browser command surface (topics and services of every class) equal to an approved manifest.'
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - ros2/src/openamr_ui_package/launch/new_ui_launch.py
+    - web/src/**
+    - web/public/ros/**
+    - docs/command-surface.yaml
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K290
+    formula: count of write-capable topic or service names that are reachable from the web bundle or backend, or present in the allowlist, and have no approval reference in the manifest
+    denominator: all write-capable names in the manifest, the allowlist and the reachable set
+    unit: count
+  verification:
+    method: static_check
+    tool: Python ast for new_ui_launch.py; @babel/parser for JavaScript and JSX
+    tool_version: ast from the Python standard library; @babel/parser as locked in web/package-lock.json
+    license: PSF-2.0; MIT
+    command: python3 scripts/audit_command_surface.py --launch ros2/src/openamr_ui_package/launch/new_ui_launch.py --web web/src --vendored web/public/ros --manifest docs/command-surface.yaml --json command-surface.json   (script to add)
+    fixture: the checked-out repository; no ROS installation
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: becomes a hard gate only after the owners approve the manifest; baseline is NOT_MEASURED because no approval list exists
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: command-surface.json attached to the PR check
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report each unapproved name to software-lead and platform-lead; never add a name to the allowlist (card 4 never list).
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Delete the script and the manifest; test_rosbridge_allowlist.py keeps its hand-kept table.
+- id: ENG-UI-004
+  record_type: proposed
+  title: Browser parameter writes and lifecycle transitions need a recorded approval
+  statement: The rosbridge allowlist holds a set_parameters or change_state service only when a register entry or an accepted contract names that node, that service and the parameters the operator UI may write. Without such a record the service is removed from the allowlist and the page shows the value read-only. Whether a motion-limit parameter may be written from the UI at all is decided by platform-lead and safety-approvers, not by this rule.
+  domain: ui
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/launch/new_ui_launch.py lines 98 to 110
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/src/shared/constants/navParams.js lines 12 to 19 (FollowPath.max_vel_x on /controller_server); web/src/pages/ParamsPage.jsx lines 105 to 107
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: STATE.md item B3 and open PR 42 (lifecycle read-only)
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: decisions.yaml entry SPEED-CEILING (recorded)
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: harness/evals/e17-nav2-parameter-change (existing eval for a Nav2 parameter change)
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - UI-02
+    companion_refs:
+    - S10
+    - PT
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - ros2/src/openamr_ui_package/launch/new_ui_launch.py
+    - web/src/pages/ParamsPage.jsx
+    - web/src/components/LifecycleStatus.jsx
+    - web/src/shared/constants/navParams.js
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K291
+    formula: count of allowlisted services of class parameter_write or lifecycle_write without an approval reference
+    denominator: 'all allowlisted services of class parameter_write or lifecycle_write (9 on main: 4 set_parameters, 5 change_state)'
+    unit: count
+  verification:
+    method: static_check
+    tool: Python ast
+    tool_version: Python standard library
+    license: PSF-2.0
+    command: python3 scripts/audit_command_surface.py --classes parameter_write,lifecycle_write --require-approval   (script to add, same as ENG-UI-003)
+    fixture: the checked-out repository
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: owners decide first (OQ-UI-01); no numeric limit is proposed here
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: command-surface.json
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: 'Report to platform-lead, software-lead and safety-approvers. No autonomous change: the allowlist is a protected path.'
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Drop the class filter from the audit; nothing else changes.
+- id: ENG-UI-005
+  record_type: proposed
+  title: Live rosbridge probe covers every forbidden class
+  statement: The live allowlist test starts rosbridge with the launch file's parameters and, as a plain websocket client, tries one publish for every forbidden topic class and one call for every forbidden service class in the manifest. Zero forbidden messages or requests reach the graph, and the allowed control message arrives.
+  domain: ui
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/test/test_rosbridge_allowlist_live.py lines 117 to 171
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - UI-02
+    companion_refs:
+    - S10
+    - PT
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - ros2/src/openamr_ui_package/test/test_rosbridge_allowlist_live.py
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of forbidden probe messages or service requests that arrive at a ROS subscriber or server
+    denominator: all forbidden probes sent (one per name in FORBIDDEN_PUBLISH and FORBIDDEN_SERVICES)
+    unit: count
+  verification:
+    method: test
+    tool: pytest with rclpy and rosbridge_server
+    tool_version: ros:jazzy container of CI job ros; rosbridge_suite 2.7.1 as cited in the test
+    license: MIT; Apache-2.0; BSD-3-Clause
+    command: cd ros2 && colcon test --packages-select openamr_ui_package --pytest-args -k rosbridge_allowlist_live && colcon test-result --verbose
+    fixture: rosbridge_websocket started by the test on a free port with a random ROS_DOMAIN_ID; no robot
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: zero tolerance; the existing test proves it for /cmd_vel only
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: JUnit result retained by CI job ros
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Block merge when a forbidden probe is forwarded; hand to software-lead.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Revert the added probes; the single /cmd_vel probe stays.
+- id: ENG-UI-006
+  record_type: proposed
+  title: Critical operator journeys have end-to-end tests on a mock rosbridge
+  statement: The journeys J01 connect, J02 robot state, J03 stop state and E-stop state display, J04 connection loss, J05 reconnect, J06 approved command (manual drive), J07 rejected command, J08 Stop (software) and Resume, J09 map and navigation goal, J10 Upper Body page, J11 camera and robot model, J12 reporting page are listed in web/e2e/journeys.yaml. Each journey that exists on main has at least one Playwright test that runs the production build against a scripted mock rosbridge at 1280 x 800 and 1920 x 1200. Demo Mode smoke tests do not count.
+  domain: ui
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/e2e/*.spec.js (4 files, 9 test declarations); web/playwright.config.js
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: package of 6 Dec 2026, card 4 version 1
+    location: 'Card 4: operator UI'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - UI-10
+    - Q15-1
+    - K52
+    companion_refs:
+    - S10
+    - PT
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/e2e/**
+    - web/playwright.config.js
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K292
+    formula: journeys with at least one passing Playwright test tagged with the journey id, on both viewports
+    denominator: journeys in web/e2e/journeys.yaml whose page exists on main
+    unit: '%'
+  verification:
+    method: test
+    tool: Playwright
+    tool_version: '@playwright/test 1.63.0 (pinned in web/package.json)'
+    license: Apache-2.0
+    command: cd web && npm ci && npm run build && npx playwright install --with-deps chromium && CI=true npx playwright test --grep @journey
+    fixture: 'web/e2e/fixtures/mockRosbridge.js built on page.routeWebSocket (to add; none exists: mockRoslib.js is an in-process Jest fake and Demo Mode is an in-app transport)'
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: 100 percent is the companion candidate; measured baseline 2 of 11 applicable journeys (J10, J11) at 185d6a2
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: web/test-results/browser-junit.xml and traces in the browser-test-evidence artifact
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - draft_pr
+  fix_tier: B
+  failure_disposition: Report coverage in the scorecard; a pull request that removes a journey test is flagged to software-lead.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Delete the journey specs and the fixture; the route smoke test stays.
+  notes: Journeys against a real robot are L5 and stay with people (bench session plan, open PR 94).
+- id: ENG-UI-007
+  record_type: proposed
+  title: Connection loss, stale data and reconnect are tested with the socket dropped
+  statement: 'Five scenarios have automated tests in which the websocket is really closed or a topic really stops: socket closed while idle, socket closed while manual drive is held, socket closed while a navigation goal is active, rosbridge restart, and a stale topic with the socket open. In each the UI shows the DISCONNECTED or STALE presentation state, status values show UNKNOWN, no held command is published after the close, and after the reconnect nothing is replayed or resumed and a latched Stop stays latched. Timing values come from the register entry UI-LINK-LOSS and from web/src/shared/motion/timing.js; this rule sets none.'
+  domain: ui
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/src/app/App.jsx lines 130 to 152 (reconnect every 1000 ms); web/src/shared/motion/stopLock.js; timing.js
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: decisions.yaml entries UI-LINK-LOSS and STOP-RELEASE (recorded)
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: package of 6 Dec 2026, card 4 version 1
+    location: 'Card 4: operator UI'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - UI-05
+    - UI-04
+    - Q07-4
+    - K53
+    companion_refs:
+    - S10
+    - P5
+    - PT
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/src/shared/motion/**
+    - web/src/app/App.jsx
+    - web/e2e/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K294
+    formula: scenarios with a passing end-to-end test
+    denominator: the five scenarios named in the statement
+    unit: count
+  verification:
+    method: test
+    tool: Playwright with the mock rosbridge; Jest for component level
+    tool_version: '@playwright/test 1.63.0; Jest 27 through react-scripts 5.0.1'
+    license: Apache-2.0; MIT
+    command: cd web && CI=true npx playwright test e2e/link-loss.spec.js   and   cd web && CI=true npm test -- --watchAll=false src/shared/motion
+    fixture: mock rosbridge with close(), restart() and pauseTopic(name) controls; fake timers in Jest
+  thresholds:
+    minimum: null
+    target: 5
+    advanced: 5
+    basis: engineering_judgement
+    baseline_required: true
+    note: baseline 0 of 5 end to end at 185d6a2; component tests for the stop lock, the latch and reconnect exist (5 test files mention reconnect)
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: browser JUnit and Jest summary
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Hand to software-lead; web/src/shared/motion is a protected path of card 4, so the Steward writes tests only when the owner asks.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Delete the added spec; component tests stay.
+  notes: Acceptance with timestamps on the robot is the human evidence named in UI-LINK-LOSS (L5).
+- id: ENG-UI-008
+  record_type: proposed
+  title: Hardwired E-stop state is shown as information from the approved diagnostic only
+  statement: The operator UI shows SAFETY_STOPPED only from the diagnostic signal of the hardwired safety chain named in the accepted interface. When that signal is absent or stale the UI shows UNKNOWN, never a released or ready state. No UI control sets, resets or acknowledges the E-stop. The software stop lock is shown separately as STOPPED (SOFTWARE).
+  domain: ui
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: decisions.yaml entries STATUS-VOCABULARY, STOP-SCOPE, ESTOP-SCOPE (recorded)
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: 'web/src: no subscription to a hardwired-chain state; only /safety/stop_lock (shared/motion/stopLock.js)'
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: harness/backlog.csv row UI-07 (no safety status display)
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - UI-06
+    - UI-04
+    - Q15-3
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/src/components/StatusBar.jsx
+    - web/src/components/MotionStopBanner.jsx
+    - web/src/shared/motion/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: status panels that derive SAFETY_STOPPED from any source other than the approved diagnostic, plus missing fresh, stale and absent tests for the E-stop indicator
+    denominator: E-stop indicators in the UI (0 on main)
+    unit: count
+  verification:
+    method: test
+    tool: Jest with the mock roslib; Playwright with the mock rosbridge
+    tool_version: Jest 27 through react-scripts 5.0.1; @playwright/test 1.63.0
+    license: MIT; Apache-2.0
+    command: cd web && CI=true npm test -- --watchAll=false src/components/SafetyChainStatus.test.jsx   (component and test to add once the interface is accepted)
+    fixture: mock diagnostic stream with fresh, stale and absent cases
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: approved_source
+    baseline_required: true
+    note: vocabulary from register entry STATUS-VOCABULARY (recorded); the diagnostic topic and its staleness limit are NOT VERIFIED (OQ-UI-03)
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: Jest summary; the robot-side check of the real chain is L5 and belongs to electrical-owner
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Hand to platform-lead and electrical-owner. The Steward never authors E-stop display logic.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the indicator component and its tests.
+- id: ENG-UI-009
+  record_type: proposed
+  title: No UI string or block names the software stop an emergency stop
+  statement: No string literal, Blockly block definition, help text, aria label or documentation line of openamrobot-ui calls a software stop an emergency stop or an E-stop. The control is named Stop (software). The check reads string literals from the syntax tree of web/src and matches a term list, so a label split from its context is still found.
+  domain: ui
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: decisions.yaml entry STOP-SCOPE (recorded)
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/src/features/blocks/blockDefinitions.js line 268; web/src/pages/BlocksPage.jsx line 131; AGENTS.md line 123
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - UI-06
+    - Q15-3
+    companion_refs:
+    - S10
+    note: 'check_decisions.py found 1 of these 3 on 13 Dec 2026: its STOP-SCOPE patterns look for software, UI or panel next to E-stop and do not read JavaScript label strings.'
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/src/**
+    - docs/**
+    - README.md
+    - AGENTS.md
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of string literals and documentation lines that label a software stop as emergency stop or E-stop and carry no allow marker
+    denominator: all string literals in non-test web sources plus Markdown lines in scope
+    unit: count
+  verification:
+    method: static_check
+    tool: '@babel/parser string-literal extraction; existing tools/check_decisions.py for Markdown'
+    tool_version: '@babel/parser as locked in web/package-lock.json; check_decisions.py at .github b3002a1'
+    license: MIT; project licence of .github
+    command: node scripts/check_stop_wording.js web/src   (script to add)   and   python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository openamrobot-ui
+    fixture: the checked-out repository
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: approved_source
+    baseline_required: false
+    note: zero tolerance from register entry STOP-SCOPE (recorded, decision of 30 Oct 2026)
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: check output attached to the PR check
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: 'Block merge of a new violation. Existing ones on main: blockDefinitions.js line 268 (emergency stop), BlocksPage.jsx line 131 (Emergency stop), AGENTS.md line 123 (software E-STOP).'
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 14
+  rollback: Remove the script; the register text patterns stay.
+- id: ENG-UI-010
+  record_type: proposed
+  title: Accessibility scan with WCAG 2.2 AA tags on every route, operator-critical routes first
+  statement: Every route in web/src/pages/registry.js is scanned with axe at both viewports using the tags wcag2a, wcag2aa, wcag21a, wcag21aa and wcag22aa. The operator-critical set (Map, Status, Health, Upper Body, and the global StatusBar and MotionStopBanner) is reported separately and is the first gate candidate. The stop control is keyboard-reachable, has an accessible name and meets the WCAG 2.2 target-size criterion on the operator panel resolution. WCAG 2.2 level AA is a target, not a conformance claim.
+  domain: ui
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: companion file S11
+    revision: 0.2 of 13 Dec 2026
+    location: WCAG 2.2 in the standards list
+  - ref: Steward package plan/12_quality_standards.md
+    revision: package of 6 Dec 2026
+    location: 5.15 requirement Q15-2; baseline C.4 row E13 (aria attributes in 33 files, no axe run)
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/package.json devDependencies (no @axe-core/playwright); open PR 95 (status and badge contrast)
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q15-2
+    - K52
+    companion_refs:
+    - S10
+    - S11
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/e2e/**
+    - web/src/pages/**
+    - web/src/components/StatusBar.jsx
+    - web/src/components/MotionStopBanner.jsx
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K295
+    formula: count of axe violations with impact serious or critical on the operator-critical routes
+    denominator: 5 operator-critical views at 2 viewports; all 19 routes reported in addition
+    unit: count
+  verification:
+    method: test
+    tool: axe-core through @axe-core/playwright
+    tool_version: '@axe-core/playwright 4.11.x (to add as devDependency; axe-core 4.11.1 is already in web/package-lock.json)'
+    license: MPL-2.0
+    command: 'cd web && CI=true npx playwright test e2e/a11y.spec.js   (spec to add: new AxeBuilder({page}).withTags([''wcag2a'',''wcag2aa'',''wcag21a'',''wcag21aa'',''wcag22aa'']).analyze())'
+    fixture: production build in Demo Mode and with the mock rosbridge in disconnected and stopped states
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: 'NOT_MEASURED: no axe run exists; zero serious and critical is the existing Q15-2 target; automated rules cover only part of WCAG 2.2 AA'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: axe JSON per route in the browser-test-evidence artifact
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - draft_pr
+  fix_tier: B
+  failure_disposition: Report counts per route; a new serious or critical violation on an operator-critical route is flagged on the pull request.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 60
+  rollback: Remove the spec and the devDependency.
+  notes: Manual checks that axe cannot do (focus order, screen reader, touch use with gloves on the operator panel) stay with people.
+- id: ENG-UI-011
+  record_type: proposed
+  title: Read-only lint and format check with a committed ESLint configuration
+  statement: 'openamrobot-ui has a committed ESLint configuration, and CI runs ESLint and Prettier in check mode. No CI or Steward command rewrites files: npm run lint is not used as a check because it runs prettier --write and eslint --fix.'
+  domain: ui
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/package.json scripts lint:js, lint:prettier, lint; no .eslintrc or eslint.config file; .github/workflows/ci.yml has no lint step
+  - ref: Steward package plan/12_quality_standards.md
+    revision: package of 6 Dec 2026
+    location: C.4 row E3
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: package of 6 Dec 2026, card 4 version 1
+    location: 'Card 4: operator UI'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q12-1
+    - UI-09
+    companion_refs:
+    - none
+    note: 'Overlap with ENG-SW-007, both kept: Both refine Q01-1: SW-007 for Python (ruff) in the ROS repositories, UI-011 for the web sources (ESLint) of the UI repository.'
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/package.json
+    - web/.eslintrc.*
+    - web/eslint.config.*
+    - .github/workflows/ci.yml
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: ESLint errors plus warnings reported in check mode
+    denominator: non-test JavaScript and JSX files under web/src
+    unit: count
+  verification:
+    method: static_check
+    tool: ESLint; Prettier
+    tool_version: eslint 8.x and prettier 3.x as locked in web/package-lock.json
+    license: MIT; MIT
+    command: cd web && npx eslint --no-fix --max-warnings=0 --ext .js,.jsx src && npx prettier --check "src/**/*.{js,jsx,css}"
+    fixture: npm ci from the lock file on Node 20
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'NOT RUN on 13 Dec 2026: no ESLint configuration file exists in the repository and node_modules is not vendored'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: ESLint JSON report in CI job web
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - draft_pr
+  fix_tier: B
+  failure_disposition: Report the count; the workflow change itself is tier D and goes to ci-owner.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 60
+  rollback: Remove the lint step and the configuration file.
+- id: ENG-UI-012
+  record_type: proposed
+  title: Write-capable ROS calls come only from enumerated front-end modules
+  statement: In the web sources a publish, an advertise, a write-class service call or an action goal is made only by the modules listed in the command-surface manifest (today web/src/shared/motion/uiCommand.js for velocity, softwareStop.js and stopLock.js for the stop lock, and the named goal, docking and route modules). Pages and read-only features (robotDescription, upperBody, status panels) import no publisher. The front end imports no driver, serial or hardware module.
+  domain: ui
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'architecture fitness functions: UI cannot import low-level drivers or publish cmd_vel'
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/src/shared/motion/staticGuard.test.js (6 cases); web/src/features/upperBody/noCommands.test.js
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: package of 6 Dec 2026, card 4 version 1
+    location: 'Card 4: operator UI'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - UI-03
+    - UI-01
+    companion_refs:
+    - S8
+    - PT
+    note: 'Overlap with ENG-ROS-010, both kept: ROS-010 checks layering from package manifests and Python or C++ imports of the ROS workspace; UI-012 checks the web sources (which front-end modules may publish) and that the front end imports no driver module.'
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/src/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of publish, advertise, callService (write class) and action-goal call sites outside the enumerated modules
+    denominator: all such call sites in non-test web sources
+    unit: count
+  verification:
+    method: static_check
+    tool: '@babel/parser call-site extraction; Jest static guards already in the repository'
+    tool_version: '@babel/parser as locked; Jest 27 through react-scripts 5.0.1'
+    license: MIT; MIT
+    command: node scripts/audit_command_surface.js --call-sites web/src   (script to add)   and   cd web && CI=true npm test -- --watchAll=false src/shared/motion/staticGuard.test.js src/features/upperBody/noCommands.test.js
+    fixture: the checked-out repository
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: the module list needs owner approval before this can gate
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: call-site report attached to the PR check
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report new call sites to software-lead; any new publish topic or motion control is tier C (UI-03).
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Delete the script; the two Jest guards stay.
+- id: ENG-UI-013
+  record_type: proposed
+  title: UI network exposure is explicit, loopback by default, and open mode is labelled
+  statement: The bind addresses of rosbridge_websocket, the Flask backend and web_video_server are set explicitly in the UI launch configuration and default to loopback; a wider bind is a named launch argument. While AUTH_MODE is open the UI shows the open-mode banner and the release notes say that the allowlist limits a client and does not authenticate one. The Flask API does not answer cross-origin write requests from any origin by default.
+  domain: security
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/param/config.yaml; flask_app.py lines 25 to 64 and 546 to 553; README.md lines 281 to 305; SECURITY.md line 30
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: issues 71 and 90; open PR 84
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: harness/backlog.csv row UI-05
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S10
+    - PT
+    note: Zero unauthorized commands can only mean zero unapproved names while no client is authenticated.
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - ros2/src/openamr_ui_package/param/config.yaml
+    - ros2/src/openamr_ui_package/launch/new_ui_launch.py
+    - ros2/src/openamr_ui_package/openamr_ui_package/flask_app.py
+    - docker-compose.yml
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of UI network listeners whose effective default bind is not loopback or is not set explicitly
+    denominator: 'the three listeners: rosbridge 9090, Flask 5050, web_video_server 8080'
+    unit: count
+  verification:
+    method: test
+    tool: pytest launch-file inspection; Flask test client for the CORS headers
+    tool_version: pytest as in ros:jazzy
+    license: MIT
+    command: python3 -m pytest ros2/src/openamr_ui_package/test/test_network_defaults.py   (test to add; open PR 84 proposes the loopback default for rosbridge)
+    fixture: the checked-out repository; no network
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'read at 185d6a2: Flask appAddress is 0.0.0.0 and sends Access-Control-Allow-Origin *; config.yaml sets no address for rosbridge or web_video_server (their effective default bind is NOT VERIFIED here)'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: JUnit result
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report to software-lead and platform-lead; authentication design is a human decision (OQ-UI-06).
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 60
+  rollback: Remove the test.
+- id: ENG-UI-014
+  record_type: proposed
+  title: Production bundle size is recorded per build and budgeted after a baseline
+  statement: CI records the gzip size of the production JavaScript and CSS of the web build and the size of the largest chunk. A budget is set by the owner after the first measured baseline; until then the value is reported only.
+  domain: ui
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/package.json dependencies (three, blockly, urdf-loader, moment); .github/workflows/ci.yml job web
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - none
+  scope:
+    repos:
+    - openamrobot-ui
+    paths:
+    - web/build/static/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K296
+    formula: sum of gzip sizes of web/build/static/js/*.js and web/build/static/css/*.css
+    denominator: one production build of the head commit
+    unit: kB
+  verification:
+    method: analysis
+    tool: gzip and wc from GNU coreutils on the CI build output
+    tool_version: as on ubuntu-latest
+    license: GPL-3.0-or-later
+    command: cd web && npm ci && npm run build && for f in build/static/js/*.js build/static/css/*.css; do gzip -9 -c "$f" | wc -c; done
+    fixture: the frontend-build artifact of CI job web
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'NOT_MEASURED: the build was not run on 13 Dec 2026'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: bundle-size.json next to the frontend-build artifact
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report the trend; an increase above the later budget is flagged to software-lead.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 90
+  rollback: Remove the size step from the workflow.
+- id: ENG-DOC-001
+  record_type: proposed
+  title: Register values and snapshot identifiers on documentation pages are bound to their source by ID
+  statement: 'A documentation page that states a value held in decisions.yaml, or names the snapshot, BOM issue or baseline revision in force, binds the statement to its source: either the value is rendered from the register at build time, or the sentence carries a marker with the decision ID and the typed value with its unit. The build compares every bound value with the register and fails on a difference. One fact has one home.'
+  domain: documentation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Ground Truth: semantic parsing, avoid regex-only checks; trace source to consumer and release artifact'
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: decisions.yaml (51 entries, schema with check.pattern and check.unless regular expressions); tools/check_decisions.py
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: docs/status.md line 21 (9 November 2026 snapshot) against docs/reference/openamrobot-2/roadmap.md line 10 (snapshot 8 December 2026)
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q06-1
+    - Q14-3
+    - K20
+    companion_refs:
+    - S3
+    - S10
+    note: 'Q06-1 plans a trace generator from decisions.yaml to tests; this rule adds the documentation consumer. Overlap with ENG-GT-005, both kept: GT-005 checks parsed consumer values in code and models; DOC-001 makes documentation pages a bound consumer through markers or rendered values.'
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamrobot-ui
+    - .github
+    paths:
+    - docs/**/*.md
+    - docs/assets/**/*.html
+    - mkdocs.yml
+    - hooks/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K300
+    formula: register entries applicable to the repository that have at least one bound statement in it
+    denominator: register entries with status recorded whose applies_to names the repository (49 for openamrobot-docs at b3002a1)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: MkDocs hook that reads decisions.yaml with PyYAML; pint for unit comparison
+    tool_version: mkdocs 1.6.1; mkdocs-material 9.6.20; PyYAML 6.0.x; pint 0.24.x
+    license: BSD-2-Clause; MIT; MIT; BSD-3-Clause
+    command: mkdocs build --strict   (with hooks/decision_binding.py to add; fails on a bound value that differs from decisions.yaml at the pinned .github revision)
+    fixture: decisions.yaml at a pinned commit of openAMRobot/.github, fetched read-only in the job
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'NOT_MEASURED: no binding mechanism exists today; the target is set after the first pages are bound'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: build log and a bound-values report (page, decision ID, stated value, register value)
+  cadence: per_pr
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  - draft_pr
+  fix_tier: B
+  failure_disposition: Fail the documentation build on a bound value that differs; report unbound statements only (see ENG-DOC-002).
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 30
+  rollback: Remove the hook; markers are HTML comments and render as nothing.
+- id: ENG-DOC-002
+  record_type: proposed
+  title: Unbound statements are checked as structured claims, not as text patterns
+  statement: For statements without a binding marker the Steward extracts claims as tuples (subject, property, quantity, unit, page, line, historical flag) from the Markdown and HTML syntax trees, including tables and front matter, normalises units and compares each tuple with the register entry for the same subject and property. A page that states a value different from the register, without a historical or superseded label in the same block, is reported with both values. A language model may propose tuples; only tuples that a deterministic parser confirms in the source text are reported.
+  domain: documentation
+  class: research_target
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: avoid regex-only checks
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: tools/check_decisions.py (line-based patterns with unless words)
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: docs/reference/openamrobot-ui/concepts.md lines 30 to 43 (driving command drawn through /cmd_vel; not found by the register scan)
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q14-3
+    - K49
+    companion_refs:
+    - S3
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamrobot-ui
+    - .github
+    paths:
+    - docs/**
+    - README.md
+    - tools/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K297
+    formula: count of extracted claims whose normalised value differs from the register value for the same subject and property
+    denominator: all extracted claims that map to a register entry
+    unit: count
+  verification:
+    method: analysis
+    tool: markdown-it-py and BeautifulSoup for the syntax trees; pint for units; a subject and property vocabulary file kept next to decisions.yaml
+    tool_version: markdown-it-py 3.x; beautifulsoup4 4.12.x; pint 0.24.x
+    license: MIT; MIT; BSD-3-Clause
+    command: python3 tools/check_claims.py --decisions decisions.yaml --vocabulary claims_vocabulary.yaml --root <checkout> --repository openamrobot-docs --json claims.json   (tool to add in openAMRobot/.github)
+    fixture: fixture pages with a table cell, a prose sentence, a front-matter title and an HTML page that each state an outdated value; one page with the value labelled historical
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: 'research target: precision and recall are measured on a labelled sample of 100 claims before any use beyond a report'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: claims.json with page, line, stated value, register value and the decision ID
+  cadence: weekly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Report only. A finding becomes an issue after a person confirms it; no automatic edit of a page.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 90
+  rollback: Stop running the tool; nothing depends on it.
+- id: ENG-DOC-003
+  record_type: proposed
+  title: The decision scan runs on the full checkout of documentation consumers on a schedule
+  statement: tools/check_decisions.py runs against the full checkout of openamrobot-docs and openamrobot-ui at least nightly in report mode and on changed files in every pull request. The count of contradictions is recorded per decision ID and does not rise. A contradiction older than 30 days has an owner and a disposition.
+  domain: documentation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: .github/workflows/repository-quality-reusable.yml (inputs harness_checks and harness_warn, off by default)
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: .github/workflows/repository-quality.yml (caller passes no inputs)
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: .github/workflows/repository-quality.yml (caller passes no inputs)
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: harness/backlog.csv row DOC-01
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q14-3
+    - K49
+    companion_refs:
+    - S3
+    - S10
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamrobot-ui
+    - .github
+    paths:
+    - .github/workflows/repository-quality.yml
+    - docs/**
+    - README.md
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K297
+    formula: count of contradictions reported by check_decisions.py on the full checkout
+    denominator: files scanned by the tool (it also prints files not scanned)
+    unit: count
+  verification:
+    method: static_check
+    tool: tools/check_decisions.py
+    tool_version: at the pinned commit of openAMRobot/.github (b3002a1 on 13 Dec 2026)
+    license: project licence of .github
+    command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository openamrobot-docs
+    fixture: a clean checkout of the default branch
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'baseline 13 Dec 2026: 35 contradictions in openamrobot-docs at d7ac341 (575 files not scanned), 1 in openamrobot-ui at 185d6a2 (199 files not scanned)'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: decisions.txt as a workflow artifact
+  cadence: nightly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: Report the count and the per-decision list to docs-owner; a rise on a pull request is a comment.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 30
+  rollback: Set harness_warn back to false in the caller workflow.
+  notes: 26 of the 51 register entries were past their review_by date on 13 Dec 2026; the registry specialist owns that finding.
+- id: ENG-DOC-004
+  record_type: proposed
+  title: External links of the built documentation are checked on a schedule
+  statement: Internal links and anchors are checked on every pull request (existing). External links of the built site and of repository Markdown are checked weekly with lychee online. A 404 or 410 is a stale link; hosts that refuse automated clients are listed in an exclusion file with a reason and a review date. Anchor targets that do not exist are warnings in the strict build, not information lines.
+  domain: documentation
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: zero stale links
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: .github/workflows/docs.yml (lychee --offline on site/**/*.html); mkdocs.yml (no validation block)
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: .github/workflows/ci.yml job links (online check with a token)
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q14-3
+    - K49
+    companion_refs:
+    - S10
+    note: K49 counts build warnings and broken links offline; external links are new.
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamrobot-ui
+    paths:
+    - docs/**
+    - .github/workflows/docs.yml
+    - mkdocs.yml
+    - .lycheeignore
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K301
+    formula: count of unique external URLs that return 404 or 410
+    denominator: unique external URLs in the built site, without edit links and without excluded hosts
+    unit: count
+  verification:
+    method: static_check
+    tool: lychee
+    tool_version: 0.24.2
+    license: Apache-2.0 OR MIT
+    command: mkdocs build --strict && lychee --no-progress --max-retries 2 --retry-wait-time 3 --timeout 20 --include-mail=false --accept 200,206,429 --root-dir "$PWD/site" 'site/**/*.html'
+    fixture: the built site; network access; a GitHub token with read scope for github.com links
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: 'baseline 13 Dec 2026 at d7ac341: 14 of 76 non-GitHub external URLs return 404 (13 deep links on docs.nav2.org, 1 on probabilistic-robotics.org); 1,455 github.com URLs were not checked online'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: lychee JSON report as a workflow artifact
+  cadence: weekly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  - draft_pr
+  fix_tier: A
+  failure_disposition: Open one issue with the list; a link fix in a documentation page is tier A or B.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 30
+  rollback: Delete the scheduled job; the offline check stays.
+- id: ENG-DOC-005
+  record_type: proposed
+  title: Links into organization repositories resolve at a pinned revision
+  statement: A documentation link of the form github.com/openAMRobot/<repo>/blob|tree/<ref>/<path> is resolved against a local clone at that ref without a network request. A link whose path is missing is stale. A normative statement that cites code links a commit SHA or a tag, not a moving branch.
+  domain: documentation
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: zero stale links
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: built site, lychee --dump output (1,997 unique external URLs, 1,455 on github.com)
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - openamrobot-docs
+    paths:
+    - docs/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of blob and tree links whose path does not exist at the cited ref
+    denominator: all blob and tree links into openAMRobot repositories (153 unique in the built site at d7ac341)
+    unit: count
+  verification:
+    method: static_check
+    tool: git cat-file against shallow clones; a short Python script
+    tool_version: git 2.x; Python standard library
+    license: GPL-2.0; PSF-2.0
+    command: python3 scripts/check_org_links.py --site site --clones ../clones   (script to add)
+    fixture: clones of the active repositories at the manifest pins and default branches
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: 'partial baseline 13 Dec 2026: 24 links into openamrobot-ui and .github checked, 0 missing; 129 links into other repositories NOT MEASURED'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: org-links.json
+  cadence: weekly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report missing paths and links to moving branches in normative pages.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 60
+  rollback: Remove the script.
+- id: ENG-DOC-006
+  record_type: proposed
+  title: Each written page carries a verification record and is stale when its sources change
+  statement: Every page that is not a template stub declares in its front matter the date it was last verified and the sources it was verified against (repository and commit, decision IDs, document revision). A page is STALE when a declared source has a newer revision that touches the declared paths or decision values. The git commit date shown as Last updated is not a verification date.
+  domain: documentation
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S13
+    revision: 0.2 of 13 Dec 2026
+    location: each record links evidence, revision, applicability and expiry or review
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: hooks/page_context.py lines 164 to 171 (Last updated from git log -1 per file); docs/status.md line 21
+  - ref: Steward package plan/12_quality_standards.md
+    revision: package of 6 Dec 2026
+    location: 'K05: age of documentation against code'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - K05
+    - Q14-1
+    companion_refs:
+    - S10
+    - S13
+    note: 'Overlap with ENG-GT-013, both kept: DOC-006 marks a documentation page stale when its declared sources change; GT-013 makes the owner confirm a register entry on its review date.'
+  scope:
+    repos:
+    - openamrobot-docs
+    paths:
+    - docs/**/*.md
+    - hooks/page_context.py
+    - scripts/documentation_watchdog.py
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K302
+    formula: written pages that are STALE
+    denominator: written pages with a verification record; coverage of the record is reported next to it
+    unit: '%'
+  verification:
+    method: static_check
+    tool: front-matter parser with PyYAML; git log; the existing scripts/documentation_watchdog.py as the change feed
+    tool_version: PyYAML 6.0.x; git 2.x
+    license: MIT; GPL-2.0
+    command: python3 scripts/check_page_freshness.py --docs docs --clones ../clones --decisions ../dotgithub/decisions.yaml --json freshness.json   (script to add)
+    fixture: clones of the source repositories; decisions.yaml at a pinned commit
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'NOT_MEASURED: no page carries a verification record; 4 platform-hw reference pages carry a hand-written Last updated line of June 2026'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: freshness.json
+  cadence: weekly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: B
+  failure_disposition: Report stale pages grouped by source repository to docs-owner and the component owner.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 60
+  rollback: Remove the script; the front-matter keys are ignored by MkDocs.
+- id: ENG-DOC-007
+  record_type: proposed
+  title: Template stub pages do not count as documentation and no entry path ends at a stub
+  statement: Coverage figures count written pages only. scripts/mark_stubs.py --check runs in CI. No link from the home page, Start here or a role path leads to a template stub, and a stub is not reachable from the navigation menu.
+  domain: documentation
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: scripts/mark_stubs.py; commit d7ac341 (277 stub pages kept out of search and the sitemap); mkdocs build log (307 pages not in the nav)
+  - ref: project folder docs-site-audit-2026-11-30.md
+    revision: draft of 30 Nov 2026
+    location: What I measured (232 stubs of 450 pages at 4b55ebf)
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q14-1
+    - K05
+    companion_refs:
+    - S5
+    - S10
+  scope:
+    repos:
+    - openamrobot-docs
+    paths:
+    - docs/**/*.md
+    - mkdocs.yml
+    - scripts/mark_stubs.py
+    - .github/workflows/docs.yml
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K298
+    formula: pages that carry the stub sentence
+    denominator: all Markdown pages under docs/
+    unit: '%'
+  verification:
+    method: static_check
+    tool: scripts/mark_stubs.py (existing); a link-graph walk over the built site
+    tool_version: Python standard library
+    license: project licence of openamrobot-docs
+    command: python3 scripts/mark_stubs.py --check   and   python3 scripts/check_entry_paths.py --site site --start index.html,start-here/index.html --max-depth 2   (second script to add)
+    fixture: the built site
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'baseline 13 Dec 2026 at d7ac341: 277 of 452 pages are stubs (61.3 percent); build 53 of 55, configure 43 of 44, customize 40 of 43, use 39 of 43, maintain 25 of 27'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: stub report
+  cadence: per_pr
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report; a new link from an entry page to a stub is a comment on the pull request.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 60
+  rollback: Remove the CI step.
+- id: ENG-DOC-008
+  record_type: proposed
+  title: Assembly instructions are controlled documents tied to BOM rows and drawings
+  statement: Each assembly instruction page names the BOM issue, the BOM row IDs, the drawing numbers and revisions, the fastener and torque source and the configuration (option A or B) it was verified against, and who verified it on which unit. Coverage is the share of assembly-relevant BOM rows that a written, verified instruction step references. A page without these references is a draft and is not counted.
+  domain: documentation
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: manufacturing drawings and assembly instructions 100 percent applicable coverage
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: docs/build/assembly/*.md (12 files, all with the stub sentence)
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    note: 'Overlap with ENG-MFG-008, both kept: MFG-008 requires the content (every joint with fastener, tool and torque; K156 holds the 100 % candidate); DOC-008 controls the instruction pages as documents tied to BOM rows, drawings and a verification record.'
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - docs/build/assembly/**
+    - docs/build/**
+  exclusions: []
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: K299
+    formula: assembly-relevant BOM rows referenced by a written and verified instruction step
+    denominator: assembly-relevant rows of the BOM issue in force for the configuration
+    unit: '%'
+  verification:
+    method: inspection
+    tool: front-matter and reference parser; comparison with the BOM row list
+    tool_version: Python standard library; PyYAML 6.0.x
+    license: PSF-2.0; MIT
+    command: python3 scripts/check_assembly_coverage.py --docs docs/build/assembly --bom <bom rows export> --json assembly-coverage.json   (script to add)
+    fixture: an export of the BOM rows in force with an assembly-relevant flag; which BOM issue is in force is NOT VERIFIED here
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: '100 percent applicable coverage is the companion candidate; baseline 13 Dec 2026: 12 of 12 pages under docs/build/assembly are template stubs, so 0 written steps Registry audit 13 Dec 2026: no threshold here; the 100 % candidate is held by K156 with the joints of the CAD master as denominator. This figure (BOM rows referenced by a verified step) is a second view of the same instructions.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: assembly-coverage.json; the build of a unit from the instruction by a person is the acceptance evidence (L5)
+  cadence: per_document_issue
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report coverage per configuration; content is written and verified by people.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 90
+  rollback: Remove the script.
+- id: ENG-DOC-009
+  record_type: proposed
+  title: Public API documentation coverage is measured against a per-repository definition
+  statement: 'Each repository declares what its public API is: for ROS packages the topics, services, actions, parameters and launch arguments of its interface inventory and the message definitions; for openamrobot-ui the Flask routes under /api, the command-surface manifest and the launch arguments; for firmware the host protocol frames and CAN object dictionary entries; for Python and C++ libraries the exported symbols. Coverage is the share of declared items that have a description in the reference documentation or a docstring. The definition is approved by the repository owner before a threshold applies. For installed Python packages and exported C++ headers the declared items are the public modules, classes and functions, and the description is a docstring (K227; ruff D100 to D103 as the complement); tests, launch files and one-off evidence scripts are out of the denominator. A ROS interface definition counts as described when every field has a comment that states unit and frame where one applies.'
+  domain: documentation
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: table row Public API docs 90, 100, 100 percent
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/openamr_ui_package/flask_app.py route decorators; launch/new_ui_launch.py
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q14-1
+    - K05
+    companion_refs:
+    - S8
+    note: 'Merged with ENG-SW-008 (retired 13 Dec 2026), which supplied the docstring method for Python and C++ code. K303 holds the companion candidate; K227 is its code-level component and carries no threshold of its own. Q14-1 and K05 ask for the presence of an interface and parameter reference, not for a coverage percentage: this rule adds the percentage.'
+  scope:
+    repos:
+    - openamrobot-ui
+    - openamrobot-docs
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamr-platform-fw
+    paths:
+    - docs/**
+    - '**/package.xml'
+    - '**/*.msg'
+    - '**/*.srv'
+    - '**/*.action'
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K303
+    formula: declared public API items with a description
+    denominator: declared public API items of the repository
+    unit: '%'
+  verification:
+    method: static_check
+    tool: interrogate for Python docstrings; a route and interface inventory script; rosidl comment extraction
+    tool_version: interrogate 1.7.x; Python standard library
+    license: MIT; PSF-2.0
+    command: interrogate -v --fail-under 0 ros2/src/openamr_ui_package/openamr_ui_package   and   python3 scripts/api_inventory.py --json api-inventory.json   (script to add)
+    fixture: the checked-out repository
+  thresholds:
+    minimum: 90
+    target: 100
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: '90, 100, 100 are companion candidates; NOT_MEASURED; for openamrobot-ui the inventory would hold 26 Flask route declarations and the allowlist (10 publish topics, 29 services) From ENG-SW-008: 100 % as a target invites empty docstrings; pair the number with review.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: api-inventory.json and the interrogate summary
+  cadence: weekly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report per repository; no gate before the owner approves the definition.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 90
+  rollback: Remove the report step.
+- id: ENG-DOC-010
+  record_type: proposed
+  title: A fact documented in two places names its canonical home
+  statement: When the same procedure or reference text exists in a repository and on the documentation site, one copy is canonical and the other links to it or is generated from it. Near-duplicate blocks without a canonical declaration are reported. A duplicate is justified when the page front matter names the canonical source and the reason.
+  domain: documentation
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: zero unjustified duplicate docs
+  - ref: Steward package plan/12_quality_standards.md
+    revision: package of 6 Dec 2026
+    location: 'Q14-3: one fact has one home'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q14-3
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamrobot-ui
+    paths:
+    - docs/**
+    - README.md
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K304
+    formula: clusters of near-duplicate text blocks (40 words or more, Jaccard similarity of 5-word shingles at or above 0.8) across repositories without a canonical declaration
+    denominator: all text blocks of 40 words or more in Markdown of the active repositories
+    unit: count
+  verification:
+    method: analysis
+    tool: Python script with hashed word shingles
+    tool_version: Python standard library
+    license: PSF-2.0
+    command: python3 scripts/find_duplicate_docs.py --roots ../clones --min-words 40 --threshold 0.8 --json duplicates.json   (script to add)
+    fixture: clones of the active repositories
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: 'NOT_MEASURED; candidate pairs seen: openamrobot-ui docs/installation.md and docs/troubleshooting.md against docs/reference/openamrobot-ui/setup.md and troubleshooting.md'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: duplicates.json
+  cadence: monthly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report clusters; which copy is canonical is decided by docs-owner and the component owner.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 90
+  rollback: Remove the script.
+- id: ENG-DOC-011
+  record_type: proposed
+  title: Every active repository README meets the README contract
+  statement: The README of every active repository states purpose, status and repository boundaries, has at most 300 lines, shows the first runnable command within the first 25 lines or links the quick start there, and holds no TODO or TBD marker. This is the rule that scripts/check_docs.sh already applies to openamrobot-docs.
+  domain: documentation
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: scripts/check_docs.sh
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: 100 percent active repos owner, purpose
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q14-1
+    - K05
+    companion_refs:
+    - S10
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamrobot-ui
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    - openamr-platform-hw
+    - openamr-upperbody-sw
+    - openamr-upperbody-fw
+    - openamr-upperbody-hw
+    - openamrobot-interfaces
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-comm
+    - openamrobot-manipulation
+    - openamrobot-embodied-ai
+    paths:
+    - README.md
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: repositories whose README passes all three checks (length, first fenced block, no TODO or TBD)
+    denominator: active repositories (15)
+    unit: count
+  verification:
+    method: static_check
+    tool: scripts/check_docs.sh of openamrobot-docs
+    tool_version: at d7ac341
+    license: project licence of openamrobot-docs
+    command: bash scripts/check_docs.sh   (run from the repository root)
+    fixture: a clean checkout
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 15
+    basis: measured_baseline
+    baseline_required: true
+    note: 'baseline 13 Dec 2026 on default branches: 2 of 15 pass (openamrobot-docs, openamrobot-interfaces); openamrobot-ui README has 624 lines, openamr-platform-sw 453 lines and one TODO; 5 have no fenced block'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: check output
+  cadence: monthly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  - draft_pr
+  fix_tier: B
+  failure_disposition: Report per repository; a README edit is tier A or B outside protected files.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 90
+  rollback: Stop the report.
+- id: ENG-DOC-012
+  record_type: proposed
+  title: Interface names in documentation exist in the interface inventory of the code
+  statement: Every ROS topic, service, action or parameter name that a documentation page states for a repository is found in that repository's interface inventory at the documented revision, or the statement is labelled external, planned or historical. A diagram or code block counts as a statement.
+  domain: documentation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: docs/reference/openamrobot-ui/concepts.md lines 30 to 43; no page under docs/reference/openamrobot-ui names /ui/cmd_vel, the allowlist or the stop lock
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/src/shared/motion/uiCommand.js; launch/new_ui_launch.py line 39; merged PRs 50 and 64
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: harness/backlog.csv row DOC-02
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q14-1
+    - UI-02
+    companion_refs:
+    - S3
+    - S8
+  scope:
+    repos:
+    - openamrobot-docs
+    - openamrobot-ui
+    paths:
+    - docs/reference/**
+    - docs/**
+  exclusions: []
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of interface names stated on reference pages of a repository that are absent from its inventory and carry no label
+    denominator: all interface names extracted from the reference pages of that repository
+    unit: count
+  verification:
+    method: static_check
+    tool: markdown-it-py token walk (inline code and fenced blocks); inventory from ENG-UI-003 and the interface contracts
+    tool_version: markdown-it-py 3.x
+    license: MIT
+    command: python3 tools/check_interface_names.py --pages docs/reference/openamrobot-ui --inventory command-surface.json   (tool to add)
+    fixture: the command-surface manifest of openamrobot-ui at the documented commit
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: 'one confirmed case on 13 Dec 2026: docs/reference/openamrobot-ui/concepts.md lines 30 to 43 draw the joystick command through /cmd_vel; the code publishes /ui/cmd_vel since 22 Nov 2026 and rosbridge refuses /cmd_vel since 28 Nov 2026'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: interface-names.json
+  cadence: weekly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  - draft_pr
+  fix_tier: B
+  failure_disposition: Report with page, line, name and the inventory revision; the page fix is a documentation pull request reviewed by the component owner.
+  exception:
+    allowed: true
+    approver: docs-owner
+    max_days: 30
+  rollback: Stop running the tool.

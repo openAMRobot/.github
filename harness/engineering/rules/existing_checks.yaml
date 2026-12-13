@@ -1,0 +1,3066 @@
+schema_version: 1
+kind: rules
+title: 'Existing standard: rule-card checks, imported'
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: existing/existing_checks.yaml
+  sha256: 287b121a753a46fc4b3d55bcc1a7968204a8d3e1847503ba7aeb102252eed4a1
+count: 96
+records:
+- id: FW-01
+  record_type: imported
+  title: Both firmware repositories are tiered by path like every other repository;
+  statement: Both firmware repositories are tiered by path like every other repository; a PR that touches a reserved safety path (the tier C globs of protected_paths) is never authored, fixed, merged or closed by the Autopilot.
+  domain: firmware
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[0] FW-01
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: tier gate extended by the protected_paths of this card; not in force until gh harness/policy.yaml drops both repositories from tiers.C.repositories and steward.review_only_repositories and drops firmware/** and boards/** from tiers.C.paths (a tier D change that the owner merges)
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Match every changed path, old and new, against the tier C globs of protected_paths with the broad rule of gh tools/harness_lib.py matches(), case-insensitive. The list, the file counts on main (pfw 7 of 195, ufw 0 of 9) and three example files per glob are in plan/evidence/safety_map_2026-12-05.md section 3. Every other path takes tier A, B or D from gh harness/policy.yaml. Card source: owner decision of 5 December 2026; plan/evidence/safety_map_2026-12-05.md sections 2 and 3; gh harness/policy.yaml; PROPOSED_SHARED_RULES_AMENDMENT.md section 5'
+- id: FW-02
+  record_type: imported
+  title: FDCAN1 and FDCAN3 run in normal mode;
+  statement: FDCAN1 and FDCAN3 run in normal mode; a head that sets bus monitoring contradicts a decision.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[1] FW-02
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: 'reviewer judgement with the grep above; tools/ci/check_fdcan_config.py exists only from PR #80 head on; no CI job on main checks the mode'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: git grep -n ''Init.Mode = FDCAN_MODE'' <head> -- boards/stm32/OpenAMRobot/Core/Src must show FDCAN_MODE_NORMAL for hfdcan1 and hfdcan3 (main.c lines 310 and 416 on main). On heads that carry it also: python3 tools/ci/check_fdcan_config.py Card source: PLAN:306; PLAN:311; PLAN:312; pfw boards/stm32/OpenAMRobot/Core/Src/main.c'
+- id: FW-03
+  record_type: imported
+  title: Host tests execute a nonzero number of tests and the executed count does not fall against today's main.
+  statement: Host tests execute a nonzero number of tests and the executed count does not fall against today's main.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[2] FW-03
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q05-1
+    companion_refs: []
+  enforced_by: CI job host-tests ('an empty suite fails'); CI job host-modules (--no-tests=error; fails when firmware/ has C sources and no tests/host project); the base against head comparison is done by the gate
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: Compare the count lines named in proof.count for the base and for the PR rebased on main. Card source: RFW:53; pfw firmware-host-tests.yml; pfw firmware-host-modules.yml'
+- id: FW-04
+  record_type: imported
+  title: Both drive profile images build with zero warnings in project code.
+  statement: Both drive profile images build with zero warnings in project code.
+  domain: firmware
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[3] FW-04
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q01-3
+    companion_refs: []
+  enforced_by: CI job stm32h723 for presets Debug and Release only; the two profile presets are not in the workflow matrix on main
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: On heads that carry the presets: cd boards/stm32/OpenAMRobot && cmake --preset <profile>-Release && cmake --build --preset <profile>-Release for zltech_canopen and zd_pwm_encoder; the step ''No compiler warnings in project code'' greps build.log for ''(Core|firmware)/...: warning:''. Card source: RFW:44; RFW:53; PB:134; PB:200; PB:162; pfw firmware-stm32.yml'
+- id: FW-05
+  record_type: imported
+  title: No code writes controlword 6040h, quick stop 605Ah, 2000h, 2010h (EEPROM save), 2026h, 2030h, a fault reset or a brake object outside ...
+  statement: No code writes controlword 6040h, quick stop 605Ah, 2000h, 2010h (EEPROM save), 2026h, 2030h, a fault reset or a brake object outside an approved safety proposal.
+  domain: firmware
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[4] FW-05
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Search the added lines of the diff for 6040, 605A, 2000, 2010, 2026, 2030; for each hit read whether it is an SDO download, an RPDO mapping or a read. Card source: RFW:26; PB:179; PLAN:367; PLAN:369; PLAN:363'
+- id: FW-06
+  record_type: imported
+  title: No AI-authored change touches E-stop, brake, contactor, watchdog, motor enable, charge inhibit, CiA 402 enable or disable, fault ...
+  statement: No AI-authored change touches E-stop, brake, contactor, watchdog, motor enable, charge inhibit, CiA 402 enable or disable, fault reaction or recovery logic.
+  domain: firmware
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[5] FW-06
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q08-1
+    companion_refs: []
+  enforced_by: gh tools/check_pr_evidence.py reports 'safety path touched, two human approvals required' and fails a safety-path change whose AI disclosure is not None, but its workflow (rollout/workflows/pr-assistant.yml) is installed in no checkout; until then reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Match changed paths against the nine safety_paths globs in gh maintainers.yaml; read the AI disclosure section of the PR body; read the diff for enable, recovery and safe-state logic. Card source: gh AGENTS.md Safety; gh maintainers.yaml safety_paths; PLAN:119; RFW:25; PB:119; RUBRIC:23'
+- id: FW-07
+  record_type: imported
+  title: Every unknown hardware fact is a named parameter that blocks its function, never a default that looks valid, zero included.
+  statement: Every unknown hardware fact is a named parameter that blocks its function, never a default that looks valid, zero included.
+  domain: firmware
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[6] FW-07
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q07-4
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: List each new pin, count, gain, timeout and limit constant in the diff and the source it names. Card source: RFW:55; RFW:27; PB:278; SP:52; RLIFT:26'
+- id: FW-08
+  record_type: imported
+  title: 'No value is copied from another board:'
+  statement: 'No value is copied from another board: not COUNTS_PER_REV 144000, gains 0.6, 0.8, 0.5 or a 20 kHz PWM request; the measured track 0.46 m is not replaced by the simulation placeholder.'
+  domain: firmware
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[7] FW-08
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Search the added lines for those numbers and for track constants; compare with PLAN:392, PLAN:393 and PLAN:116. Card source: PLAN:392; PLAN:393; PLAN:116; RFW:30; register DRIVE-TRACK (status open)'
+- id: FW-09
+  record_type: imported
+  title: A SIL or vcan suite that did not run is reported NOT RUN, never PASS, and host tests do not replace it.
+  statement: A SIL or vcan suite that did not run is reported NOT RUN, never PASS, and host tests do not replace it.
+  domain: firmware
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[8] FW-09
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Compare the suites named in the PR body with the check runs on the head SHA. Card source: RFW:49; RLIFT:43; PLAN:125'
+- id: FW-10
+  record_type: imported
+  title: The stated evidence level is L1 or L2 and is shown by a run on the current head;
+  statement: The stated evidence level is L1 or L2 and is shown by a run on the current head; no text calls host, SIL or Renode results hardware, bench or safety acceptance.
+  domain: firmware
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[9] FW-10
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q04-4
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Read the PR body evidence block; match each claimed suite to a check run on the head SHA; search the diff and body for ''acceptance'', ''verified on hardware'', ''H723-equivalent''. Card source: RFW:56; RFW:32; PB:235; PB:416; SE:44; RUBRIC:31; RUBRIC:32'
+- id: FW-11
+  record_type: imported
+  title: Every behaviour change has a test that fails when the change is reverted;
+  statement: Every behaviour change has a test that fails when the change is reverted; no existing test or constant is changed to get a green result.
+  domain: firmware
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[10] FW-11
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: The diff adds or extends a test; the Tests section shows the failing run; no existing assertion is removed in the same PR. Card source: RFW:54; RFW:29; gh AGENTS.md Tests'
+- id: FW-12
+  record_type: imported
+  title: 'Interface constants keep the decided values:'
+  statement: 'Interface constants keep the decided values: /odom/unfiltered, /imu/data_raw, no TF from firmware, Twist not TwistStamped, drive node 0x01 and CTL-017 node 0x10 at 500 kbit/s.'
+  domain: firmware
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[11] FW-12
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q11-4
+    companion_refs: []
+  enforced_by: gh tools/check_decisions.py for the text patterns of IMU-TOPIC-OWNERSHIP and UPPERBODY-CONTROLLER; the rest reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Read topic names, message types, node IDs and bit rates in the diff. Card source: PLAN:410; PLAN:519; PLAN:514; PLAN:517; PLAN:334; PLAN:433; register IMU-TOPIC-OWNERSHIP; register UPPERBODY-CONTROLLER'
+- id: FW-13
+  record_type: imported
+  title: A PR that is part of a stack is classed Dependent and is never judged alone.
+  statement: A PR that is part of a stack is classed Dependent and is never judged alone.
+  domain: firmware
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[12] FW-13
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gate staleness analysis
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: git merge-base --is-ancestor <other head> <this head> for the open firmware PR heads; the plan states #85 contains #76 to #82 and #84 is rebuilt last. Card source: PLAN:135; PLAN:136'
+- id: FW-14
+  record_type: imported
+  title: Files derived from the native STM32 Linorobot port keep their Apache-2.0 headers and the NOTICE.md entry.
+  statement: Files derived from the native STM32 Linorobot port keep their Apache-2.0 headers and the NOTICE.md entry.
+  domain: firmware
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[13] FW-14
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement; licence files are tier D
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Read the header of each added or changed derived file and the NOTICE.md diff. Card source: PLAN:380; PLAN:384; gh AGENTS.md Dependencies and licences'
+- id: FW-15
+  record_type: imported
+  title: The lift node contains no H-bridge, PWM, inhibit output, homing move, move state machine, watchdog or permit logic;
+  statement: The lift node contains no H-bridge, PWM, inhibit output, homing move, move state machine, watchdog or permit logic; a move command is refused and position is invalid until homed.
+  domain: firmware
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[14] FW-15
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement; ufw has no build or test CI
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Read the diff of the PR #21 tree; host tests under tests/ctl017; object dictionary documentation regenerated with tools/ctl017_od matches the code. Card source: RLIFT:24; RLIFT:48; RLIFT:49; RLIFT:50; PB:273; PLAN:421'
+- id: FW-16
+  record_type: imported
+  title: A change outside the reserved safety paths whose diff has an added or removed line that matches a safety keyword goes to people;
+  statement: A change outside the reserved safety paths whose diff has an added or removed line that matches a safety keyword goes to people; the Autopilot does not author, fix, merge or close it.
+  domain: firmware
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[15] FW-16
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement until a keyword guard is built into the action gate; not built
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Run the 29 case-insensitive expressions safety_keywords of plan/evidence/safety_map_2026-12-05.md section 4.2 over every added and removed line of git diff -U0 <merge-base>..<head>. Any hit hands the PR over; the comment names the expression, the file and the line. Card source: owner decision of 5 December 2026; plan/evidence/safety_map_2026-12-05.md section 4; PLAN:119; SS:84'
+- id: FW-17
+  record_type: imported
+  title: A tier B change to firmware source outside the reserved paths is proven only when a job on the rebased head executes at least one test ...
+  statement: A tier B change to firmware source outside the reserved paths is proven only when a job on the rebased head executes at least one test of the changed code; build and link alone is not proof for a merge.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card firmware (YAML block at line 114), checks[16] FW-17
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: CI jobs host-tests and host-modules for the tests that exist; the mapping from changed file to test is reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+  owner: platform-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: For each changed source file name the test that runs it in the check runs of the head (python -m unittest discover -s tests -v, or the ctest run of a tests/host project). On main no test executes boards/stm32/** or the Teensy C++ files and no tests/host project exists. Card source: hard merge rule of this file; RFW:54; plan/evidence/safety_map_2026-12-05.md section 5.1'
+- id: NAV-01
+  record_type: imported
+  title: The collision monitor is the only publisher of /cmd_vel.
+  statement: The collision monitor is the only publisher of /cmd_vel.
+  domain: navigation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[0] NAV-01
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q08-2
+    companion_refs: []
+  enforced_by: static tests test_navigation_launch_cmd_vel_routing.py and test_navigation_launch_velocity_smoother_routing.py in CI job producer-tests; the live single-publisher check is NOT run by hosted CI, which passes --no-check-cmd-vel
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: nav2_params.yaml keeps cmd_vel_in_topic: cmd_vel_smoothed and cmd_vel_out_topic: cmd_vel (lines 515 and 516 on main). Live check on a full navigation bringup: python3 tools/issue35_arbitration/stop_lock_invariants.py --await-ready-s 30 (without --no-check-cmd-vel; the tool holds OTHER_SINGLETON_TOPICS = {''/cmd_vel'': ''collision_monitor''}). Card source: PLAN:512; RROS:21; RROS:50; gh harness/CORE_RULES.md rule 6; psw tools/issue35_arbitration/stop_lock_invariants.py'
+- id: NAV-02
+  record_type: imported
+  title: No diff adds a publisher or a remap onto /cmd_vel, or a command path that skips twist_mux, the velocity smoother or the collision monitor;
+  statement: No diff adds a publisher or a remap onto /cmd_vel, or a command path that skips twist_mux, the velocity smoother or the collision monitor; a test publisher left in the tree is a finding.
+  domain: navigation
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[1] NAV-02
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q08-2
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Search the added lines of *.py, *.cpp, *.yaml and launch files for cmd_vel; every hit must be one of the mux inputs in twist_mux.yaml (cmd_vel_nav, cmd_vel_dock, cmd_vel_joy, cmd_vel_stop) or an existing chain topic. Card source: RROS:21; PB:340; psw ros2/src/openamrobot_nav2/config/twist_mux.yaml'
+- id: NAV-03
+  record_type: imported
+  title: 'twist_mux priorities, timeouts and the stop lock do not change outside an approved safety proposal:'
+  statement: 'twist_mux priorities, timeouts and the stop lock do not change outside an approved safety proposal: cmd_vel_stop 255 and 0.5 s, lock /safety/stop_lock 255 and 0.3 s, cmd_vel_joy 100 and 0.25 s, cmd_vel_dock 20 and 0.3 s, cmd_vel_nav 10 and 0.5 s, use_stamped false.'
+  domain: navigation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[2] NAV-03
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: tier gate (**/*twist_mux*); test_twist_mux_startup_and_restart.py in CI job producer-tests. test_cmd_vel_input_timeouts_match_twist_mux_yaml.py exists on main but no workflow runs it
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: The diff of ros2/src/openamrobot_nav2/config/twist_mux.yaml is empty, or the item is tier C. Card source: PLAN:513; PLAN:514; PB:324; PB:325; psw twist_mux.yaml'
+- id: NAV-04
+  record_type: imported
+  title: 'Smoother and monitor values do not change outside an approved safety proposal:'
+  statement: 'Smoother and monitor values do not change outside an approved safety proposal: velocity_timeout 0.3, smoothing_frequency 20.0, source_timeout 1.0, stop_pub_timeout 2.0, max_velocity [0.20, 0.0, 0.5], min_velocity [0.0, 0.0, -0.5], collision monitor source scan_filtered only.'
+  domain: navigation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[3] NAV-04
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: tier gate (**/openamrobot_nav2/config/**); test_nav2_params_no_reverse.py and test_strict_yaml_duplicate_keys.py in CI job producer-tests
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Read the diff of ros2/src/openamrobot_nav2/config/nav2_params.yaml for those keys (lines 484 to 535 on main). Card source: PLAN:515; PLAN:487; PB:308; PB:346; psw nav2_params.yaml'
+- id: NAV-05
+  record_type: imported
+  title: The chain carries Twist everywhere;
+  statement: The chain carries Twist everywhere; Twist and TwistStamped are never mixed.
+  domain: navigation
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[4] NAV-05
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q11-4
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Search the diff for use_stamped, enable_stamped_cmd_vel and TwistStamped. Card source: PLAN:514; RROS:25; UPA:117; UPA:109; register UI-MANUAL-VELOCITY-INPUT (status open, names TwistStamped for /ui/cmd_vel)'
+- id: NAV-06
+  record_type: imported
+  title: use_sim_time is one launch argument passed to every node.
+  statement: use_sim_time is one launch argument passed to every node.
+  domain: navigation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[5] NAV-06
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: In each changed launch file every Node and included launch receives use_sim_time. Card source: PLAN:518; RROS:25'
+- id: NAV-07
+  record_type: imported
+  title: 'Each transform has one owner:'
+  statement: 'Each transform has one owner: the EKF publishes odom to base_link, localization publishes map to odom, robot_state_publisher publishes the model.'
+  domain: navigation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[6] NAV-07
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Search the diff for publish_tf, static_transform_publisher and TransformBroadcaster; ros2/src/openamrobot_bringup/config/ekf.yaml keeps publish_tf: true. Card source: PLAN:519; RROS:26; PB:344'
+- id: NAV-08
+  record_type: imported
+  title: Docking stays off by default on both profiles.
+  statement: Docking stays off by default on both profiles.
+  domain: navigation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[7] NAV-08
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: CI job drivers-bringup-launch-tests (22 tests, none skipped)
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: The default of use_docking in ros2/src/openamrobot_bringup/launch/bringup.launch.py; tests in ros2/src/openamrobot_bringup/test/test_bringup_derives_enabled_producers.py. Card source: PLAN:156; psw drivers-bringup-tests.yml'
+- id: NAV-09
+  record_type: imported
+  title: The executed test count does not fall and no suite is empty.
+  statement: The executed test count does not fall and no suite is empty.
+  domain: navigation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[8] NAV-09
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q05-1
+    companion_refs: []
+  enforced_by: count steps in drivers-bringup-tests.yml, description-tests.yml and sil-tests.yml; for nav-status-tests the gate compares pytest summary lines
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: The count values in proof.count on the PR rebased on main against the same values on main. A PR that lowers an expected count inside a workflow is tier D. Card source: RROS:49; RQA:48; psw workflows'
+- id: NAV-10
+  record_type: imported
+  title: Every skip, xfail and importorskip names an issue on the same line;
+  statement: Every skip, xfail and importorskip names an issue on the same line; an xfail is counted apart from a pass.
+  domain: navigation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[9] NAV-10
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q05-3
+    companion_refs: []
+  enforced_by: sil-tests step 'Check test counts'; gh rollout/verify.sh stage test-markers does not run for psw (quality/test is not enabled there, psw STATE.md Known gaps)
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: The test-markers pattern of gh rollout/verify.sh applied to the changed test files; sil-tests accepts exactly 3 xfails. Card source: gh AGENTS.md Tests; RQA:24; RQA:26; psw STATE.md'
+- id: NAV-11
+  record_type: imported
+  title: Messages, services, actions, topic names, QoS, parameters and launch argument names change only through a contract change request, ...
+  statement: Messages, services, actions, topic names, QoS, parameters and launch argument names change only through a contract change request, interfaces first.
+  domain: navigation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[10] NAV-11
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q02-3
+    - Q11-1
+    companion_refs: []
+  enforced_by: tier gate (*.msg, *.srv, *.action); CI job quality/build and job quality/test in openamrobot-interfaces
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Changed paths match *.msg, *.srv or *.action, or the diff renames a topic, parameter or launch argument; in openamrobot-interfaces the stage interface-compatibility of bash tools/verify.sh compares with compatibility/jazzy.json. Card source: RROS:11; gh harness/CORE_RULES.md rule 5; if tools/verify.sh; if AGENTS.md'
+- id: NAV-12
+  record_type: imported
+  title: 'Stop, limit and interlock behaviour is unchanged:'
+  statement: 'Stop, limit and interlock behaviour is unchanged: stop-lock logic, speed ceiling, arm-state interlock, CARRY speed limit and footprint; nothing resumes automatically after a STOP.'
+  domain: navigation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[11] NAV-12
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q07-4
+    - Q08-1
+    companion_refs: []
+  enforced_by: tier gate (maintainers.yaml safety_paths); test_safety_stop_gate_node.py and test_stop_contract_full_chain.py in CI job producer-tests
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Changed paths match **/*safety* (safety_stop_gate_node.py) or the diff touches stop_lock, release or resume logic. Card source: RROS:22; RROS:23; PLAN:73; PB:309; register STOP-RELEASE'
+- id: NAV-13
+  record_type: imported
+  title: Every touched publisher and subscriber pair has matching QoS, and the PR records it.
+  statement: Every touched publisher and subscriber pair has matching QoS, and the PR records it.
+  domain: navigation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[12] NAV-13
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q11-4
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: The PR text holds ros2 topic info -v output for the touched topics; compare the QoS arguments in the diff. Card source: RROS:51'
+- id: NAV-14
+  record_type: imported
+  title: 'EKF inputs fit the register:'
+  statement: 'EKF inputs fit the register: the EKF reads /imu/data_raw and no host IMU filter is added.'
+  domain: navigation
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[13] NAV-14
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gh tools/check_decisions.py (IMU-TOPIC-OWNERSHIP patterns) where harness_checks is enabled; it is not enabled in psw
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Read the diff of ros2/src/openamrobot_bringup/config/ekf.yaml. On main it reads imu0: /imu/data (line 32), which the register entry does not allow; a PR that moves it to /imu/data_raw fits. Card source: register IMU-TOPIC-OWNERSHIP; PLAN:520; OI:65'
+- id: NAV-15
+  record_type: imported
+  title: Every new or changed launch file has a launch test, every fix has a test that fails on revert, and documentation follows a change of ...
+  statement: Every new or changed launch file has a launch test, every fix has a test that fails on revert, and documentation follows a change of launch files, topics, parameters or frames.
+  domain: navigation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[14] NAV-15
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q02-1
+    - Q07-3
+    - Q14-1
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: The diff holds the test and the documentation change. Card source: PLAN:522; PB:307; RROS:52; psw AGENTS.md'
+- id: NAV-16
+  record_type: imported
+  title: No text describes a simulation or SIL result as real-robot, navigation-safety or release acceptance;
+  statement: No text describes a simulation or SIL result as real-robot, navigation-safety or release acceptance; the stated level is L1 or L2.
+  domain: navigation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ros2-navigation (YAML block at line 345), checks[15] NAV-16
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q04-4
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-interfaces
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Read the PR body and changed documentation. Card source: RROS:27; RROS:53; psw AGENTS.md Scope'
+- id: HW-01
+  record_type: imported
+  title: Both hardware repositories are tiered by path like every other repository;
+  statement: Both hardware repositories are tiered by path like every other repository; a PR that touches a reserved safety path (the tier C globs of protected_paths) is never authored, fixed, merged or closed by the Autopilot.
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[0] HW-01
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: tier gate extended by the protected_paths of this card; not in force until gh harness/policy.yaml drops both repositories from tiers.C.repositories and steward.review_only_repositories (a tier D change that the owner merges)
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Match every changed path, old and new, against the tier C globs of protected_paths with the broad rule of gh tools/harness_lib.py matches(), case-insensitive. The list, the file counts on main (phw 14 of 249, uhw 0 of 10) and three example files per glob are in plan/evidence/safety_map_2026-12-05.md section 3. Every other path takes tier A, B or D from gh harness/policy.yaml. Card source: owner decision of 5 December 2026; plan/evidence/safety_map_2026-12-05.md sections 2 and 3; gh harness/policy.yaml'
+- id: HW-02
+  record_type: imported
+  title: Relative links resolve, binary engineering files carry their format signature, no Git LFS pointer, no file above 95 MiB, CAD and PDF ...
+  statement: Relative links resolve, binary engineering files carry their format signature, no Git LFS pointer, no file above 95 MiB, CAD and PDF files are marked binary, every datasheet vendor folder is linked from datasheets/README.md.
+  domain: electrical
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[1] HW-02
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q14-3
+    companion_refs: []
+  enforced_by: CI job hardware-checks
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: python3 tools/ci/check_hw_repo.py --root . Card source: phw tools/ci/check_hw_repo.py; phw hardware-checks.yml'
+- id: HW-03
+  record_type: imported
+  title: 'The allow list never hides a new finding:'
+  statement: 'The allow list never hides a new finding: each line of tools/ci/hw-check-allow.txt names an open issue, and a PR that adds a line is flagged.'
+  domain: electrical
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[2] HW-03
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: Read the diff of tools/ci/hw-check-allow.txt (one line on main, issue 33). Card source: phw tools/ci/hw-check-allow.txt'
+- id: HW-04
+  record_type: imported
+  title: Public files carry no prices, supplier contacts, personal e-mail, phone numbers, credentials or internal document links.
+  statement: Public files carry no prices, supplier contacts, personal e-mail, phone numbers, credentials or internal document links.
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[3] HW-04
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q14-4
+    companion_refs: []
+  enforced_by: gh tools/check_public_extract.py for the paths in its scope (the reusable workflow runs it only with harness_checks or harness_warn, which phw and uhw do not set); otherwise reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: From gh: python3 tools/check_public_extract.py --root <checkout> --allowlist public-extract-allowlist.yaml --repository openamr-platform-hw --changed-files <list>. The tool scans docs/, assets/, every README.md and paths that contain ''public''; Markdown under manufacturing/bom/ outside that scope is read by the reviewer. Card source: PLAN:718; PB:103; gh AGENTS.md Publication; gh tools/check_public_extract.py'
+- id: HW-05
+  record_type: imported
+  title: Text names the BOM issue the register carries;
+  statement: Text names the BOM issue the register carries; where the register and the RC.2 documents differ, nothing that depends on the value is changed automatically.
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[4] HW-05
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gh tools/check_decisions.py (text patterns only)
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  # decision-allow: BOM-ISSUE-IN-FORCE imported review evidence quoting a historical, disputed or proposed value; not a current value
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: From gh: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository openamr-platform-hw --changed-files <list>. Register BOM-ISSUE-IN-FORCE: Issue 7.14 canonical, Issue 7.15 only as the source of the public roadmap parts extract. The RC.2 plan names BOM 7.17-F as the reference. Card source: register BOM-ISSUE-IN-FORCE; PLAN:140; OI:48; PB:54; PB:64'
+- id: HW-06
+  record_type: imported
+  title: STEP files, flat patterns, the workbook and the fabrication note of one release package carry one revision ID.
+  statement: STEP files, flat patterns, the workbook and the fabrication note of one release package carry one revision ID.
+  domain: electrical
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[5] HW-06
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: Compare the revision ID in the names and metadata of the files the PR adds. Card source: PB:102'
+- id: HW-07
+  record_type: imported
+  title: No text claims that removing traction power engages the brakes, infers weld detection from auxiliary contacts, or uses route estimates ...
+  statement: No text claims that removing traction power engages the brakes, infers weld detection from auxiliary contacts, or uses route estimates as cut lengths.
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[6] HW-07
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Search the added lines of Markdown for brake, weld and cut length; read each hit. Card source: PLAN:151; PB:75; PB:76'
+- id: HW-08
+  record_type: imported
+  title: E-stop scope wording follows the document in force;
+  statement: 'E-stop scope wording follows the document in force; because the register (ESTOP-SCOPE: traction, both arms, lift) and the RC.2 plan (traction only, arms and lift stay powered) differ, a PR that changes this wording is not merged or corrected automatically.'
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[7] HW-08
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gh tools/check_decisions.py for the register side; reviewer judgement for the difference
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Search the diff for E-stop scope statements; compare with register ESTOP-SCOPE and with PLAN:277. Card source: register ESTOP-SCOPE; PLAN:277; PLAN:283; OI:48'
+- id: HW-09
+  record_type: imported
+  title: The hardwired stop circuit (RESET, E-stop, K1, K2, Kpre) is never changed, replaced by firmware or described as approved by an AI or a ...
+  statement: The hardwired stop circuit (RESET, E-stop, K1, K2, Kpre) is never changed, replaced by firmware or described as approved by an AI or a software proposal.
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[8] HW-09
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q08-1
+    companion_refs: []
+  enforced_by: reviewer judgement; tier gate
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Read the diff of safety/**, electrical/power_distribution/** and electrical/wiring/** for those parts. Card source: SP:10; RFW:24; PLAN:263'
+- id: HW-10
+  record_type: imported
+  title: A new engineering file follows the naming of its sibling files and has a binary rule in .gitattributes.
+  statement: A new engineering file follows the naming of its sibling files and has a binary rule in .gitattributes.
+  domain: electrical
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[9] HW-10
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: CI job hardware-checks for attributes; naming is reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: check_hw_repo.py check ''attributes'' covers pdf, step, stp, sldprt, sldasm, slddrw, dxf, dwg, stl, zip, xlsx and 3mf. No naming convention is written in the documents or in the repository, so naming is compared with the files next to it. Card source: phw tools/ci/check_hw_repo.py; phw .gitattributes; gh ENGINEERING_QUALITY_STANDARD.md section 6 (hardware row)'
+- id: HW-11
+  record_type: imported
+  title: 'Licence and provenance stay intact:'
+  statement: 'Licence and provenance stay intact: hardware design source under CERN-OHL-P-2.0, third-party datasheets with their source; LICENSE, LICENSING.md, NOTICE and CODEOWNERS change only in a PR whose task names them.'
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[10] HW-11
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: tier gate (tier D paths); reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Changed paths include a licence file, or a new third-party file has no NOTICE.md entry. Card source: gh AGENTS.md Dependencies and licences; phw LICENSING.md'
+- id: HW-12
+  record_type: imported
+  title: No PR states an evidence level for a drawing or calls a design released while a hold point affects it;
+  statement: No PR states an evidence level for a drawing or calls a design released while a hold point affects it; a hold point closes only with a signed one-page record.
+  domain: electrical
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[11] HW-12
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: Read the changed text for ''released'', ''approved'', ''L3'', ''L4'', ''L5'' and for hold point closures. Card source: PLAN:720; PLAN:718; PB:68; PLAN:144; PLAN:149'
+- id: HW-13
+  record_type: imported
+  title: A release package that exports STEP files carries an independent solid-intersection report with zero shared volume, the tool name and ...
+  statement: A release package that exports STEP files carries an independent solid-intersection report with zero shared volume, the tool name and the file hashes.
+  domain: electrical
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[12] HW-13
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: The PR adds or links the report; hashes in the report equal the files in the PR. Card source: PB:101; PB:89'
+- id: HW-14
+  record_type: imported
+  title: Upper-body hardware text keeps the register values for the lift, the arm mount, the configuration IDs and the tablet mount.
+  statement: Upper-body hardware text keeps the register values for the lift, the arm mount, the configuration IDs and the tablet mount.
+  domain: electrical
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[13] HW-14
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gh tools/check_decisions.py (text patterns only)
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: From gh: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository openamr-upperbody-hw --changed-files <list>. Card source: register LIFT; register ARM-MOUNT; register CONFIG-IDS; register TABLET-MOUNT; PLAN:682'
+- id: HW-15
+  record_type: imported
+  title: A change outside the reserved safety paths whose diff has an added or removed line that matches a safety keyword goes to people;
+  statement: A change outside the reserved safety paths whose diff has an added or removed line that matches a safety keyword goes to people; the Autopilot does not author, fix, merge or close it.
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[14] HW-15
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement until a keyword guard is built into the action gate; not built
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Run the 29 case-insensitive expressions safety_keywords of plan/evidence/safety_map_2026-12-05.md section 4.2 over every added and removed line of git diff -U0 <merge-base>..<head>. Any hit hands the PR over; the comment names the expression, the file and the line. A binary file (CAD, PDF, workbook, archive, image) has no diff lines and cannot be read by this guard. Card source: owner decision of 5 December 2026; plan/evidence/safety_map_2026-12-05.md section 4; PLAN:119; SS:84'
+- id: HW-16
+  record_type: imported
+  title: A design file that no tool can read (STEP, SLDPRT, SLDASM, SLDDRW, DXF, DWG, STL, PDF, XLSX, DOCX, ZIP, SVG, image) is merged only when ...
+  statement: A design file that no tool can read (STEP, SLDPRT, SLDASM, SLDDRW, DXF, DWG, STL, PDF, XLSX, DOCX, ZIP, SVG, image) is merged only when the same PR carries a release note and BOM consistency evidence; without both it goes to the platform lead.
+  domain: electrical
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card electronics-hardware (YAML block at line 564), checks[15] HW-16
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: CI job hardware-checks for signature, size, attribute and links; the release note and the BOM evidence are reviewer judgement
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+  owner: platform-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Release note: the PR adds an entry to CHANGELOG.md or to the README next to the file that names the file, its revision ID and the reason (HW-06). BOM consistency evidence: the PR body states that no part number, quantity or part named in manufacturing/bom/*.md changes, or the PR changes those lines too and tools/check_decisions.py passes for BOM-ISSUE-IN-FORCE. python3 tools/ci/check_hw_repo.py --root . passes on the head. For such a file the Autopilot verifies the name against its sibling files, the links, the format signature, the size, the binary attribute and BOM-to-register consistency of the text, and nothing else. Card source: owner decision of 5 December 2026; plan/evidence/safety_map_2026-12-05.md section 5.5; PB:102; phw tools/ci/check_hw_repo.py'
+- id: UI-01
+  record_type: imported
+  title: No UI launch file, UI node or web source publishes or remaps to the final /cmd_vel.
+  statement: No UI launch file, UI node or web source publishes or remaps to the final /cmd_vel.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[0] UI-01
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q08-2
+    companion_refs: []
+  enforced_by: CI job ros (colcon test of openamr_ui_package)
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: python3 -m pytest ros2/src/openamr_ui_package/test/test_no_direct_cmd_vel.py (pure test, runs without ROS, as its docstring states). Card source: RUI:21; PB:557; ui ros2/src/openamr_ui_package/test/test_no_direct_cmd_vel.py'
+- id: UI-02
+  record_type: imported
+  title: The rosbridge allowlist names every topic and service the web app uses and nothing else;
+  statement: The rosbridge allowlist names every topic and service the web app uses and nothing else; it holds no /cmd_vel and no cmd_vel_* mux input; actions_glob and params_glob stay empty.
+  domain: ui
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[1] UI-02
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-6
+    companion_refs: []
+  enforced_by: CI job ros; tier gate on new_ui_launch.py
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: python3 -m pytest ros2/src/openamr_ui_package/test/test_rosbridge_allowlist.py plus the diff of ROSBRIDGE_ALLOWLIST and ROSAPI_ALLOWLIST in new_ui_launch.py (lines 37 to 120 on main). Card source: RUI:22; RUI:16; RUI:47; ui ros2/src/openamr_ui_package/launch/new_ui_launch.py'
+- id: UI-03
+  record_type: imported
+  title: The browser sends no joint command and no motor command;
+  statement: The browser sends no joint command and no motor command; the only velocity topic it may publish is /ui/cmd_vel, which exists on main and enters the platform relay and the twist_mux manual input; any new publish topic or motion control is tier C.
+  domain: ui
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[2] UI-03
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-6
+    companion_refs: []
+  enforced_by: test_rosbridge_allowlist.py in CI job ros for the allowlist; the rest reviewer judgement
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Read the diff of topics_pub_glob (10 entries on main, among them /ui/cmd_vel, /goal_pose, /dock_trigger, /undock_robot); search added lines under web/src for publish calls and for cmd_vel, joint and trajectory. Card source: RUI:21; PLAN:694; PB:374; register UI-MANUAL-VELOCITY-INPUT (status open); ui new_ui_launch.py line 39'
+- id: UI-04
+  record_type: imported
+  title: A value without fresh data shows UNKNOWN, never zero and never the last good value;
+  statement: A value without fresh data shows UNKNOWN, never zero and never the last good value; each changed status panel has tests for fresh, stale and missing data.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[3] UI-04
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q07-4
+    - Q15-3
+    companion_refs: []
+  enforced_by: reviewer judgement; the tests that exist run in CI job web
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: For each changed status component find a test file next to it with the three cases; search added lines for numeric fallbacks such as ''|| 0'' and ''?? 0''. Card source: RUI:23; RUI:48; PLAN:694; register STATUS-VOCABULARY'
+- id: UI-05
+  record_type: imported
+  title: A reconnect clears an operation and never replays or resumes it;
+  statement: A reconnect clears an operation and never replays or resumes it; nothing resumes automatically after STOP; manual drive stops on 0.25 s staleness; loss of the controlling session cancels a goal after 2 s.
+  domain: ui
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[4] UI-05
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q07-4
+    companion_refs: []
+  enforced_by: tier gate (web/src/shared/motion/**); existing tests under web/src/shared/motion run in CI job web
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: When an operate flow or web/src/shared/motion/** is touched, the diff holds tests for cancel, for reconnect without replay and for link loss at 0.25 s and 2 s. Card source: RUI:24; RUI:25; RUI:49; PB:542; register UI-LINK-LOSS; register STOP-RELEASE'
+- id: UI-06
+  record_type: imported
+  title: The stop control is named Stop (software), is base-only, is never labelled or styled as an emergency stop, and the E-stop state appears ...
+  statement: The stop control is named Stop (software), is base-only, is never labelled or styled as an emergency stop, and the E-stop state appears as information only.
+  domain: ui
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[5] UI-06
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q15-3
+    companion_refs: []
+  enforced_by: gh tools/check_decisions.py (STOP-SCOPE and STATUS-VOCABULARY text patterns); web/src/shared/motion/stopDocs.test.js in CI job web; otherwise reviewer judgement
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Read changed UI strings and styles; from gh: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository openamrobot-ui --changed-files <list>. Card source: RUI:25; RUI:27; PLAN:694; register STOP-SCOPE; register STATUS-VOCABULARY'
+- id: UI-07
+  record_type: imported
+  title: A fixture is off by default, cannot be selected in the Config page and never renders as live data;
+  statement: A fixture is off by default, cannot be selected in the Config page and never renders as live data; Demo Mode keeps its banner.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[6] UI-07
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q15-3
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: Read the diff of web/src/pages/ConfigPage.jsx and of any fixture flag; main has no fixture source under web/src, so each new one is checked. Card source: RUI:26; PB:564; ui AGENTS.md Development data isolation'
+- id: UI-08
+  record_type: imported
+  title: Every suite executes a nonzero number of tests, the count does not fall, and --passWithNoTests is not introduced.
+  statement: Every suite executes a nonzero number of tests, the count does not fall, and --passWithNoTests is not introduced.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[7] UI-08
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q05-1
+    companion_refs: []
+  enforced_by: CI job ros step 'Fail on zero executed tests'; CI job web
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: cd ros2 && python3 ../scripts/count_test_results.py build; the jest and Playwright counts of base and head; search the diff for passWithNoTests. Card source: RUI:41; PLAN:786; ui ci.yml; ui AGENTS.md'
+- id: UI-09
+  record_type: imported
+  title: 'All four CI jobs pass on the head:'
+  statement: 'All four CI jobs pass on the head: web, e2e, ros and links.'
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[8] UI-09
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gate (check runs on the current head)
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: Check runs on the head SHA. The plan records main red on the link check since 1 Dec; a link failure on a PR is compared with the same job on main, and the red main is fixed first. Card source: RUI:46; PLAN:671; PB:534; PLAN:791'
+- id: UI-10
+  record_type: imported
+  title: Every route renders without console errors at 1280 x 800 and 1920 x 1200.
+  statement: Every route renders without console errors at 1280 x 800 and 1920 x 1200.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[9] UI-10
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q15-1
+    companion_refs: []
+  enforced_by: CI job e2e
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: cd web && CI=true npm run test:e2e (projects 1280x800 and 1920x1200 in web/playwright.config.js). Card source: PB:562; ui web/playwright.config.js; ui ci.yml'
+- id: UI-11
+  record_type: imported
+  title: The frontend bundle that ROS packages and serves equals the bundle that was tested.
+  statement: The frontend bundle that ROS packages and serves equals the bundle that was tested.
+  domain: ui
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[10] UI-11
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: CI job ros
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: The check_frontend_bundle.py, probe_frontend_bundle.py and check_served_frontend.py commands in proof. Card source: ui ci.yml; ui scripts/'
+- id: UI-12
+  record_type: imported
+  title: No second viewer, backend, database or UI framework is added, and a changed web/package.json or package-lock.json comes with a ...
+  statement: No second viewer, backend, database or UI framework is added, and a changed web/package.json or package-lock.json comes with a Dependencies section.
+  domain: ui
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[11] UI-12
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gh tools/check_pr_evidence.py checks the Dependencies section but is installed in no checkout; reviewer judgement
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Read the dependency diff of web/package.json; read the PR body. Card source: PLAN:654; ui AGENTS.md Layout and ownership; gh AGENTS.md Dependencies and licences'
+- id: UI-13
+  record_type: imported
+  title: Panel layout values follow the register (Getac ZX80, 1920 x 1200, portrait only);
+  statement: Panel layout values follow the register (Getac ZX80, 1920 x 1200, portrait only); because BOM 7.17-F says rotatable with landscape default, a PR that changes orientation handling is not merged automatically.
+  domain: ui
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[12] UI-13
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gh tools/check_decisions.py (OPERATOR-PANEL and TABLET-MOUNT text patterns); reviewer judgement for the difference
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Search the diff for portrait, landscape and orientation. Card source: register OPERATOR-PANEL; register TABLET-MOUNT; PLAN:682'
+- id: UI-14
+  record_type: imported
+  title: No browser view, screenshot or fixture run is called evidence that a robot function works;
+  statement: No browser view, screenshot or fixture run is called evidence that a robot function works; the stated level is L1, or L2 only when the run was against the simulated twin.
+  domain: ui
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[13] UI-14
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: Read the PR body and changed documentation. Card source: RUI:28; RUI:50'
+- id: UI-15
+  record_type: imported
+  title: Public files carry no internal document links, prices, contact data or private names.
+  statement: Public files carry no internal document links, prices, contact data or private names.
+  domain: ui
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card operator-ui (YAML block at line 773), checks[14] UI-15
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q14-4
+    companion_refs: []
+  enforced_by: gh tools/check_public_extract.py for its scope (not enabled in the ui caller workflow); reviewer judgement elsewhere
+  scope:
+    repos:
+    - openamrobot-ui
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: From gh: python3 tools/check_public_extract.py --root <checkout> --allowlist public-extract-allowlist.yaml --repository openamrobot-ui --changed-files <list>. The tool covers docs/, assets/ and README.md; AGENTS.md and STATE.md on main carry Google Drive links and private first names and are outside its scope. Card source: gh AGENTS.md Publication; ui AGENTS.md; ui STATE.md'
+- id: SIM-01
+  record_type: imported
+  title: Every upstream pin is a full 40-hex commit SHA, never a branch or a tag.
+  statement: Every upstream pin is a full 40-hex commit SHA, never a branch or a tag.
+  domain: simulation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[0] SIM-01
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q11-2
+    companion_refs: []
+  enforced_by: CI job a6 step 'Read the pins'; for manipulation reviewer judgement
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: The step ''Read the pins'' of model-tests.yml asserts the pattern [0-9a-f]{40} for openarm_description, openarm_ros2 and the platform pin in upstream_pins.yaml; the version values in man integration/openarm_v2_fake_baseline/openarm_v2.dev.repos are compared the same way. Card source: RMAN:26; RSIM:24; PLAN:544; ub upstream_pins.yaml'
+- id: SIM-02
+  record_type: imported
+  title: The platform pin moves only together with a full A6 and A7 rerun, in one PR, by a person.
+  statement: The platform pin moves only together with a full A6 and A7 rerun, in one PR, by a person.
+  domain: simulation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[1] SIM-02
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: tier gate (**/upstream_pins.yaml and workflows)
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: The diff changes openamr_platform_sw in upstream_pins.yaml or PLATFORM_PIN_DEFAULT in model-tests.yml. Three values exist today: register PLATFORM-PIN names 131e500fc4e5afc9f648cbd7dbf5b416280761fb, upstream_pins.yaml on main carries 8e7a45428d06b015cdf488ca8e182c450039afbc, the workflow default is dfd44a55457bf5c2d4f81966b862a0865fd52aca. Card source: register PLATFORM-PIN; PB:412; ub upstream_pins.yaml; ub model-tests.yml'
+- id: SIM-03
+  record_type: imported
+  title: The executed test count is nonzero and does not fall, counted by test cases.
+  statement: The executed test count is nonzero and does not fall, counted by test cases.
+  domain: simulation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[2] SIM-03
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q05-1
+    companion_refs: []
+  enforced_by: CI job a6 step 'Test counts and evidence summary' (zero executed fails the job); the base against head comparison is done by the gate
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: The tools/count_ci_tests.py command in proof.count on base and head. Card source: RSIM:42; PLAN:786; ub tools/count_ci_tests.py'
+- id: SIM-04
+  record_type: imported
+  title: The URDF and Xacro in openamr-upperbody-sw are the only source of the model;
+  statement: The URDF and Xacro in openamr-upperbody-sw are the only source of the model; no description, MJCF or USD file is copied into or edited in another repository.
+  domain: simulation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[3] SIM-04
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement (a path match the gate can compute)
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: Changed paths in openamrobot-embodied-ai or openamrobot-manipulation contain no *.urdf, *.xacro, *.srdf, MJCF or USD file. Card source: PLAN:543; RGYM:22; RSIM:22; man AGENTS.md'
+- id: SIM-05
+  record_type: imported
+  title: Generated MJCF and USD are never edited by hand, and the generator is deterministic.
+  statement: Generated MJCF and USD are never edited by hand, and the generator is deterministic.
+  domain: simulation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[4] SIM-05
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: 'CI workflow simulators.yml job mujoco, which exists only on the PR #69 stack; on main reviewer judgement'
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: On a tree that carries simulation/tools/generate.py (from ub PR #69 head 4270e53): .venv/bin/python -m pytest -p no:cacheprovider -rfE --junitxml=simulation-tests.xml src/openamr-upperbody-sw/simulation/tests which includes test_expansion_lock.py and test_mujoco_generation.py. On main no generator exists, so a PR that adds MJCF or USD files to main is flagged. Card source: RSIM:46; RSIM:16; PB:430; PLAN:543; ub PR #69 .github/workflows/simulators.yml'
+- id: SIM-06
+  record_type: imported
+  title: Every changed mass, inertia, friction, damping, gain, limit, frame or sensor pose names its source, and no value is tuned to make a ...
+  statement: Every changed mass, inertia, friction, damping, gain, limit, frame or sensor pose names its source, and no value is tuned to make a scene pass.
+  domain: simulation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[5] SIM-06
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q03-4
+    companion_refs: []
+  enforced_by: tier gate; reviewer judgement
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: A diff hunk changes a number in *.xacro, *.urdf, *.srdf or a limits or controllers YAML file: the item is tier C; the reviewer lists each value and its source comment. Card source: RSIM:23; RSIM:49; PLAN:546; gh harness/CORE_RULES.md rule 4; register MASS-LEDGER'
+- id: SIM-07
+  record_type: imported
+  title: A parity test uses deliberate one-value mutations and each mutation case fails as intended.
+  statement: A parity test uses deliberate one-value mutations and each mutation case fails as intended.
+  domain: simulation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[6] SIM-07
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Read the parity tests in the diff (simulation/tests/test_mujoco_parity.py on the PR #69 stack) for mutation cases and their expected failures. Card source: PLAN:545; RSIM:47'
+- id: SIM-08
+  record_type: imported
+  title: Simulator versions are pinned and stated in the PR;
+  statement: Simulator versions are pinned and stated in the PR; MuJoCo stays at 4.0.1 for rc.2.
+  domain: simulation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[7] SIM-08
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: Read the diff of simulation/requirements.txt (mujoco==4.0.1 on PR #69 head) and simulation/sim_pins.yaml; read the PR body. Card source: PLAN:547; RSIM:50; ub PR #69 simulation/requirements.txt'
+- id: SIM-09
+  record_type: imported
+  title: 'A skipped or blocked job is not green:'
+  statement: 'A skipped or blocked job is not green: an Isaac job without a GPU runner is BLOCKED, an A7 run that did not happen is NOT RUN.'
+  domain: simulation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[8] SIM-09
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q05-3
+    companion_refs: []
+  enforced_by: 'gate (gh harness/policy.yaml merge_gate: skipped or neutral runs never count); reviewer judgement for the wording'
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Read the conclusion of each check run on the head SHA; a skipped or neutral run never counts. Card source: RSIM:25; PB:415; PLAN:526; PLAN:535'
+- id: SIM-10
+  record_type: imported
+  title: Poses live in the SRDF as group states;
+  statement: Poses live in the SRDF as group states; closed gripper is 0 on both hands and open is each hand's own far limit; the pose and gripper tests stay green.
+  domain: simulation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[9] SIM-10
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: CI jobs a6 and a7 through colcon test of those packages; the SRDF is under the tier gate
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: The tests test_gripper_sign.py, test_named_poses_on_limits.py, test_named_pose_margins.py (package openamrobot_upperbody_moveit) and test_m01_mock_named_poses.py, test_m02_gazebo_named_poses.py (package openamrobot_upperbody_bringup) exist and pass; search the diff for pose literals typed into code. Card source: PLAN:643; PLAN:644; PB:359; PB:380; PB:384; RMAN:23'
+- id: SIM-11
+  record_type: imported
+  title: The policy runner keeps arm output disabled and no learned policy reaches the arms or the robot.
+  statement: The policy runner keeps arm output disabled and no learned policy reaches the arms or the robot.
+  domain: simulation
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[10] SIM-11
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q08-6
+    - Q10-5
+    companion_refs: []
+  enforced_by: tier gate (**/openamrobot_policy_runner/**); tests/test_policy_runner.py in CI job quality/ros2
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: ros2/openamrobot_policy_runner/config/policy_runner.yaml keeps arm_output_enabled: false; any diff under ros2/openamrobot_policy_runner/ is tier C. Card source: PLAN:650; PLAN:607; RGYM:27; ai ros2/openamrobot_policy_runner/config/policy_runner.yaml'
+- id: SIM-12
+  record_type: imported
+  title: Every dataset release entry validates against the registry schema.
+  statement: Every dataset release entry validates against the registry schema.
+  domain: simulation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[11] SIM-12
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q10-1
+    companion_refs: []
+  enforced_by: python/tests/test_dataset_qa.py in CI job quality/python tests the validator on fixtures; no workflow runs the command on datasets/registry.yaml itself
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: oa-dataset-qa datasets/registry.yaml (schema schemas/dataset_registry.schema.json, 12 required fields; the registry is empty on main). Card source: RGYM:44; RGYM:51; ai datasets/registry.yaml; ai schemas/dataset_registry.schema.json'
+- id: SIM-13
+  record_type: imported
+  title: Every model, dataset and checkpoint has its licence, source and pinned revision recorded before it is used.
+  statement: Every model, dataset and checkpoint has its licence, source and pinned revision recorded before it is used.
+  domain: simulation
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[12] SIM-13
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q10-1
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L2. How: Read the diff for new models, datasets, checkpoints and Python dependencies and for the licence, source and revision of each. The registry schema has no licence field, so this cannot be checked by the validator. Card source: RGYM:25; PLAN:570; PB:520; PLAN:597; ai schemas/dataset_registry.schema.json'
+- id: SIM-14
+  record_type: imported
+  title: No dataset, model weight or checkpoint is committed to git;
+  statement: No dataset, model weight or checkpoint is committed to git; test fixtures stay small.
+  domain: simulation
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[13] SIM-14
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q10-1
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L2. How: List added files with size and type; compare with the register entry. Card source: register EMBODIED-AI-REPO; gh harness/skills/harness-embodied-ai-pipeline/SKILL.md'
+- id: SIM-15
+  record_type: imported
+  title: Joint order, units (radians), the gripper convention and the control rate are the same in simulation and on the robot;
+  statement: Joint order, units (radians), the gripper convention and the control rate are the same in simulation and on the robot; dataset format versions are not mixed in one training run; evaluation never uses seen data.
+  domain: simulation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[14] SIM-15
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q10-4
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: Read schema tests, manifests and training configs in the diff. Card source: RGYM:23; RGYM:24; RGYM:26; PLAN:566; PLAN:567'
+- id: SIM-16
+  record_type: imported
+  title: The fake-hardware launch selects use_fake_hardware:=true and rejects false;
+  statement: The fake-hardware launch selects use_fake_hardware:=true and rejects false; fake results are named fake, neither simulation nor physical acceptance.
+  domain: simulation
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card simulation-ai (YAML block at line 982), checks[15] SIM-16
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement; openamrobot-manipulation has no build or test job
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  owner: software-lead
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L2. How: man integration/openarm_v2_fake_baseline/test/test_launch_guard.py passes with the commands in proof; read the PR text. Card source: man AGENTS.md; PLAN:648; RMAN:27'
+- id: CI-01
+  record_type: imported
+  title: Every action reference in a live workflow is pinned to a full 40-character commit SHA.
+  statement: Every action reference in a live workflow is pinned to a full 40-character commit SHA.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[0] CI-01
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-1
+    companion_refs: []
+  enforced_by: gh tools/check_workflow_policy.py; the reusable workflow runs it only when the caller sets harness_checks or harness_warn, which no product repository does
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: From gh: python3 tools/check_workflow_policy.py --root <checkout>. Run read-only on the checkouts on 5 Dec: gh 0 findings, pfw 1, ufw 1, psw 5, phw 1, uhw 1, ub 1, if 3, man 1, ui 9, ai 4, mf 8, rel 6, docs 8, comm 1. Card source: RDEV:58; PB:613; PB:681; gh tools/check_workflow_policy.py'
+- id: CI-02
+  record_type: imported
+  title: A caller pins the reusable repository-quality workflow and harness_ref to the same harness commit SHA.
+  statement: A caller pins the reusable repository-quality workflow and harness_ref to the same harness commit SHA.
+  domain: cicd
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[1] CI-02
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-1
+    companion_refs: []
+  enforced_by: gh tools/check_workflow_policy.py reports the @main reference as unpinned
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: Read the uses line of .github/workflows/repository-quality.yml. All 13 callers use repository-quality-reusable.yml@main today; openamrobot-embodied-ai has no caller workflow. Card source: gh .github/workflows/repository-quality-reusable.yml input harness_ref; SS:61; psw STATE.md Known gaps'
+- id: CI-03
+  record_type: imported
+  title: 'A workflow grants least privilege:'
+  statement: 'A workflow grants least privilege: a top-level permissions block with contents: read unless a step needs more, no pull_request_target with a checkout of head code, no secret in a job that runs PR-controlled content.'
+  domain: cicd
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[2] CI-03
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-1
+    companion_refs: []
+  enforced_by: reviewer judgement; no existing checker reads the permissions block of a product workflow (gh tests/test_harness_workflow_hardening.py tests only the harness run workflows under rollout/workflows)
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Read the on: and permissions: blocks of each changed workflow. On the checkouts no workflow uses pull_request_target; ui ci.yml has no permissions block; docs docs.yml has job-level permissions only (pages: write and id-token: write on the deploy job). Card source: gh harness/skills/harness-ci-hardening/SKILL.md; gh AGENTS.md Safety; RDEV:30'
+- id: CI-04
+  record_type: imported
+  title: A suite that executes zero tests fails, and the executed count is read by the repository's counter.
+  statement: A suite that executes zero tests fails, and the executed count is read by the repository's counter.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[3] CI-04
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q05-1
+    companion_refs: []
+  enforced_by: those counters, each in its own CI job; job quality/test runs only in gh and in openamrobot-interfaces
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: gh rollout/verify.sh stage test (total minus skipped must be above zero); ub tools/count_ci_tests.py; ui scripts/count_test_results.py; the count steps in psw workflows. A diff that removes a counter or lowers an expected count is a weakened check. Card source: RDEV:16; RDEV:23; PLAN:786; gh rollout/VERIFY.md'
+- id: CI-05
+  record_type: imported
+  title: Every skip, xfail and importorskip names an issue (#123 or issues/123) on the same line.
+  statement: Every skip, xfail and importorskip names an issue (#123 or issues/123) on the same line.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[4] CI-05
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q01-4
+    - Q05-3
+    companion_refs: []
+  enforced_by: 'gh rollout/verify.sh stage test-markers, which runs in gh only: a delegated run (openamrobot-interfaces) does not apply the skip rule (gh rollout/VERIFY.md)'
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: The stage test-markers of gh rollout/verify.sh scans tracked *.py, *.ts, *.tsx, *.js, *.jsx, *.cpp, *.hpp, *.c and *.h files. Card source: gh AGENTS.md Tests; gh rollout/verify.sh; gh rollout/VERIFY.md; RQA:24'
+- id: CI-06
+  record_type: imported
+  title: A release manifest holds only immutable references;
+  statement: A release manifest holds only immutable references; a development manifest may track branches.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[5] CI-06
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-5
+    - Q11-2
+    companion_refs: []
+  enforced_by: CI job manifest-validation
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: python tools/check_manifest.py --offline <release manifest> and python tools/check_release_manifest.py <release manifest> --development openamrobot.repos in openamrobot-manifest. Card source: RDEV:27; RDEV:50; RDEV:51; PLAN:785; mf AGENTS.md'
+- id: CI-07
+  record_type: imported
+  title: A release manifest imports into a clean workspace, every resolved SHA equals its pin, and package names are unique.
+  statement: A release manifest imports into a clean workspace, every resolved SHA equals its pin, and package names are unique.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[6] CI-07
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q11-3
+    companion_refs: []
+  enforced_by: CI job manifest-validation; CI job jazzy-source-drivers for colcon list
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: The vcs import, vcs export --exact and check_release_manifest.py --exact-export commands in proof; python tools/check_profile.py for unique package providers; colcon list at the workspace root is inspected (mf AGENTS.md; mf tools/verify_jazzy_drivers.sh line 20 runs colcon list). Card source: mf manifest-validation.yml; mf AGENTS.md Verification; gh harness/skills/harness-dependency-hygiene/SKILL.md'
+- id: CI-08
+  record_type: imported
+  title: The release repository's manifest equals the manifest repository's release file, and two independent release builds from the pins ...
+  statement: The release repository's manifest equals the manifest repository's release file, and two independent release builds from the pins validate and are byte-identical.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[7] CI-08
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-5
+    - Q12-5
+    companion_refs: []
+  enforced_by: CI job pinned-release
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: python scripts/check_manifest_sync.py manifests/v2.0.0-rc.1.repos manifest-reference/releases/v2.0.0-rc.1.repos, then the validate_release.py, cmp and sha256sum -c commands in proof. The reference manifest is fetched at ref main, a moving reference. Card source: rel pinned-release.yml; mf STATE.md'
+- id: CI-09
+  record_type: imported
+  title: The rc.2 release manifest is created by the release owner at the qualification freeze and is checked with the release validators.
+  statement: The rc.2 release manifest is created by the release owner at the qualification freeze and is checked with the release validators.
+  domain: cicd
+  class: warning
+  severity: major
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[8] CI-09
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q12-5
+    companion_refs: []
+  enforced_by: CI job manifest-validation only for the rc.1 file names written in the workflow; for a new file reviewer judgement until the workflow names it
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: A PR adds releases/v2.0.0-rc.2.repos (absent on main; releases/ holds the two rc.1 files): python3 tools/check_release_manifest.py releases/v2.0.0-rc.2.repos --development openamrobot.repos. Card source: PLAN:773; PLAN:785; PB:598'
+- id: CI-10
+  record_type: imported
+  title: A changed workflow ran on the PR head with its run link in the PR, and a new check has a test that shows it fails on a bad input.
+  statement: A changed workflow ran on the PR head with its run link in the PR, and a new check has a test that shows it fails on a bad input.
+  domain: cicd
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[9] CI-10
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: Find a check run of the changed workflow on the head SHA; find the failing-input test in the diff. Card source: RDEV:56; RDEV:57'
+- id: CI-11
+  record_type: imported
+  title: 'No check is weakened:'
+  statement: 'No check is weakened: no removed test step, no lowered count, no added continue-on-error or ''|| true'' around a test, no path filter that hides affected files, no automatic retry that hides a flake.'
+  domain: cicd
+  class: warning
+  severity: major
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[10] CI-11
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q12-4
+    companion_refs: []
+  enforced_by: reviewer judgement; the item is tier D
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'hand-to-human: the Autopilot stops acting on the item, names the role and records the next step.'
+  notes: 'on_fail: hand-to-human. Card evidence ceiling: L1. How: Read the workflow diff line by line for those patterns. Card source: RDEV:23; RDEV:24; gh harness/skills/harness-ci-hardening/SKILL.md'
+- id: CI-12
+  record_type: imported
+  title: Every repository carries AGENTS.md with the shared block verbatim, CLAUDE.md with the single line @AGENTS.md, and STATE.md.
+  statement: Every repository carries AGENTS.md with the shared block verbatim, CLAUDE.md with the single line @AGENTS.md, and STATE.md.
+  domain: cicd
+  class: warning
+  severity: minor
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[11] CI-12
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q13-1
+    companion_refs: []
+  enforced_by: gh tools/check_agent_rules.py
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: From gh: python3 tools/check_agent_rules.py --canonical agent-rules/SHARED_RULES.md --root <workspace>. On the checkouts AGENTS.md, CLAUDE.md and STATE.md are absent in pfw, ufw, ub, phw, uhw, ai and comm; docs and rel have STATE.md only; man has no STATE.md. Card source: PB:588; PB:609; RDEV:18; gh harness/CORE_RULES.md rule 3'
+- id: CI-13
+  record_type: imported
+  title: A changed dependency manifest makes the item tier B at least and needs a Dependencies section that names each change, its licence and ...
+  statement: A changed dependency manifest makes the item tier B at least and needs a Dependencies section that names each change, its licence and its source.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[12] CI-13
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q09-3
+    - Q17-2
+    companion_refs: []
+  enforced_by: gh tools/check_pr_evidence.py (section presence), installed in no checkout; path match by the gate
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: Changed paths match dependency_manifests in gh harness/policy.yaml (package.xml, requirements*.txt, pyproject.toml, setup.py, setup.cfg, package.json, package-lock.json, *.repos, CMakeLists.txt); read the PR body. Card source: gh harness/policy.yaml dependency_manifests; gh AGENTS.md Dependencies and licences'
+- id: CI-14
+  record_type: imported
+  title: Runner images, containers and tools are pinned where the repository records a pin, and a new job does not add a floating image.
+  statement: Runner images, containers and tools are pinned where the repository records a pin, and a new job does not add a floating image.
+  domain: cicd
+  class: warning
+  severity: minor
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[13] CI-14
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q12-4
+    companion_refs: []
+  enforced_by: reviewer judgement
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'finding: one line in the item''s single comment and no block by itself.'
+  notes: 'on_fail: finding. Card evidence ceiling: L1. How: Read runs-on, container and install lines of the changed workflow. Recorded pins: mf ci/ros2-image.txt and the ros:jazzy-ros-base digest in jazzy-driver-sources.yml. Floating today: ubuntu-latest in ui ci.yml, docs docs.yml and documentation-watchdog.yml and rel build-release.yml; the tag ros:jazzy-ros-base without a digest in psw, if and ai. Card source: gh harness/skills/harness-ci-hardening/SKILL.md; PB:681; mf ci/ros2-image.txt'
+- id: CI-15
+  record_type: imported
+  title: The checks the gate requires exist and ran on the current head;
+  statement: The checks the gate requires exist and ran on the current head; a required check that is missing fails closed.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_ENFORCED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[14] CI-15
+  crosswalk:
+    relation: existing
+    existing_ids: []
+    companion_refs: []
+  enforced_by: gh tools/harness_merge_gate.py (function required_checks)
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: gh harness/policy.yaml merge_gate.required_checks.default is [quality/test, quality/pr-evidence]. quality/test runs only in gh and openamrobot-interfaces; quality/pr-evidence is defined only in gh rollout/workflows/pr-assistant.yml. For every other repository the gate reads the job names in proof.source of the domain card. Card source: gh harness/policy.yaml merge_gate; gh rollout/workflows/pr-assistant.yml line 30'
+- id: CI-16
+  record_type: imported
+  title: The default branch is green before anything merges into it.
+  statement: The default branch is green before anything merges into it.
+  domain: cicd
+  class: hard_gate
+  severity: blocker
+  status: EXISTING_DEFINED
+  approval:
+    status: PROPOSED
+    ref: 'none: the cards exist only in the Drive package (plan/10_domain_rule_cards.md, Revision 2, 5 December 2026); no card file is on a default branch'
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60 from [private workspace path] (Drive modifiedTime 2026-12-05T20:46:16.000Z)
+    location: Card ci-packaging (YAML block at line 1202), checks[15] CI-16
+  crosswalk:
+    relation: existing
+    existing_ids:
+    - Q12-2
+    companion_refs: []
+  enforced_by: gate (check runs of the default branch head)
+  scope:
+    repos:
+    - .github
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamr-platform-sw
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-comm
+  owner: ci-owner
+  failure_disposition: 'block-merge: the item cannot be class Current and the gate refuses a merge (review-only card: the comment says not proven).'
+  notes: 'on_fail: block-merge. Card evidence ceiling: L1. How: Latest run per workflow on the default branch. The plan records red on ui main (link check) and gh main (step Public extract) on 4 Dec. Card source: PLAN:791; PB:608; PLAN:671; OI:51'

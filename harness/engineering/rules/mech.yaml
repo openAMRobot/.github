@@ -1,0 +1,2004 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group MECH
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/MECH.yaml
+  sha256: cd1ee6d18f1506d5d87ce6484ed4b1038720788b9ac82b03eec7ed3f7303678c
+count: 24
+records:
+- id: ENG-MECH-001
+  record_type: proposed
+  title: One named CAD master per release, identified by hash
+  statement: Each hardware release names exactly one full-assembly STEP as the CAD master, with file name, model revision, size and SHA-256 in the baseline manifest. Drawings, flat patterns, the mechanical BOM, the URDF mesh provenance file and every CAD check report cite that revision and hash. A file without this entry is a working copy and no check result on it counts as release evidence.
+  domain: mechanical
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Steward package plan/10_domain_rule_cards.md, card 3
+    revision: card version 1 of 5 Dec 2026
+    location: checks HW-06, HW-12, HW-13, HW-16
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  - ref: Drive file [ID withheld, private source] metadata
+    revision: md5 04f963f920bbe8b1b3c0c01348387218, modified 2026-12-06
+    location: name OAMR2_full_robot_2026-12-06.step, trashed true
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - HW-06
+    - HW-16
+    companion_refs:
+    - S5
+    - S3
+    note: 'HW-06 asks for one revision ID per package and is reviewer judgement; this rule adds the hash and makes it machine-checkable. Overlap with ENG-GT-003, both kept: MECH-001 names one CAD master per release by hash in the baseline manifest; GT-003 hashes plain-text snapshots of controlling documents.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamrobot-manifest
+    - openamr-platform-sw
+    paths:
+    - mechanical/cad/**
+    - manifest/**
+    - ros2/src/openamrobot_description/meshes/PROVENANCE.yaml
+    artifacts:
+    - CAD master entry in the baseline manifest
+    - SHA256SUMS of the hardware package
+  exclusions:
+  - vendor models and the arm supplier STEP, which keep their own revision
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+    - document_issue
+  measurement:
+    metric: K149
+    formula: count of package files whose cited CAD revision or hash differs from the manifest entry
+    denominator: files of the hardware package that cite a CAD revision
+    unit: count
+  verification:
+    method: static_check
+    tool: sha256sum, python3 (proposed tools/cad/check_master.py)
+    tool_version: coreutils and python3 of the runner image
+    license: GPL-3.0 (coreutils), PSF-2.0
+    command: sha256sum -c SHA256SUMS && python3 tools/cad/check_master.py --manifest <manifest> --package <dir>
+    fixture: hardware package of the release candidate
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: zero-tolerance identity property; no numeric target involved
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: check_master report with the hash of every file
+  cadence: per_release
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: 'Release hold: the package is not issued until every file cites the manifest revision. Reported to mechanical-owner and release-owner.'
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the check from the release workflow; no design file changes.
+- id: ENG-MECH-002
+  record_type: proposed
+  title: Zero unexplained interference between own parts in the CAD master
+  statement: A whole-model solid intersection check on the CAD master reports every body pair with a common volume above the numeric noise floor. Each pair is either absent or carries one explanation class from a fixed list (fastener thread in its nut, rivet nut or insert; rivet or insert in its part; inside one purchased model; declared press or adhesive fit with the drawing reference). Any other pair between own parts blocks the release of the package. Bodies left out of the check (harness, envelopes) are listed by name with the reason.
+  domain: mechanical
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: master prompt, candidate numerical targets
+    revision: as supplied 13 Dec 2026
+    location: Mechanical and Manufacturing sentences
+  - ref: Steward package plan/10_domain_rule_cards.md, card 3
+    revision: card version 1 of 5 Dec 2026
+    location: checks HW-06, HW-12, HW-13, HW-16
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - HW-13
+    companion_refs:
+    - S5
+    - PT
+    note: 'HW-13 requires an intersection report with zero shared volume by reviewer judgement; this rule defines the classes, the exclusions list and the tool. Threshold relation (refines HW-13): the existing value is zero shared volume; this rule allows shared volume below a 0.5 mm3 noise floor and pairs with an explanation class from a fixed list. The floor and the list need the mechanical owner''s approval.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/cad/**
+    artifacts:
+    - interference.csv
+    - interference_summary.md
+  exclusions:
+  - pairs inside one purchased assembly
+  - bodies named in the exclusions list of the report (today the harness body set)
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+    - release
+  measurement:
+    metric: K140
+    formula: count of body pairs with common volume above 0.5 mm3 that have no explanation class
+    denominator: all candidate pairs from the bounding-box and mesh pre-filter
+    unit: count
+  verification:
+    method: analysis
+    tool: cadquery-ocp BRepAlgoAPI_Common on per-body BREP cache (proposed tools/cad/interference.py; the project toolkit script r7/chkAll.py does this today outside any repository)
+    tool_version: 8.0.1.1.0 (PyPI release of 5 Oct 2026; the version pinned in openamr-platform-sw tools/cad/README.md)
+    license: Apache-2.0 (wrapper); OpenCascade LGPL-2.1 with exception
+    command: python3 tools/cad/step_dump.py <master.step> build/dump && python3 tools/cad/interference.py build/dump --floor-mm3 0.5 --classes tools/cad/interference_classes.yaml
+    fixture: CAD master STEP of the release candidate (about 200 MB, 3 410 bodies at rev21)
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'rev21 change note: 5 620 pairs examined, no collision between own parts, harness excluded; not re-run in this review. The 0.5 mm3 floor is a tool tolerance used in the project checks, not a design allowance'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: interference report with tool versions, STEP hash, pair list and exclusions
+  cadence: per_release
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: C
+  failure_disposition: Release hold on the hardware package; each unexplained pair becomes a finding for mechanical-owner. The Steward never edits the model.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 14
+  rollback: Disable the nightly job; the last report stays as evidence of its date.
+  notes: 'Registry audit 13 Dec 2026: thresholds.baseline_required set to true. The count of unexplained pairs is a zero-tolerance property, but the noise floor of 0.5 mm3 and the list of explanation classes are engineering judgement, and the check was not re-run in this review (the figure of 5 620 pairs comes from the rev21 change note). A recorded run on the CAD master in force and the mechanical owner''s approval of the floor and the class list are needed first.'
+- id: ENG-MECH-003
+  record_type: proposed
+  title: 'Cable and harness bodies: declared state, routing and bend radius'
+  statement: 'Cable and harness bodies in the CAD master carry a state: routed (valid solids, checked against parts and against the minimum bend radius of the cable or chain data sheet) or preliminary (excluded from interference results by name). A release package states the state on its first page. Bend radius limits come from the cable and chain data sheets recorded by the electrical-owner.'
+  domain: mechanical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    note: No existing check reads cable geometry.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/cad/**
+    artifacts:
+    - harness_check.csv
+  exclusions:
+  - cables not modelled; they are listed as not modelled
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: K141
+    formula: count of harness bodies with common volume against parts above 0.5 mm3, and count of centre-line arcs below the minimum bend radius
+    denominator: harness bodies in the CAD master
+    unit: count
+  verification:
+    method: analysis
+    tool: cadquery-ocp (proposed tools/cad/harness_check.py; toolkit script r7/chkH.py exists outside the repositories)
+    tool_version: 8.0.1.1.0 (PyPI release of 5 Oct 2026; the version pinned in openamr-platform-sw tools/cad/README.md)
+    license: Apache-2.0 (wrapper); OpenCascade LGPL-2.1 with exception
+    command: python3 tools/cad/harness_check.py build/dump --cables electrical/cable_schedule.yaml
+    fixture: CAD master with a routed harness
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'rev21: 57 of 247 harness bodies overlap parts and the set is declared not valid; bend radius not measurable until cable diameters and types are delivered'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: harness check report
+  cadence: per_release
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Warning in the release scorecard; the harness stays marked preliminary. Physical routing is confirmed on the first build by people.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 60
+  rollback: Remove the job; no design change.
+- id: ENG-MECH-004
+  record_type: proposed
+  title: Every joint has matching holes and a modelled fastener, or a stated purpose
+  statement: For every own fastener body there is a coaxial hole in each joined part, and for every hole of an own part there is a fastener on its axis, a coaxial mating hole with a BOM row for the fastener, or an entry in the hole-purpose list (opening, reserve, tooling). Holes are counted by axis cluster, not by cylinder face. Access for the tool is checked with a straight tool cylinder and reported; a blocked head is a finding, not a gate.
+  domain: mechanical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    note: Covers the companion items mismatched holes, missing fastener data and inaccessible fasteners.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/cad/**
+    - manufacturing/bom/**
+    artifacts:
+    - holes_fasteners.csv
+  exclusions:
+  - threads are not modelled in the STEP; tapped holes are recognised by tap drill diameter
+  - curved or tilted insertion paths and hand access
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+    - release
+  measurement:
+    metric: K142
+    formula: count of joints with holes and no fastener + count of fasteners with no coaxial hole
+    denominator: joints found by coaxial hole clusters between two or more parts
+    unit: count
+  verification:
+    method: analysis
+    tool: cadquery-ocp cylinder axis extraction (proposed tools/cad/holes.py; audit script s09 holes outside the repositories)
+    tool_version: 8.0.1.1.0 (PyPI release of 5 Oct 2026; the version pinned in openamr-platform-sw tools/cad/README.md)
+    license: Apache-2.0 (wrapper); OpenCascade LGPL-2.1 with exception
+    command: python3 tools/cad/holes.py build/dump --purpose mechanical/hole_purpose.yaml
+    fixture: CAD master
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'v196 of 8 Dec 2026: 29 joints (137 positions) without a modelled fastener, 48 fasteners with no hole of a part on their axis, 208 holes with nothing on their axis; not re-measured on rev21'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: hole and fastener report
+  cadence: per_release
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: C
+  failure_disposition: Warning with the list per joint; becomes a hold only if mechanical-owner approves the list as a release criterion.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 30
+  rollback: Remove the job.
+- id: ENG-MECH-005
+  record_type: proposed
+  title: 'CAD to URDF mounting frames: traced, compared, reconciled by people'
+  statement: Each URDF or xacro mounting frame listed in the frame parity table names the CAD feature it stands for (hole pattern centre, axis, face), the CAD master revision and its coordinates in base_footprint. The difference CAD minus URDF is reported per frame and axis. The allowed difference per frame class is set by the robot-description-owner; 0.5 mm is a research target that applies only to frames derived from the same CAD master revision. A difference is never closed by editing a register value or a frame without the owner.
+  domain: mechanical
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: master prompt, candidate numerical targets
+    revision: as supplied 13 Dec 2026
+    location: Mechanical and Manufacturing sentences
+  - ref: openamr-upperbody-sw config/upperbody_configuration.yaml
+    revision: 21a82d9d6756f125d9d64ef0c06c084168460d12
+    location: geometry.arm_mount, geometry.arm_profile, lines 74 to 80
+  - ref: openamr-platform-sw urdf/robo_urdf.urdf.xacro
+    revision: 73c72423a02b24e9d282b4bb8d48c83354115290
+    location: wheel joints lines 392 to 441, lidar_joint lines 474 to 490
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q03-4
+    - K21
+    - HW-14
+    companion_refs:
+    - S5
+    - PT
+    note: 'Q03-4 says physical values come from register, CAD, supplier data or measurement; this adds the per-frame comparison with the CAD master. Overlap with ENG-GT-006, both kept: GT-006 is the three-way agreement of register-held parameters (track, tyre, sensor frames, shoulder height, envelope) between CAD, URDF and register, as a share; MECH-005 is the per-frame coordinate difference CAD minus URDF in mm for every frame of the parity table. The 0.5 mm candidate is held by K144 (MECH-005) only.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamr-platform-hw
+    paths:
+    - ros2/src/openamrobot_description/urdf/**
+    - ros2/src/openamrobot_upperbody_description/config/upperbody_configuration.yaml
+    - ros2/src/openamrobot_upperbody_description/config/frame_contract.yaml
+    artifacts:
+    - cad_urdf_frames.csv
+  exclusions:
+  - frames with no physical feature (base_footprint, optical frames)
+  - simplified envelopes
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - release
+  measurement:
+    metric: K144
+    formula: max over frames and axes of abs(CAD coordinate - URDF coordinate)
+    denominator: frames in the parity table
+    unit: mm
+  verification:
+    method: analysis
+    tool: xacro, yourdfpy, cadquery-ocp (proposed tools/cad/cad_urdf_parity.py)
+    tool_version: xacro 2.2.0, yourdfpy 0.0.60, cadquery-ocp 8.0.1.1.0
+    license: BSD-3-Clause, MIT, Apache-2.0
+    command: xacro ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro > build/robot.urdf && python3 tools/cad/cad_urdf_parity.py --urdf build/robot.urdf --dump build/dump --table mechanical/frame_parity.yaml
+    fixture: expanded combined URDF and the CAD master dump
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 0.5
+    basis: companion_candidate
+    baseline_required: true
+    note: 'baseline 13 Dec 2026 from file values: arm mount 30 mm in x and 10 mm in z, LiDAR 9 mm in x, track 1.2 mm; 0.5 mm stays a research value until both sides derive from one CAD revision'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: frame parity table with both revisions
+  cadence: weekly
+  owner: robot-description-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: C
+  failure_disposition: Reported per frame to robot-description-owner and mechanical-owner; model files are tier C, so no automatic change.
+  exception:
+    allowed: true
+    approver: robot-description-owner
+    max_days: 90
+  rollback: Remove the job; the parity table stays as documentation.
+- id: ENG-MECH-006
+  record_type: proposed
+  title: 'Mass properties: one ledger, a state per link, weighed values replace estimates'
+  statement: 'Every URDF link inertial reads from the mass ledger export, and every ledger group carries a state: placeholder, external_nominal, cad_estimate or weighed, with the document that proves it. A mass comparison in percent is reported only between values of equal scope: CAD volume times documented density against the ledger for made parts, and the weighed robot against the URDF total after the as-built weighing. The 2 percent value applies to weighed against URDF only.'
+  domain: mechanical
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: master prompt, candidate numerical targets
+    revision: as supplied 13 Dec 2026
+    location: Mechanical and Manufacturing sentences
+  - ref: openamr-platform-sw config/roadmap_mass_export.yaml
+    revision: 73c72423a02b24e9d282b4bb8d48c83354115290
+    location: status, groups, totals
+  - ref: openamr-platform-hw pull request 43, docs/mass-properties/report.md
+    revision: 8b88863c2b8f3ca2f41f111387eabb28a7520d8e
+    location: Summary
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q03-4
+    - K21
+    companion_refs:
+    - S5
+    - PT
+    note: The upper-body repository already keeps config/mass_provenance.yaml with three states; this rule extends the same idea to the base and adds the weighed state for both.
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-docs
+    - openamr-platform-hw
+    paths:
+    - ros2/src/openamrobot_description/config/roadmap_mass_export.yaml
+    - ros2/src/openamrobot_upperbody_description/config/mass_provenance.yaml
+    artifacts:
+    - mass_comparison.csv
+    - weighing record
+  exclusions:
+  - purchased parts keep the data sheet mass until weighed
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - release
+    - robot
+  measurement:
+    metric: K146
+    formula: abs(weighed total mass - URDF total mass) / weighed total mass * 100; per link where a link can be weighed
+    denominator: weighed mass of the as-built robot per configuration
+    unit: '%'
+  verification:
+    method: analysis
+    tool: python3 test_base_mass.py and test_roadmap_masses.py (existing); cad_massprops (open PR 43 of openamr-platform-hw, OCP)
+    tool_version: as pinned in the repositories
+    license: MIT, Apache-2.0
+    command: python3 -m pytest ros2/src/openamrobot_description/test/test_base_mass.py && python3 tools/cad_massprops/massprops.py
+    fixture: mass ledger export, CAD master, weighing record of BOM gate TST-002
+  thresholds:
+    minimum: null
+    target: 2
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'no weighed value exists. Design values today: URDF total 87.11 kg; CAD study of 14 Nov 2026 gives base_link +5.5 percent and chassis +17.7 percent against the ledger'
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: signed weighing record with scale readings per wheel
+  cadence: per_release
+  owner: robot-description-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Reported; the link stays in state estimate. Dynamics, braking and stability work must not cite an estimate as verified.
+  exception:
+    allowed: true
+    approver: robot-description-owner
+    max_days: 90
+  rollback: Remove the comparison step; the ledger is unchanged.
+- id: ENG-MECH-007
+  record_type: proposed
+  title: Envelope and motion clearance of lift, arms and chain are checked at named positions
+  statement: 'The overall envelope per configuration is compared with the profile values, and the moving sets are checked for clearance: lift stroke at no fewer than four positions including both ends, the cable chain at mid and full stroke with its data sheet radius, and the arms through the planning scene (URDF and SRDF) against the CAD-derived collision bodies of the upper body. A single-pose STEP is stated as such; a pose that was not swept is NOT CHECKED, not clear.'
+  domain: mechanical
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-06
+    companion_refs:
+    - S5
+    note: Upper-body tests test_e01_envelope and test_p29_lift_stage_envelope exist on the URDF side; no check exists on the CAD side.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-upperbody-sw
+    paths:
+    - mechanical/cad/**
+    - ros2/src/openamrobot_upperbody_moveit/config/openamrobot.srdf
+    artifacts:
+    - envelope.csv
+    - lift_sweep.csv
+    - arm_sweep report
+  exclusions:
+  - castor swivel and tyre deflection until joint data and loaded dimensions exist
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: K166
+    formula: count of configurations outside the envelope + count of swept positions with clearance below the stated minimum
+    denominator: configurations and positions in the sweep list
+    unit: count
+  verification:
+    method: analysis
+    tool: cadquery-ocp rigid-set moves; MoveIt planning scene collision check for the arms
+    tool_version: cadquery-ocp 8.0.1.1.0; MoveIt as pinned in openamr-upperbody-sw
+    license: Apache-2.0; BSD-3-Clause
+    command: python3 tools/cad/sweep.py build/dump --sets mechanical/moving_sets.yaml --positions 0,117,233,350
+    fixture: CAD master, moving-set list, combined URDF and SRDF
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'minimum clearances per interface are for mechanical-owner to set; measured at v196: lift 25.0 mm closing gap at position 0, arms one pose only with 0.0 and 1.0 mm to printed parts'
+  evidence:
+    level: L2
+    validation_layer: V3
+    artifact: sweep report; arm result is simulation evidence only
+  cadence: per_release
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Warning; an arm sweep result is development evidence and never replaces the first motion check on the robot by people.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 60
+  rollback: Remove the job.
+- id: ENG-MECH-008
+  record_type: proposed
+  title: Loaded attachments have a load case, a calculation and a physical proof before physical release
+  statement: 'Each joint of the load path register (arm base to post, post to adapter plate, adapter plate to lift, lift to base plate, base plate to arch, arch to base, base to wheels and castors, and any later addition) has: the governing load cases, the fastener size, class, torque and engagement, the material data, a calculation by a named person, and a physical proof (proof load, torque check or supplier value) where the calculation relies on rivet nuts, inserts or printed material. A static factor of 2 on yield is a screening flag for attention only. The acceptance criteria come from the load cases, fatigue, material data and the standards the safety-approvers declare applicable. The Steward checks that the record exists and cites the CAD master revision; it never sets or judges a criterion.'
+  domain: mechanical
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: new
+    existing_ids:
+    - Q06-5
+    - HW-12
+    companion_refs:
+    - S5
+    note: Q06-5 asks for recorded hardware validation before a release claims it; this names the mechanical records.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamrobot-release
+    paths:
+    - mechanical/verification/**
+    artifacts:
+    - load_path_register.yaml
+    - signed calculation and test records
+  exclusions:
+  - joints inside purchased units, covered by the supplier rating recorded in the register
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+    - bench
+    - robot
+  measurement:
+    metric: K164
+    formula: joints with complete record / joints in the load path register * 100
+    denominator: joints in the load path register (10 at v196)
+    unit: '%'
+  verification:
+    method: review
+    tool: python3 schema check of the register (proposed tools/cad/check_load_path.py); calculations and tests by people
+    tool_version: python3 of the runner image
+    license: PSF-2.0
+    command: python3 tools/cad/check_load_path.py mechanical/verification/load_path_register.yaml --master <manifest entry>
+    fixture: load path register and its linked records
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'presence and traceability gate only; no numeric criterion is defined here. Baseline v196: 0 of 10 joints with a calculation; one hand calculation of 10 Dec 2026 is marked by its author as not a strength release'
+  evidence:
+    level: L4
+    validation_layer: V5
+    artifact: signed record per joint; loaded bench proof where required
+  cadence: per_release
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Hold on any claim of physical release and on loaded operation of the upper body; handed to mechanical-owner and safety-approvers. Never waived by the Steward.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the presence check from the release workflow; the records stay.
+  notes: 'Registry audit 13 Dec 2026: thresholds.target set to 100 (percent of records present), which is what the statement already requires and what K164 already carries; it is a presence and traceability value only. Acceptance criteria, limits and margins stay with the safety approvers.'
+- id: ENG-MECH-009
+  record_type: proposed
+  title: Stability is verified by analysis plus physical validation for every approved configuration
+  statement: 'The configuration matrix (lift height, arm pose class STOWED or CARRY, payload, slope, motion state) is approved by people. For each row there is an analysis record (centre of mass from the mass ledger, support polygon from the wheel and castor contact points, static and dynamic tip-over margin) and a physical record at the evidence level its use requires: L3 weighing on scales with the centre of mass derived from wheel loads, L4 loaded static tilt or pull test at the worst pose with a restraint fitted, L5 braking, acceleration, threshold and slope runs on the robot. Limits, margins and the matrix are set by the safety-approvers and the founder. The Steward checks presence, the revisions cited (CAD master, mass ledger, firmware limits) and that no software limit cites a value without a signed record.'
+  domain: mechanical
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: decision record 6_RC2_Decision_Record.md (Drive 01 RC2), as cited in the common brief
+    revision: 7 Dec 2026
+    location: STOWED or CARRY decision; CARRY limit values still proposals
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: new
+    existing_ids:
+    - Q06-5
+    - K18
+    companion_refs:
+    - S5
+    - S4
+    note: The companion file forbids inferring stability limits; this rule is a verification rule and holds no limit.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamr-platform-fw
+    - openamrobot-release
+    paths:
+    - mechanical/verification/stability/**
+    artifacts:
+    - stability_matrix.yaml
+    - analysis record
+    - weighing, tilt and drive test records
+  exclusions:
+  - simulation runs; they are development evidence only
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+    - bench
+    - robot
+  measurement:
+    metric: K165
+    formula: matrix rows with analysis record and physical record at the required level / matrix rows * 100
+    denominator: rows of the approved configuration matrix
+    unit: '%'
+  verification:
+    method: review
+    tool: python3 presence and revision check (proposed tools/cad/check_stability_records.py); analysis and tests by people
+    tool_version: python3 of the runner image
+    license: PSF-2.0
+    command: python3 tools/cad/check_stability_records.py mechanical/verification/stability/stability_matrix.yaml
+    fixture: approved matrix with linked records
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: presence and traceability gate only. No matrix exists today; the tip-over check was closed by an owner statement of 4 Dec 2026 with no record in the files, and the files hold no weighed mass or centre of mass
+  evidence:
+    level: L5
+    validation_layer: V6
+    artifact: signed records at L3, L4 and L5 as the matrix row requires
+  cadence: per_release
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Hold on CARRY operation and on raised-lift operation with payload until the row is verified; handed to safety-approvers. The Steward proposes nothing about the limit values.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the presence check; the decision record still governs.
+  notes: 'Registry audit 13 Dec 2026: thresholds.target set to 100 (percent of records present), which is what the statement already requires and what K165 already carries; it is a presence and traceability value only. Acceptance criteria, limits and margins stay with the safety approvers.'
+- id: ENG-MECH-010
+  record_type: proposed
+  title: Tolerance stacks are recorded for the listed critical interfaces
+  statement: 'A tolerance stack record exists for each interface on the critical interface list kept by mechanical-owner: at least the axle stack of the drive wheels, the lift foot and top hole patterns, the arm base pattern on the post, the LiDAR scan plane height above the panel tops, printed part fits, and the cable chain pocket. Each record names the contributors with their tolerance source (drawing general tolerance, supplier drawing, print calibration), the worst-case and root-sum-square result and the functional limit with its owner.'
+  domain: mechanical
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    - S11
+    note: No tolerance record exists in the repositories; drawings of 5 Dec 2026 cite ISO 2768-c and printed parts plus or minus 0.3 mm.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/verification/tolerance/**
+    artifacts:
+    - stack records as YAML with a rendered table
+  exclusions:
+  - interfaces not on the list
+  applicability:
+    variants:
+    - all
+    stages:
+    - design
+    - release
+  measurement:
+    metric: K167
+    formula: interfaces with a stack record at the CAD master revision / interfaces on the critical list * 100
+    denominator: critical interface list
+    unit: '%'
+  verification:
+    method: analysis
+    tool: python3 stack calculator (proposed harness skill SK-MECH-05)
+    tool_version: python3 of the runner image
+    license: PSF-2.0
+    command: python3 tools/cad/tolerance_stack.py mechanical/verification/tolerance/*.yaml
+    fixture: stack input files
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: engineering_judgement
+    baseline_required: true
+    note: measure first; the list itself needs approval
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: stack table per interface
+  cadence: per_release
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Reported as not measured; a missing stack is never shown as a pass.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 90
+  rollback: Remove the calculator step.
+- id: ENG-MECH-011
+  record_type: proposed
+  title: 'Model health: valid solids, one part per definition, part number and revision in the name'
+  statement: Every own body of the CAD master passes the solid validity check, holds one solid per part definition unless the part is declared a weldment or set, sits under a module node and not under the root, and carries part number, short name and revision in its name. Placeholder shapes and envelopes are named as such and listed with the purchased item they stand for.
+  domain: mechanical
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-10
+    companion_refs:
+    - S5
+    note: HW-10 covers file naming by reviewer judgement; this covers body names and validity inside the STEP.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/cad/**
+    artifacts:
+    - model_health.csv
+  exclusions:
+  - bodies inside purchased models
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+    - release
+  measurement:
+    metric: K143
+    formula: count of invalid own solids + multi-solid definitions not declared + bodies under the root + own bodies without part number and revision
+    denominator: own bodies in the CAD master
+    unit: count
+  verification:
+    method: static_check
+    tool: cadquery-ocp BRepCheck_Analyzer and XCAF names (proposed tools/cad/step_dump.py)
+    tool_version: 8.0.1.1.0 (PyPI release of 5 Oct 2026; the version pinned in openamr-platform-sw tools/cad/README.md)
+    license: Apache-2.0 (wrapper); OpenCascade LGPL-2.1 with exception
+    command: python3 tools/cad/step_dump.py <master.step> build/dump --health build/model_health.csv
+    fixture: CAD master
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'v196: 6 bodies fail the validity check, 53 definitions hold more than one solid, 16 bodies under the root; rev21 change note reports no unnamed or empty body outside vendor models'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: model health report
+  cadence: per_release
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Warning with the list.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 30
+  rollback: Remove the step.
+- id: ENG-MFG-001
+  record_type: proposed
+  title: Made parts have a manufacturing drawing at the revision of the CAD master
+  statement: Every made part of the CAD master (printed, cut, cut and bent, cut profile) has a manufacturing drawing whose part number and revision equal the body in the model, with material, thickness or print data, general tolerance, finish, quantity and status. A part is released for making only when its drawing status is released; rc is for quotes and samples, draft is not for making. Coverage is reported against the made parts of the model, not against the rows of the BOM.
+  domain: manufacturing
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  - ref: Drive folder [ID withheld, private source] (mechanical designer release folder)
+    revision: README_2026-12-06.md md5 4e827234c51aa501958394eb2d9b8023; Mechanical BOM workbook md5 707e816f9f7f989cd2dba778396717b9
+    location: 02_Drawings_PDF, 03_Cutting_DXF, 01_STEP, sheet Mechanical BOM
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - HW-12
+    - HW-06
+    companion_refs:
+    - S5
+    note: HW-12 forbids calling a design released while a hold point affects it; this adds the coverage figure and its denominator.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/drawings/**
+    - mechanical/cad/**
+    artifacts:
+    - drawing_coverage.csv
+  exclusions:
+  - purchased items and standard hardware
+  - parts declared made from the STEP and flat pattern only, by a note of mechanical-owner
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+    - document_issue
+  measurement:
+    metric: K147
+    formula: made parts with a drawing at the model revision / made parts in the CAD master * 100
+    denominator: made parts in the CAD master (56 at v196, 64 in the pre-release package of 11 Dec 2026)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: pypdf text layer of the title block, cadquery-ocp names (proposed tools/cad/drawing_coverage.py)
+    tool_version: pypdf as pinned; cadquery-ocp 8.0.1.1.0
+    license: BSD-3-Clause; Apache-2.0
+    command: python3 tools/cad/drawing_coverage.py --dump build/dump --drawings mechanical/drawings --bom manufacturing/bom/mechanical_bom.csv
+    fixture: CAD master dump and the drawing folder
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'baseline v196 against the drawing package of 5 Dec 2026: 34 of 56 at the model revision (60.7 percent), 0 with status released. The last documentation package (rev 1.4) describes model rev14 while the working model is rev21'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: coverage table
+  cadence: per_document_issue
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Warning in the scorecard and a list per part; a release hold only after founder approval of the 100 percent value.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 30
+  rollback: Remove the job.
+- id: ENG-MFG-002
+  record_type: proposed
+  title: 'Release package parity: BOM row, drawing, part STEP and flat pattern say the same'
+  statement: For every made part of a hardware package the part number, revision, quantity per robot, status word, material and thickness are identical in the mechanical BOM row, the drawing title block, the part STEP file name and the flat pattern header. Every file named in a BOM row exists in the package and every file in the package is named by a row. Flat patterns for cutting sit apart from flat patterns on hold.
+  domain: manufacturing
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Drive folder [ID withheld, private source] (mechanical designer release folder)
+    revision: README_2026-12-06.md md5 4e827234c51aa501958394eb2d9b8023; Mechanical BOM workbook md5 707e816f9f7f989cd2dba778396717b9
+    location: 02_Drawings_PDF, 03_Cutting_DXF, 01_STEP, sheet Mechanical BOM
+  - ref: Steward package plan/10_domain_rule_cards.md, card 3
+    revision: card version 1 of 5 Dec 2026
+    location: checks HW-06, HW-12, HW-13, HW-16
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - HW-06
+    - HW-16
+    companion_refs:
+    - S5
+    - S3
+    note: 'HW-16 asks for BOM consistency evidence in the PR by reviewer judgement; this is the tool that produces it. Overlap with ENG-ELEC-003, both kept: ELEC-003 compares schematic, electrical BOM and order list; MFG-002 compares mechanical BOM row, drawing, part STEP and flat pattern.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/**
+    - manufacturing/bom/**
+    artifacts:
+    - package_parity.csv
+  exclusions:
+  - rows marked not used or quantity 0
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - document_issue
+    - release
+  measurement:
+    metric: K149
+    formula: count of field mismatches and missing or unnamed files
+    denominator: made-part rows of the mechanical BOM with quantity above 0
+    unit: count
+  verification:
+    method: static_check
+    tool: python3 with openpyxl, ezdxf, pypdf (proposed tools/ci/check_package_parity.py, next to the existing tools/ci/check_hw_repo.py)
+    tool_version: openpyxl 3.1.5, ezdxf 1.4.5
+    license: MIT
+    command: python3 tools/ci/check_package_parity.py --bom manufacturing/bom/mechanical_bom.xlsx --drawings mechanical/drawings --step mechanical/cad/parts --dxf mechanical/cad/flat
+    fixture: hardware package folder
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'zero-tolerance identity property. Measured in this review on the designer package of 5 and 6 Dec 2026: 47 active made-part rows, 47 drawings at the BOM revision, 44 part STEP at the BOM revision, 1 flat pattern quantity mismatch: 4 defects'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: parity report attached to the PR check
+  cadence: per_pr
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: PR check fails; the author corrects the documents. Design intent questions go to mechanical-owner.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 14
+  rollback: Remove the step from hardware-checks.yml.
+- id: ENG-MFG-003
+  record_type: proposed
+  title: Flat patterns are closed, complete and consistent with the solid
+  statement: Each cutting DXF has closed cut contours, no duplicate entities, a hole count per diameter equal to the full round holes of the part STEP counted by axis cluster, and a net area times thickness within the stated tolerance of the STEP volume. The drawing or the flat pattern states bend angle, direction, inside radius and the bend rule. Hems and reliefs are named.
+  domain: manufacturing
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Drive folder [ID withheld, private source] (mechanical designer release folder)
+    revision: README_2026-12-06.md md5 4e827234c51aa501958394eb2d9b8023; Mechanical BOM workbook md5 707e816f9f7f989cd2dba778396717b9
+    location: 02_Drawings_PDF, 03_Cutting_DXF, 01_STEP, sheet Mechanical BOM
+  - ref: Audit_2026-12-09/09_Fix_round_3/progress.md (project folder)
+    revision: steps 6 to 11 of 11 Dec 2026, models rev10 to rev14
+    location: BOM draft 4, BOM rev 1.1, package rev 1.2
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    note: Derived from the drawings and DXF review of 7 Dec 2026 (findings 31, 41, 42).
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/cad/flat/**
+    artifacts:
+    - flat_check.csv
+  exclusions:
+  - countersinks and tapped holes, which the flat pattern shows at cut size
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - document_issue
+  measurement:
+    metric: K154
+    formula: count of flat patterns with an open contour, a hole count mismatch, a volume ratio outside tolerance or missing bend data
+    denominator: cutting DXF files of the package
+    unit: count
+  verification:
+    method: static_check
+    tool: ezdxf, cadquery-ocp (proposed tools/cad/flat_check.py)
+    tool_version: ezdxf 1.4.5, cadquery-ocp 8.0.1.1.0
+    license: MIT, Apache-2.0
+    command: python3 tools/cad/flat_check.py --dxf mechanical/cad/flat --step mechanical/cad/parts --tol 0.005
+    fixture: DXF and part STEP of each cut part
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: the review of 7 Dec 2026 found flat area times thickness within 0.5 percent of the STEP volume on bent parts; rev14 flats report 0.997 to 0.999; the shop confirms the bend rule (K 0.47 in the repository README is from the earlier platform)
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: flat pattern report
+  cadence: per_document_issue
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Warning with the file list; a first-article check by the shop is the physical proof.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 30
+  rollback: Remove the step.
+- id: ENG-MFG-004
+  record_type: proposed
+  title: Printed parts are checked against the approved printer profile and carry print data
+  statement: 'A printer profile file approved by the founder names the printer, usable X, Y and Z, edge keep-out, nozzle and the calibrated materials. Every printed part states material, orientation (bed face), supports, and its part class: noncritical, functional or load-bearing. Fit is computed for the stated orientation. Layer height, wall count and clearances are defaults per part class taken from a calibration print on that printer and material; there is no universal setting for load-bearing parts, which need their own verification record under ENG-MECH-008.'
+  domain: manufacturing
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: master prompt, candidate numerical targets
+    revision: as supplied 13 Dec 2026
+    location: Mechanical and Manufacturing sentences
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  - ref: Audit_2026-12-09/09_Fix_round_3/progress.md (project folder)
+    revision: steps 6 to 11 of 11 Dec 2026, models rev10 to rev14
+    location: BOM draft 4, BOM rev 1.1, package rev 1.2
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    - PT
+    note: The companion values (bed 260 x 260, envelope 250 x 250, 0.2 mm layers, 1.6 mm walls, 0.2 to 0.5 mm clearance) enter the profile as candidates only.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - mechanical/printing/printer_profile.yaml
+    - mechanical/cad/parts/**
+    artifacts:
+    - print_fit.csv
+  exclusions:
+  - parts ordered from a print service with its own stated limits
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - document_issue
+  measurement:
+    metric: K153
+    formula: printed part numbers that fit the profile in the stated orientation / printed part numbers * 100
+    denominator: printed part numbers in the CAD master (32 at v196, 42 at rev10)
+    unit: '%'
+  verification:
+    method: analysis
+    tool: cadquery-ocp or trimesh oriented bounding box and overhang share (proposed tools/cad/print_fit.py)
+    tool_version: cadquery-ocp 8.0.1.1.0, trimesh 5.2.5
+    license: Apache-2.0, MIT
+    command: python3 tools/cad/print_fit.py --parts mechanical/cad/parts --profile mechanical/printing/printer_profile.yaml
+    fixture: part STEP or STL files and the profile
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: 'no printer is named in any repository or document read. Owner rule recorded 12 Dec 2026: printed parts for a 256 x 256 bed, which differs from the companion 260 x 260. v196 audit (bed 260 assumed): 28 of 32 fit as drawn, 2 only turned, 2 not'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: print fit table; the first print of each part is the physical proof
+  cadence: per_document_issue
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Reported as preliminary until the profile is approved; then a warning per part.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 30
+  rollback: Remove the step.
+- id: ENG-MFG-005
+  record_type: proposed
+  title: Structural profiles and purchased mechanical parts are modelled and ordered by a verified maker code
+  statement: A structural extrusion or other purchased mechanical part in the CAD master uses the maker section or model, and its BOM row carries the full order code checked against the maker data, with the checker and date. A plain block that stands for a profile is allowed only as a named placeholder and blocks the release of the parts that fix to it. Machining on a profile (cut length, end threads, cross holes) is on a drawing. A change of profile type is a design decision of the founder and mechanical-owner; the Steward reports the mismatch only.
+  domain: manufacturing
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Drive folder [ID withheld, private source] (mechanical designer release folder)
+    revision: README_2026-12-06.md md5 4e827234c51aa501958394eb2d9b8023; Mechanical BOM workbook md5 707e816f9f7f989cd2dba778396717b9
+    location: 02_Drawings_PDF, 03_Cutting_DXF, 01_STEP, sheet Mechanical BOM
+  - ref: Audit_2026-12-09/09_Fix_round_3/progress.md (project folder)
+    revision: steps 6 to 11 of 11 Dec 2026, models rev10 to rev14
+    location: BOM draft 4, BOM rev 1.1, package rev 1.2
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    - S6
+    note: Covers the companion sentence on placeholder aluminium blocks and MISUMI T-slot profiles.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - manufacturing/bom/**
+    - mechanical/cad/**
+    artifacts:
+    - profile_check.csv
+  exclusions:
+  - standard fasteners
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: null
+    formula: count of profile or purchased mechanical rows whose model body, BOM order code and drawing disagree or whose code is not verified
+    denominator: profile and purchased mechanical rows of the BOM
+    unit: count
+  verification:
+    method: review
+    tool: package parity report plus a manual check of the maker data sheet
+    tool_version: n/a
+    license: n/a
+    command: python3 tools/ci/check_package_parity.py --class purchased-mechanical
+    fixture: BOM rows MP and the model bodies they name
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'v196: arm post is a plain block with tapped holes, BOM row MP-004 of Issue 7.16 orders the 60 x 120 profile, owner decision of 4 Dec 2026 is 60 x 60; Fix round 2 modelled a 60 x 60 slotted section with T-nuts, maker codes not verified; T-slot nut type still open on 11 Dec 2026'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: profile check table
+  cadence: per_document_issue
+  owner: procurement-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Warning; order hold for the row is a decision of procurement-owner.
+  exception:
+    allowed: true
+    approver: procurement-owner
+    max_days: 30
+  rollback: Remove the class from the parity check.
+- id: ENG-MFG-006
+  record_type: proposed
+  title: Part and fastener commonality is counted on a complete model before any reduction is claimed
+  statement: The number of unique made part numbers, purchased mechanical items, fastener types, fastener pieces, thread sizes and drive types is counted from the mechanical BOM of each documentation package and checked against the CAD master. A reduction in percent is stated only against a frozen baseline package in which every joint has its fasteners (ENG-MECH-004 at zero) and only for an unchanged function scope. Reduction values are research targets.
+  domain: manufacturing
+  class: research_target
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Audit_2026-12-09/09_Fix_round_3/progress.md (project folder)
+    revision: steps 6 to 11 of 11 Dec 2026, models rev10 to rev14
+    location: BOM draft 4, BOM rev 1.1, package rev 1.2
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    note: 'Companion targets: unique parts minus 10 then 20 percent, fastener types minus 15 then 30 percent.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - manufacturing/bom/**
+    artifacts:
+    - commonality.csv
+  exclusions:
+  - fasteners inside purchased units
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+  measurement:
+    metric: K150
+    formula: (count in the baseline package - count in this package) / count in the baseline package * 100, per count
+    denominator: counts of the frozen baseline package
+    unit: '%'
+  verification:
+    method: static_check
+    tool: python3 with openpyxl (proposed tools/ci/bom_counts.py)
+    tool_version: openpyxl 3.1.5
+    license: MIT
+    command: python3 tools/ci/bom_counts.py manufacturing/bom/mechanical_bom.xlsx --baseline manufacturing/bom/baseline_counts.yaml
+    fixture: mechanical BOM of the package
+  thresholds:
+    minimum: null
+    target: 15
+    advanced: 30
+    basis: companion_candidate
+    baseline_required: true
+    note: 'no frozen baseline. Fastener types rose as the model was completed: 42 types and 407 pieces (v196, 8 Dec), 44 and 527 (rev9), 53 and 572 (rev10), 56 and 620 (BOM rev 1.1, rev14, 11 Dec 2026)'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: counts table with the package revision
+  cadence: per_document_issue
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Reported as a trend; never a gate.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 90
+  rollback: Remove the step.
+- id: ENG-MFG-007
+  record_type: proposed
+  title: Each built unit has a build record; yield statistics start only with enough units
+  statement: For every unit built, a build record lists each assembly step of the guide with first-time result (done as written, done with deviation, not possible), each rework or manual adaptation with cause class (design, document, part quality, handling), the parts scrapped, the time per step and the guide revision. First-pass yield in percent is reported only when at least 20 units of one configuration exist; before that the record itself is the measure and every deviation feeds a finding. Assembly time reduction is stated only against the measured time of an earlier unit built to the same scope.
+  domain: manufacturing
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: master prompt, candidate numerical targets
+    revision: as supplied 13 Dec 2026
+    location: Mechanical and Manufacturing sentences
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  crosswalk:
+    relation: new
+    existing_ids:
+    - Q06-5
+    companion_refs:
+    - S5
+    - PT
+    note: Replaces the companion first-pass yield of 90, 95 and 98 percent for the first units.
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamrobot-release
+    paths:
+    - manufacturing/build_records/**
+    artifacts:
+    - build_record_<unit>.yaml
+  exclusions:
+  - bench rigs and partial builds, recorded but not counted as units
+  applicability:
+    variants:
+    - all
+    stages:
+    - bench
+    - robot
+  measurement:
+    metric: K158
+    formula: steps done as written at first attempt / steps executed, per unit; rework events per unit; hours per unit
+    denominator: assembly steps of the guide revision used (29 steps in guide rev 1.4)
+    unit: '%'
+  verification:
+    method: inspection
+    tool: build record template checked by python3 schema (proposed)
+    tool_version: python3 of the runner image
+    license: PSF-2.0
+    command: python3 tools/ci/check_build_record.py manufacturing/build_records/*.yaml
+    fixture: filled build record signed by the builder
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: no unit of the 2.0 design has been built; companion values 90, 95, 98 percent and minus 15, minus 30 percent stay research values
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: signed build record
+  cadence: on_demand
+  owner: mechanical-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: Not measured is shown as NOT_MEASURED. Deviations become findings for mechanical-owner.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 90
+  rollback: Stop collecting; records stay.
+- id: ENG-MFG-008
+  record_type: proposed
+  title: Assembly instructions cover every joint with fastener, tool and torque
+  statement: Every joint of the CAD master appears in a step of the assembly guide with the fastener designation and quantity, the tool, the tightening torque from the torque table, the order constraints, and the supports or second person the step needs. The guide cites the CAD master revision. A step the access check marks not possible is a finding.
+  domain: manufacturing
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  - ref: Audit_2026-12-09/10_Release_run rev21_change_note.md and handover_hardware_release_2026-12-12.md
+    revision: model rev21, 12 Dec 2026
+    location: change note section 5; handover sections 1, 5, 7
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    note: 'Companion: assembly instructions 100 percent applicable coverage, fastener torque. Overlap with ENG-DOC-008, both kept: MFG-008 requires the content (every joint with fastener, tool and torque; K156 holds the 100 % candidate); DOC-008 controls the instruction pages as documents tied to BOM rows, drawings and a verification record.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - manufacturing/assembly/**
+    artifacts:
+    - assembly_coverage.csv
+    - torque_table.csv
+    - tool_list.csv
+  exclusions:
+  - joints inside purchased units
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: K156
+    formula: joints named in a guide step with fastener, tool and torque / joints in the CAD master * 100
+    denominator: joints found by ENG-MECH-004
+    unit: '%'
+  verification:
+    method: review
+    tool: python3 cross-check of the step table against the hole and fastener report (proposed)
+    tool_version: python3 of the runner image
+    license: PSF-2.0
+    command: python3 tools/cad/assembly_coverage.py --joints build/holes_fasteners.csv --steps manufacturing/assembly/steps.yaml
+    fixture: assembly step table and joint list
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'v196: 13 of 42 proposed steps had a NO, 23 of 31 tools and fixtures were not defined, torque values existed for two joints only as proposals; guide rev 1.4 (29 steps, 39 pages) describes rev14 and was not checked in this review'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: coverage table
+  cadence: per_document_issue
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Warning; torque values and supports are set by mechanical-owner, never by the Steward.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 30
+  rollback: Remove the step.
+- id: ENG-MFG-009
+  record_type: proposed
+  title: Critical mechanical parts are traceable from the unit to the drawing revision and the source
+  statement: Mechanical-owner keeps a list of critical parts (load path parts, lift, drive wheels and brakes, castors, battery restraint, arm post). For each unit the build record names, per critical part, the drawing revision, the supplier or shop lot, the material certificate where one was ordered, and the inspection result. Supplier identities stay in the private workspace; the public record holds a reference ID.
+  domain: manufacturing
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-04
+    companion_refs:
+    - S5
+    note: 'Companion: critical traceability 100 percent. HW-04 keeps supplier contact data out of public files.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - manufacturing/build_records/**
+    artifacts:
+    - traceability section of the build record
+  exclusions:
+  - noncritical parts
+  applicability:
+    variants:
+    - all
+    stages:
+    - bench
+    - robot
+  measurement:
+    metric: null
+    formula: critical parts with complete trace fields / critical parts on the list * 100, per unit
+    denominator: critical part list approved by mechanical-owner
+    unit: '%'
+  verification:
+    method: inspection
+    tool: build record schema check (proposed)
+    tool_version: python3 of the runner image
+    license: PSF-2.0
+    command: python3 tools/ci/check_build_record.py --traceability manufacturing/build_records/*.yaml
+    fixture: build record
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: no critical part list and no unit exist
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: build record
+  cadence: on_demand
+  owner: mechanical-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: NOT_MEASURED until the first unit.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 90
+  rollback: Stop collecting.
+- id: ENG-MFG-010
+  record_type: proposed
+  title: Cost comparisons use a private, dated cost roll-up with a fixed scope
+  statement: A cost change in percent is stated only between two cost roll-ups of the same scope (same function, same quantity, landed cost with making, finishing and assembly labour) that name their BOM revisions and price dates. The roll-up and every price stay in the private workspace; public files and Steward comments carry only the relative index. Cost reduction values are research targets and never justify a change to a load path part without ENG-MECH-008.
+  domain: manufacturing
+  class: research_target
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-04
+    companion_refs:
+    - S5
+    - S6
+    note: 'Companion: cost reduction 5 then 15 percent.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    paths:
+    - manufacturing/bom/**
+    artifacts:
+    - cost index (private)
+  exclusions:
+  - electronics rows, owned by the procurement rules
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+  measurement:
+    metric: K161
+    formula: (baseline cost - current cost) / baseline cost * 100
+    denominator: cost of the frozen baseline roll-up
+    unit: '%'
+  verification:
+    method: review
+    tool: spreadsheet roll-up kept by procurement-owner
+    tool_version: n/a
+    license: n/a
+    command: none (manual; private data)
+    fixture: two dated roll-ups
+  thresholds:
+    minimum: null
+    target: 5
+    advanced: 15
+    basis: companion_candidate
+    baseline_required: true
+    note: no cost roll-up was read in this review; prices were not opened by rule
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: relative index only
+  cadence: per_document_issue
+  owner: procurement-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: NOT_MEASURED until a baseline roll-up exists.
+  exception:
+    allowed: true
+    approver: procurement-owner
+    max_days: 90
+  rollback: Stop reporting the index.
+- id: ENG-SVC-001
+  record_type: proposed
+  title: Service tasks are listed and checked for access on the CAD master
+  statement: A service task register lists each field-replaceable item with the parts to remove first, the tools, the supports or lock-outs needed and the person count. For each task the access check states possible in place, possible after removing named covers, or not possible, at the CAD master revision. A task that needs the upper body removed is flagged to the founder as a service concept decision.
+  domain: service
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S5
+    note: 'Companion: service access, inaccessible fasteners.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - manufacturing/service/**
+    artifacts:
+    - service_register.yaml
+    - service_access.csv
+  exclusions:
+  - tasks inside purchased units
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+    - release
+  measurement:
+    metric: K162
+    formula: service tasks possible without removing the cover or the upper body / service tasks in the register * 100
+    denominator: service tasks in the register (18 at v196)
+    unit: '%'
+  verification:
+    method: analysis
+    tool: cadquery-ocp straight-line removal sweep and tool cylinder (proposed tools/cad/service_access.py)
+    tool_version: 8.0.1.1.0 (PyPI release of 5 Oct 2026; the version pinned in openamr-platform-sw tools/cad/README.md)
+    license: Apache-2.0 (wrapper); OpenCascade LGPL-2.1 with exception
+    command: python3 tools/cad/service_access.py build/dump --tasks manufacturing/service/service_register.yaml
+    fixture: CAD master and the service register
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'v196: 1 of 18 possible, 12 not possible, 5 not checked; the target share is a service concept decision'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: access table; hand access is confirmed on the robot
+  cadence: per_release
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Warning with the task list.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 60
+  rollback: Remove the step.
+- id: ENG-SVC-002
+  record_type: proposed
+  title: Service times are measured in timed trials on a built robot
+  statement: Service time per task is the median of at least three timed trials on a built robot by a person who did not design the part, following the written procedure, with the robot made safe first. The record names robot revision, procedure revision, tools, person count and every deviation. The companion values (sensor 15, compute 30, wheel 45 minutes) are research targets until a first trial exists; the access check of ENG-SVC-001 is not a time.
+  domain: service
+  class: research_target
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: new
+    existing_ids:
+    - Q06-5
+    companion_refs:
+    - S5
+    note: 'Companion: service targets validated with timed trials.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    - openamrobot-release
+    paths:
+    - manufacturing/service/trials/**
+    artifacts:
+    - trial record
+  exclusions:
+  - tasks not possible by ENG-SVC-001
+  applicability:
+    variants:
+    - all
+    stages:
+    - robot
+  measurement:
+    metric: K163
+    formula: median of timed trials per task
+    denominator: trials per task (at least 3)
+    unit: min
+  verification:
+    method: robot_test
+    tool: stopwatch and the trial record template
+    tool_version: n/a
+    license: n/a
+    command: none (manual trial by people)
+    fixture: built robot, written procedure
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'candidates from the companion file, not a ladder: sensor 15 min, compute 30 min, wheel 45 min. v196 access check: compute and wheel tasks are not possible with cover and upper body in place'
+  evidence:
+    level: L5
+    validation_layer: V6
+    artifact: signed trial record
+  cadence: on_demand
+  owner: mechanical-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: NOT_MEASURED until a trial; then reported against the candidate.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 90
+  rollback: Stop reporting.
+- id: ENG-SVC-003
+  record_type: proposed
+  title: Work on the robot is made safe by a written, people-owned procedure before any service or assembly step under load
+  statement: 'Every assembly and service procedure that works under the raised lift, on the arms, on the battery or with the robot on a stand names its precondition: energy isolation, mechanical prop or lock against lift motion, tip restraint, lifting aid or person count. The preconditions and their adequacy are decided by the safety-approvers. The Steward checks only that each procedure has the section filled and cites the hazard record.'
+  domain: service
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: Mechanical, manufacturing and service
+  - ref: Audit_2026-12-09/00_Audit_report.md (project folder)
+    revision: audit of STEP v196 of 8 Dec 2026
+    location: sections 2, 10 to 15
+  crosswalk:
+    relation: new
+    existing_ids:
+    - HW-09
+    companion_refs:
+    - S5
+    - S11
+    note: 'Audit findings 66 and 67: closing gap at the lift, no stand, prop or tip restraint defined.'
+  scope:
+    repos:
+    - openamr-platform-hw
+    - openamr-upperbody-hw
+    paths:
+    - manufacturing/assembly/**
+    - manufacturing/service/**
+    artifacts:
+    - procedure files with a safety precondition section
+  exclusions:
+  - none
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+  measurement:
+    metric: null
+    formula: procedures with a completed safety precondition section / procedures * 100
+    denominator: assembly and service procedures
+    unit: '%'
+  verification:
+    method: review
+    tool: python3 presence check of the section (proposed)
+    tool_version: python3 of the runner image
+    license: PSF-2.0
+    command: python3 tools/ci/check_procedures.py manufacturing
+    fixture: procedure files
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'v196: 23 of 31 tools, fixtures and aids not defined, including stand, lift prop and tip restraint'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: presence report
+  cadence: per_document_issue
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Handed to safety-approvers; the Steward writes no safety content.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the presence check.

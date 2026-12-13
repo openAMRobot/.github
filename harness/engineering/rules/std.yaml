@@ -1,0 +1,762 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group STD
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/STD.yaml
+  sha256: 6822420ca27988e25113b3239fba3b39e9df2dce91d36aa684a6f511d659a247
+count: 9
+records:
+- id: ENG-STD-001
+  record_type: proposed
+  title: Standards register with verified edition and status
+  statement: 'Every external standard, regulation or REP that an OpenAMRobot controlled document, rule, skill or Steward output names has one entry in the standards register with: identifier, title, edition and year, status read from the publisher''s catalogue page, page URL, date checked, free or paid, the part of the robot it could apply to, and the applicability decision reference or the words NOT DECIDED.'
+  domain: standards
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S11, first sentence: Assess applicability and editions'
+  - ref: pkg/evidence/STD_standards_applicability.md
+    revision: 13 Dec 2026
+    location: sections 2 to 7 (seed content) and section 8 (four stale references found)
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S11
+    - P2
+    note: No existing Q, K or card check covers standards references. STEWARD/plan/12_quality_standards.md section 6 lists six families as orientation only.
+  scope:
+    repos:
+    - all
+    paths:
+    - '**/*.md'
+    - '**/*.yaml'
+    - harness/engineering/standards/standards_register.yaml
+    artifacts:
+    - standards register report
+  exclusions:
+  - vendored third-party files
+  - quotations inside archived audit reports
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+    - document_issue
+  measurement:
+    metric: K345
+    formula: references with a matching register entry / references found
+    denominator: distinct standard identifiers found by the reference scanner in controlled documents
+    unit: '%'
+  verification:
+    method: static_check
+    tool: python3 (proposed script tools/check_standards_refs.py), PyYAML
+    tool_version: to be pinned in CI
+    license: PSF-2.0, MIT
+    command: python3 tools/check_standards_refs.py --register harness/engineering/standards/standards_register.yaml --root <repo>
+    fixture: a repository checkout plus the register file
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 100 % is the natural target for a register; it becomes a gate only after a measured baseline and steward-owner approval.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: standards reference report (JSON) attached to the check
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Report the unregistered reference in the PR check and in the weekly consistency report; no merge block until approved as a gate.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 30
+  rollback: Remove the check from the workflow; the register file stays as documentation.
+  notes: Seed entries exist in pkg/evidence/STD_standards_applicability.md. The scanner must parse identifiers semantically (publisher, number, part, year), not by a single regular expression.
+- id: ENG-STD-002
+  record_type: proposed
+  title: No conformity, compliance or certification claim without a recorded approval
+  statement: No repository file, release note, documentation page, marketing extract or Steward output states that OpenAMRobot or one of its parts conforms to, complies with, meets or is certified to a standard or regulation, unless the standards register entry links a decision record approved by the safety approvers and the founder that allows that exact sentence.
+  domain: standards
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S11: No certification claim or invented normative clauses'
+  - ref: master prompt OpenAMRobot_Engineering_Steward_Review_Prompt.md
+    revision: 13 Dec 2026
+    location: 'Review procedure item 2: Check applicable standards and editions without claiming certification'
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package
+    location: 'Part A section 6: This standard claims conformity with none of the following'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q14-4
+    companion_refs:
+    - S11
+    - P2
+    note: Q14-4 keeps private material out of public text; this rule keeps unsupported conformity claims out. Not a duplicate.
+  scope:
+    repos:
+    - all
+    paths:
+    - '**/*.md'
+    - '**/*.mdx'
+    - '**/*.rst'
+    - '**/*.html'
+    - '**/package.xml'
+    artifacts:
+    - release notes
+    - documentation site build
+  exclusions:
+  - sentences that state the absence of a claim
+  - the standards register itself
+  - quoted third-party text marked as a quotation
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+    - document_issue
+  measurement:
+    metric: null
+    formula: count of sentences that pair a claim verb (conforms, complies, compliant, certified, meets, approved to) with a standard identifier and have no allow-list entry
+    denominator: all sentences containing a standard identifier
+    unit: count
+  verification:
+    method: static_check
+    tool: python3 (proposed script tools/check_conformity_claims.py)
+    tool_version: to be pinned in CI
+    license: PSF-2.0
+    command: python3 tools/check_conformity_claims.py --register harness/engineering/standards/standards_register.yaml --root <repo>
+    fixture: repository checkout; fixture set with 10 true claims and 10 non-claims
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance property. Kept as a warning until the false-positive rate of the detector is measured on the fixture set; promotion to hard_gate needs founder approval.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: claim scan report attached to the check
+  cadence: per_pr
+  owner: founder
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Flag the sentence to the founder and the docs-owner; the Steward never rewrites a claim sentence by itself in a public document.
+  exception:
+    allowed: true
+    approver: founder
+    max_days: null
+  rollback: Remove the check; claims fall back to human review only.
+  notes: Severity is blocker because a false conformity claim is a legal exposure once Regulation (EU) 2023/1230 applies on 20 January 2027.
+- id: ENG-STD-003
+  record_type: proposed
+  title: Paid standards are cited by number, edition and title only
+  statement: A paid standard (ISO, IEC, IPC, MISRA) is referenced by identifier, edition and title only. No clause, table or figure number and no quoted text appears in a repository or a Steward output unless a named person who holds a licensed copy added it, with name and date in the same change. The Steward never generates clause numbers and never fetches or stores standard text or previews; bibliographic facts for ISO documents come from the ISO Open Data file under its ODC-By licence.
+  domain: standards
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S11: No certification claim or invented normative clauses'
+  - ref: https://www.iso.org/standard/73934.html
+    revision: live, read 13 Dec 2026
+    location: 'copyright notice: ISO reserves text and data mining rights and forbids use of ISO content to prompt AI tools'
+    url: https://www.iso.org/standard/73934.html
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S11
+    note: No existing check.
+  scope:
+    repos:
+    - all
+    paths:
+    - '**/*.md'
+    - '**/*.yaml'
+    - harness/**
+    artifacts:
+    - Steward review comments
+    - Steward reports
+  exclusions:
+  - 'free documents (REPs, CERT C wiki, WCAG, SLSA, NIST, EU regulations): section references are allowed with URL and date read'
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - document_issue
+  measurement:
+    metric: null
+    formula: count of clause-style references (identifier followed by a clause, table or annex number) to a register entry marked paid, without a human attribution line
+    denominator: all references to paid register entries
+    unit: count
+  verification:
+    method: static_check
+    tool: python3 (same scanner as ENG-STD-001)
+    tool_version: to be pinned in CI
+    license: PSF-2.0
+    command: python3 tools/check_standards_refs.py --clauses --register harness/engineering/standards/standards_register.yaml --root <repo>
+    fixture: repository checkout plus the register
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero invented clauses. Warning class until the detector is validated.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: clause reference report
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Comment on the PR; a Steward output that contains such a reference is rejected by the deterministic gate before publishing.
+  exception:
+    allowed: true
+    approver: safety-approvers
+    max_days: null
+  rollback: Remove the scanner option.
+  notes: The harness skill harness-static-analysis already uses the acceptable wording MISRA-style review notes (.github@b3002a1:harness/skills/harness-static-analysis/SKILL.md:11).
+- id: ENG-STD-004
+  record_type: proposed
+  title: Required checks use only inventoried free and open-source tools
+  statement: Every tool invoked by a required PR or release check in any OpenAMRobot repository is listed in the tool inventory with licence (OSI-approved), pinned version and source. No required check needs a paid standard text, a paid tool tier or a hosted third-party service. Optional hosted services are listed as optional with their cost and data flow.
+  domain: standards
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S1: Prefer free/open-source, reproducible contributor tools; avoid proprietary mandatory dependencies unless explicitly approved'
+  - ref: pkg/evidence/STD_tools.md
+    revision: 13 Dec 2026
+    location: sections 1 to 7
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q12-4
+    - Q17-2
+    companion_refs:
+    - S1
+    - S11
+    - P2
+    note: Q12-4 pins images and installs; Q17-2 forbids side-effect dependencies. This rule adds the licence and no-paid-dependency condition.
+  scope:
+    repos:
+    - all
+    paths:
+    - .github/workflows/*.yml
+    - .github/workflows/*.yaml
+    - .pre-commit-config.yaml
+    - harness/engineering/standards/tools.yaml
+    artifacts:
+    - tool inventory report
+  exclusions:
+  - GitHub-hosted runners and GitHub Actions itself
+  - tools used only by maintainers on their own workstations
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K349
+    formula: tools invoked by workflows that have an inventory entry with licence and pinned version / tools invoked by workflows
+    denominator: distinct tools invoked in workflow run steps, uses lines and pre-commit hooks
+    unit: '%'
+  verification:
+    method: static_check
+    tool: actionlint for parsing, python3 (proposed script tools/check_tool_inventory.py)
+    tool_version: actionlint v1.7.12
+    license: MIT, PSF-2.0
+    command: python3 tools/check_tool_inventory.py --inventory harness/engineering/standards/tools.yaml --root <repo>
+    fixture: repository checkout plus the inventory file
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Measure first: the number of tools in use across the 15 repositories is not known.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: tool inventory conformance report
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: B
+  failure_disposition: Report the tool that is not inventoried; the ci-owner adds it to the inventory or removes it from the workflow.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 60
+  rollback: Remove the check; the inventory stays as documentation.
+  notes: 'Upstream evidence for the catch column: the Trivy advisory GHSA-69fq-xp46-6x23 of March 2026 shows why a tag is not a pin.'
+- id: ENG-STD-005
+  record_type: proposed
+  title: Applicability of a standard is decided by the safety approvers and the founder
+  statement: A statement that a standard or regulation applies, or does not apply, to a part of OpenAMRobot (mobile base, lift, arms, combined machine, electrical equipment, software, AI, UI, battery) is valid only as a decision record approved by the safety approvers and the founder. The Steward may list candidates and report a missing decision. It never records an applicability decision and never derives a safety limit, a performance level or a test value from a standard.
+  domain: standards
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S11: Assess applicability and editions; S4: Never infer payload, speed, braking or stability limits from component ratings'
+  - ref: BRIEF.md (lead)
+    revision: 13 Dec 2026
+    location: 'Hard limits: AI never defines safety logic or safety limits'
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package
+    location: 'Part A section 6: which apply, how and from when is a deliverable of the platform lead'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - K25
+    companion_refs:
+    - S11
+    - S4
+    note: 'K25 measures safety-path merges with two human approvals. This rule applies the same control to applicability decisions. The existing package names the platform lead; the lead''s brief names the safety approvers and the founder: see OQ-STD-03.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - decisions.yaml
+    - harness/engineering/standards/standards_register.yaml
+    artifacts:
+    - decision record
+  exclusions:
+  - candidate lists and open questions written by the Steward
+  applicability:
+    variants:
+    - all
+    stages:
+    - design
+    - document_issue
+    - release
+  measurement:
+    metric: null
+    formula: count of register entries whose applicability field is set and has no approved decision reference, plus count of applicability changes authored by an AI account
+    denominator: register entries with an applicability value
+    unit: count
+  verification:
+    method: static_check
+    tool: python3 tools/check_decisions.py (existing) extended with a register check
+    tool_version: as in .github main
+    license: project licence
+    command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root . --repository .github
+    fixture: decisions.yaml and the register
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance authority rule; deterministic because it only compares fields and commit authors.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: register check output
+  cadence: per_pr
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The change is held; the publisher does not post it. The founder and the safety approvers are notified through the normal report.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Revert the register change; no product code is touched.
+  notes: Proposed as a hard gate because it is an authority boundary, not a numeric target. It still needs owner approval before it is enforced.
+- id: ENG-STD-006
+  record_type: proposed
+  title: Upstream practice claims carry repository, path, revision and date
+  statement: 'A statement about what an upstream project does or enforces is accepted into the engineering memory, a rule source or a research proposal only as a benchmark record with: repository, file path, full commit SHA or released version, the quoted line or value, the date read and the reader. Records without these fields are rejected. A claim recalled from model memory is not a record.'
+  domain: standards
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S11: Verify links and current practices, cite exact files/revisions; S13: Each record links evidence, revision, applicability and expiry/review'
+  - ref: master prompt OpenAMRobot_Engineering_Steward_Review_Prompt.md
+    revision: 13 Dec 2026
+    location: 'Review procedure item 2: with exact source links and revisions'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S11
+    - S13
+    - P2
+    note: 'No existing check. Overlap with ENG-KM-001, both kept: STD-006 defines the benchmark record (repository, path, revision, quote, date); KM-001 defines the common schema of all memory records, of which the benchmark record is one type.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/benchmarks/*.yaml
+    artifacts:
+    - benchmark records
+  exclusions:
+  - informal discussion in issues
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - document_issue
+  measurement:
+    metric: K347
+    formula: benchmark records that pass the schema (repository, path, 40-character SHA or version, value, date_read) / benchmark records
+    denominator: all benchmark records in harness/engineering/benchmarks
+    unit: '%'
+  verification:
+    method: static_check
+    tool: check-jsonschema
+    tool_version: 0.40.0
+    license: Apache-2.0
+    command: check-jsonschema --schemafile harness/engineering/schemas/benchmark_record.schema.json harness/engineering/benchmarks/*.yaml
+    fixture: benchmark record files
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: Schema validity is a correctness property of a record, not a quality target.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: schema validation output
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: The record is not merged and cannot be cited by a rule or proposal.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the schema check; records stay.
+  notes: pkg/evidence/STD_upstream_practices.md is the first set of records in prose form; pkg/ledger/STD.yaml holds the revisions.
+- id: ENG-STD-008
+  record_type: proposed
+  title: Standards and benchmark records are re-verified on a fixed interval
+  statement: Each standards register entry and each benchmark record is re-read at its source at least every 90 days and before each release. An entry whose edition is withdrawn, superseded or about to be replaced, or whose URL no longer returns the document, is marked STALE and reported with the consumer documents that cite it.
+  domain: standards
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S13: Each record links evidence, revision, applicability and expiry/review'
+  - ref: pkg/evidence/STD_standards_applicability.md
+    revision: 13 Dec 2026
+    location: 'section 8: ISO 2768-1 withdrawn 9 Nov 2026; SLSA 1.0 cited while 1.2 is current; REP link returns a bot-check page'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S11
+    - S13
+    note: 'No existing indicator tracks the age of external references. Overlap with ENG-KM-003, both kept: KM-003 covers memory records with a review date; STD-008 re-reads standards and benchmark records at their external source every 90 days.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/standards/standards_register.yaml
+    - harness/engineering/benchmarks/*.yaml
+    artifacts:
+    - staleness report
+  exclusions:
+  - entries marked historical on purpose
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - release
+  measurement:
+    metric: K346
+    formula: count of entries with date_checked older than the interval, or status withdrawn or superseded, or URL failing twice
+    denominator: all register entries and benchmark records
+    unit: count
+  verification:
+    method: static_check
+    tool: python3 (proposed script tools/check_register_age.py), lychee for URL liveness
+    tool_version: lychee 0.24.2
+    license: PSF-2.0, Apache-2.0
+    command: python3 tools/check_register_age.py --max-age-days 90 --iso-open-data https://isopublicstorageprod.blob.core.windows.net/opendata/_latest/iso_deliverables_metadata/json/iso_deliverables_metadata.jsonl harness/engineering/standards/standards_register.yaml
+    fixture: register and benchmark records
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 90 days is a proposal. Four stale references were found by hand on 13 Dec 2026; a systematic baseline over all repositories was not run.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: staleness report in the weekly consistency report
+  cadence: weekly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: A
+  failure_disposition: List the stale entry and its consumers; the owner of the consumer document decides the update.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 90
+  rollback: Remove the check.
+  notes: 'ISO entries can be checked without scraping: the ISO Open Data file iso_deliverables_metadata (ODC-By 1.0, updated daily) carries reference, edition, publicationDate, currentStage and replacedBy; it was used on 13 Dec 2026 to confirm 25 references. Sites behind bot checks need an allow-list with a reason, or the check produces false failures.'
+- id: ENG-STD-009
+  record_type: proposed
+  title: No REP-2004 quality level claim without a quality declaration
+  statement: No OpenAMRobot package states a REP-2004 Quality Level unless it has a QUALITY_DECLARATION.md that answers every requirement of that level and is linked from its README. Readiness is stated with the OpenAMRobot levels R0 to R3. REP-2004 requirement families may be used as a per-package checklist without a level claim.
+  domain: standards
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: .github ENGINEERING_QUALITY_STANDARD.md
+    revision: b3002a1eca95b3c4cacfede752af486d4ce5e828
+    location: 'section 4, lines 76-78: use OpenAMRobot Readiness Levels, not generic ROS Quality Levels'
+  - ref: ros-infrastructure/rep rep-2004.rst
+    revision: 11ca24a41f31480dfb9562ba99f2a5b93d3ebda5
+    location: 'requirement 3.v of Level 1 and 3.iv of Level 2: quality declaration document'
+    url: https://github.com/ros-infrastructure/rep/blob/11ca24a41f31480dfb9562ba99f2a5b93d3ebda5/rep-2004.rst
+  crosswalk:
+    relation: refines
+    existing_ids: []
+    companion_refs:
+    - S11
+    note: Refines ENGINEERING_QUALITY_STANDARD.md section 4 (readiness levels R0 to R3), which has no Q identifier.
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    paths:
+    - '**/README.md'
+    - '**/package.xml'
+    - '**/QUALITY_DECLARATION.md'
+    artifacts:
+    - package list
+  exclusions:
+  - quotations of upstream packages' own declarations
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of files that contain Quality Level followed by a digit in a package without QUALITY_DECLARATION.md
+    denominator: ROS packages found by colcon list
+    unit: count
+  verification:
+    method: static_check
+    tool: git grep, colcon
+    tool_version: as pinned in CI
+    license: GPL-2.0 (git), Apache-2.0 (colcon)
+    command: git grep -nE 'Quality Level [1-5]' -- '*.md' '*.xml'
+    fixture: repository checkout
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: upstream_practice
+    baseline_required: false
+    note: REP-2004 itself makes the declaration a condition of Levels 1 and 2.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: grep output in the PR check
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: A
+  failure_disposition: Comment on the PR with the missing declaration.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the check.
+  notes: Nav2 and MoveIt 2 carry no quality declaration at the commits read; rclcpp does.
+- id: ENG-STD-010
+  record_type: proposed
+  title: Target ROS distribution stays inside its upstream support window
+  statement: The ROS 2 distribution named in the register and used by CI images and the release manifest is a distribution that the ROS documentation lists as supported on the release date. When fewer than 12 months remain to its end-of-life date, the report raises a planning item. No CI matrix includes a distribution past its end of life.
+  domain: standards
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S4: ROS 2 Jazzy target; S8: Verify JetPack/Ubuntu/ROS/CUDA matrix'
+  - ref: ros2/ros2_documentation source/Releases.rst
+    revision: 8ab0402a327bf6c6cce94167ca2fe3817f8edd82
+    location: 'lines 136-161: Jazzy EOL May 2029; Kilted EOL 30 November 2026; Lyrical released 22 May 2026'
+    url: https://github.com/ros2/ros2_documentation/blob/8ab0402a327bf6c6cce94167ca2fe3817f8edd82/source/Releases.rst
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S4
+    - S8
+    - S11
+    note: 'No existing indicator tracks the distribution support window. Overlap with ENG-ROS-009, both kept: ROS-009 pins the compute software matrix (JetPack, Ubuntu, ROS, CUDA) in the register and the manifest; STD-010 checks that the target ROS distribution is inside its upstream support window.'
+  scope:
+    repos:
+    - all
+    paths:
+    - .github/workflows/*.yml
+    - '**/Dockerfile'
+    - '**/*.repos'
+    artifacts:
+    - release manifest
+  exclusions:
+  - upstream compatibility jobs that are marked allowed-to-fail
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - release
+  measurement:
+    metric: null
+    formula: months between the check date and the end-of-life date of the target distribution; count of CI jobs on an end-of-life distribution
+    denominator: target distribution and CI job list
+    unit: months; count
+  verification:
+    method: static_check
+    tool: python3 (proposed script tools/check_ros_distro.py)
+    tool_version: to be pinned in CI
+    license: PSF-2.0
+    command: python3 tools/check_ros_distro.py --distro jazzy --eol 2029-05-31 --root <repo>
+    fixture: workflow files, Dockerfiles, manifests
+  thresholds:
+    minimum: 12
+    target: null
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Measured by hand on 13 Dec 2026: Jazzy has about 29 months left. The 12 month planning horizon is a proposal. The end-of-life day inside May 2029 is not stated upstream; 31 May is a placeholder.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: distribution window line in the weekly report
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: Report only; a distribution change is a founder and software-lead decision.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 180
+  rollback: Remove the check.
+  notes: The JetPack and Ubuntu side of the matrix belongs to the ROS and release specialists.

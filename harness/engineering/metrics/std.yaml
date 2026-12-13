@@ -1,0 +1,245 @@
+schema_version: 1
+kind: metrics
+title: Proposed metrics, domain group STD
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: metrics/STD.yaml
+  sha256: a1df561f92cb1afa997a5286438318a31f5524ca63e0a8bfa3e5624e65a19189
+count: 5
+records:
+- id: K345
+  record_type: proposed
+  name: Standards references covered by the register (%)
+  domain: standards
+  definition: Share of distinct external standard, regulation and REP identifiers named in controlled documents, rules, skills and Steward outputs that have a standards register entry with edition, status, URL and date checked.
+  formula: 100 * registered_identifiers / identifiers_found
+  numerator: distinct identifiers found that match a register entry
+  denominator: distinct identifiers found by the reference scanner
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: repository checkouts of all active repositories plus harness/engineering/standards/standards_register.yaml
+  tool: python3 tools/check_standards_refs.py (proposed)
+  tool_version: to be pinned in CI
+  command: python3 tools/check_standards_refs.py --register harness/engineering/standards/standards_register.yaml --root <repo> --json
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: 'Not measured org-wide. Command for the partial observation: regular expression scan of 202 md, yaml and csv files of openAMRobot/.github at b3002a1 on 13 Dec 2026.'
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: Target after the register exists; no gate before a baseline.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Documentation hygiene of the registry; must not raise or lower an engineering quality score.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S11: Assess applicability and editions'
+  - ref: pkg/evidence/STD_standards_applicability.md
+    revision: 13 Dec 2026
+    location: sections 2 to 7
+  linked_rules:
+  - ENG-STD-001
+  - ENG-STD-003
+  companion_refs:
+  - S11
+  - P2
+  notes: 'Partial observation, not a baseline: in .github at b3002a1, 11 of 202 text files name an external standard (REP-2004, REP-103, REP-105, MISRA); no register exists, so the value there would be 0 %. The other 14 repositories were not scanned (staged clones lost in a sandbox reset).'
+- id: K346
+  record_type: proposed
+  name: Stale standards and benchmark records (count)
+  domain: standards
+  definition: Number of standards register entries and benchmark records that were not re-read at source within the interval, or whose cited edition is withdrawn or superseded, or whose URL fails twice.
+  formula: count(entries where date_checked older than 90 days OR status in {withdrawn, superseded} OR url_dead)
+  numerator: entries that meet one of the three conditions
+  denominator: all register entries and benchmark records
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: standards register, benchmark records; for ISO entries the ISO Open Data file iso_deliverables_metadata (ODC-By 1.0, fields currentStage and replacedBy); publisher pages for the others
+  tool: python3 tools/check_register_age.py (proposed); lychee
+  tool_version: lychee 0.24.2
+  command: python3 tools/check_register_age.py --max-age-days 90 harness/engineering/standards/standards_register.yaml
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: 'Not measured: no register exists yet.'
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: The 90 day interval is a proposal.
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Registry hygiene.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S13: Each record links evidence, revision, applicability and expiry/review'
+  linked_rules:
+  - ENG-STD-008
+  companion_refs:
+  - S11
+  - S13
+  notes: 'Found by hand on 13 Dec 2026, not a systematic count: (1) companion S11 names ISO 2768, whose part 1 was withdrawn on 2026-11-09 and part 2 in 2021; (2) SLSA 1.0 cited in STEWARD/plan/12_quality_standards.md section 8 while 1.2 is current; (3) https://ros.org/reps/rep-2004.html in ENGINEERING_QUALITY_STANDARD.md returns a bot-check page; (4) the EUR-Lex /oj link for Regulation (EU) 2023/1230 shows the uncorrected application date.'
+- id: K347
+  record_type: proposed
+  name: Benchmark records with complete provenance (%)
+  domain: standards
+  definition: Share of upstream benchmark records that carry repository, file path, full commit SHA or released version, quoted value, date read and reader, validated against the record schema.
+  formula: 100 * schema_valid_records / records
+  numerator: records that pass benchmark_record.schema.json
+  denominator: all records under harness/engineering/benchmarks
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: harness/engineering/benchmarks/*.yaml
+  tool: check-jsonschema
+  tool_version: 0.40.0
+  command: check-jsonschema --schemafile harness/engineering/schemas/benchmark_record.schema.json harness/engineering/benchmarks/*.yaml
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+    method: 'Not measured: record files do not exist yet.'
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: Validity property of a record.
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Input to ENG-STD-006 only.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S11: Verify links and current practices, cite exact files/revisions'
+  linked_rules:
+  - ENG-STD-006
+  companion_refs:
+  - S11
+  - S13
+  - P2
+  notes: The records of this review are in prose (pkg/evidence/STD_upstream_practices.md) and in pkg/ledger/STD.yaml; converting them to record files is backlog item IMP-STD-02.
+- id: K348
+  record_type: proposed
+  name: Research proposals validated before entering the backlog (%) and their outcomes (counts)
+  domain: standards
+  definition: 'Share of backlog items with source research that link a validated proposal record; and the counts of research ideas by state: idea, validated, rejected, adopted, reverted.'
+  formula: 100 * research_items_with_validation_record / research_items; counts by state
+  numerator: backlog items with source research that link a validated proposal record
+  denominator: backlog items with source research
+  unit: '%; counts'
+  direction: higher_is_better
+  aggregation: org
+  data_source: harness/backlog.csv and harness/engineering/research/*.yaml
+  tool: python3 tools/check_backlog.py (proposed)
+  tool_version: to be pinned in CI
+  command: python3 tools/check_backlog.py --backlog harness/backlog.csv --research harness/engineering/research --json
+  cadence: monthly
+  baseline:
+    state: NOT_MEASURED
+    method: 'Not measured: harness/backlog.csv at .github@b3002a1 (83 rows) has no item with a research source.'
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'No volume target: the number of ideas or adopted items is reported, never rewarded.'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Process indicator of the research loop; a volume incentive must be avoided.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S13: only validated proposals enter implementation queue; S12: No PR volume incentives'
+  linked_rules:
+  - ENG-KM-004
+  companion_refs:
+  - S13
+  - S12
+  - S1
+  notes: Extends existing K60 (missions adopted, adapted, rejected, reverted) to research-sourced items; it does not replace K60.
+- id: K349
+  record_type: proposed
+  name: Workflow tools covered by the tool inventory (%)
+  domain: standards
+  definition: Share of distinct tools invoked by workflows and pre-commit configurations across active repositories that have a tool inventory entry with an OSI-approved licence, a pinned version and a source; with the count of tools outside the inventory and of required checks that depend on a hosted or paid service.
+  formula: 100 * inventoried_tools / tools_found; count(tools_found - inventoried); count(required checks using hosted or paid service)
+  numerator: distinct tools found that have a complete inventory entry
+  denominator: distinct tools found in workflow run steps, uses lines and pre-commit hooks
+  unit: '%; count; count'
+  direction: higher_is_better
+  aggregation: org
+  data_source: .github/workflows/*.yml and .pre-commit-config.yaml of all active repositories; harness/engineering/standards/tools.yaml
+  tool: python3 tools/check_tool_inventory.py (proposed); actionlint
+  tool_version: actionlint v1.7.12
+  command: python3 tools/check_tool_inventory.py --inventory harness/engineering/standards/tools.yaml --root <repo> --json
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: 'Not measured: the staged clones of the 15 repositories were lost in a sandbox reset before the workflow scan.'
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: Measure first.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Supply-chain hygiene is already scored through K29, K32, K35 and K43; adding this would count it twice.
+  owner: ci-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file OpenAMRobot_Engineering_Standards_and_Requirements.md
+    revision: 0.2 of 13 Dec 2026
+    location: 'S1: Prefer free/open-source, reproducible contributor tools'
+  - ref: pkg/evidence/STD_tools.md
+    revision: 13 Dec 2026
+    location: sections 1 to 7
+  linked_rules:
+  - ENG-STD-004
+  companion_refs:
+  - S1
+  - S10
+  - S11
+  notes: 'Related existing indicators: K29 (actions pinned by SHA), K43 (images by digest, installs by version). K349 adds licence and inventory coverage.'

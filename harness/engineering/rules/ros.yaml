@@ -1,0 +1,2570 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group ROS
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/ROS.yaml
+  sha256: 18c14c8f2d3e08d5e66d22b82afe2853320676f0950c7d9c1fddd7f97142e654
+count: 33
+records:
+- id: ENG-SW-001
+  record_type: proposed
+  title: Changed-line coverage is measured on every PR before any threshold applies
+  statement: Each PR of a repository with Python or C++ code publishes line coverage of the lines it changes (diff coverage), per package, from the same test run that gates the PR. No threshold gates a merge until a baseline of 20 merged PRs per repository exists and the owner sets the number in quality.yaml.
+  domain: software
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table, row Changed line coverage 75/85/90
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'Software: changed-line coverage'
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: '5.5, Q05-2: changed lines at least 80 % covered, no fall above 0.5 points'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q05-2
+    - K14
+    companion_refs:
+    - S8
+    - PT
+    note: 'Threshold relation (refines Q05-2, K14): the existing value is 80 % of changed lines and a fall of at most 0.5 point; the companion candidate is 75, 85 and 90 %. The candidate minimum of 75 is below the existing 80. Nothing is in force before a baseline; until the owner decides, the existing 80 is not loosened. Overlap with ENG-FW-016, both kept: SW-001 measures changed-line coverage of Python and C++ in the ROS, manifest and release repositories; FW-016 measures line coverage of all portable firmware on the host, with untested files at 0 %.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K220
+    formula: covered changed executable lines / changed executable lines of the PR diff against the merge base
+    denominator: changed executable lines (coverage.py or gcov executable lines) in non-test, non-vendored files
+    unit: '%'
+    window: last 20 merged PRs per repository
+  verification:
+    method: test
+    tool: pytest-cov, coverage.py, diff-cover; gcovr for C++
+    tool_version: pytest-cov 6.x, coverage.py 7.x, diff-cover 9.x, gcovr 8.x, pinned in the CI image
+    license: MIT, Apache-2.0, Apache-2.0, BSD-3-Clause
+    command: colcon test --packages-select <pkg> --pytest-args --cov=<pkg> --cov-branch --cov-report=xml && diff-cover build/<pkg>/coverage.xml --compare-branch origin/main --json-report diffcov.json
+    fixture: colcon workspace in container ros:jazzy-ros-base, all packages of the repository built
+  thresholds:
+    minimum: 75
+    target: 85
+    advanced: 90
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Q05-2 already names 80 %; the companion triple 75/85/90 conflicts with it. No coverage tool is configured in any of the seven repositories today, so every number is unmeasured. Upstream: MoveIt 2 and ros2_control set codecov patch status off; Nav2 sets no target.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: coverage.xml and diffcov.json attached to the PR check
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report the value in the PR summary and the scorecard. No merge is blocked while the class is baseline_only.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the coverage arguments from the workflow; product code is untouched.
+- id: ENG-SW-002
+  record_type: proposed
+  title: Changed-branch coverage is measured together with line coverage
+  statement: The PR coverage run uses branch coverage (coverage.py --branch, gcovr --branches) and reports covered changed branches for Python and C++ separately. Python and C++ values are never pooled into one number.
+  domain: software
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table, row Changed branch coverage 65/80/90
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'Software: branch 65/80/90'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q05-2
+    - K14
+    companion_refs:
+    - S8
+    - PT
+    note: 'Overlap with ENG-FW-015, both kept: SW-002 measures changed-branch coverage per PR for Python and C++; FW-015 measures branch coverage per file of a named list of firmware state machines.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K221
+    formula: covered changed branch arcs / changed branch arcs
+    denominator: branch arcs that start on a changed line, per language
+    unit: '%'
+    window: last 20 merged PRs per repository
+  verification:
+    method: test
+    tool: coverage.py --branch, gcovr --branches
+    tool_version: coverage.py 7.x, gcovr 8.x
+    license: Apache-2.0, BSD-3-Clause
+    command: python3 -m pytest --cov --cov-branch --cov-report=json ; gcovr --branches --json-summary
+    fixture: same run as ENG-SW-001
+  thresholds:
+    minimum: 65
+    target: 80
+    advanced: 90
+    basis: companion_candidate
+    baseline_required: true
+    note: gcov branch counts include compiler-generated exception branches; C++ numbers need gcovr --exclude-throw-branches to be comparable.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: coverage JSON per package
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report only; a threshold is set after the baseline.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the branch flags; line coverage keeps working.
+- id: ENG-SW-003
+  record_type: proposed
+  title: Mutation score is measured for a named list of decision modules, not for whole repositories
+  statement: 'Mutation testing runs weekly on a named list of pure decision modules of the command path and of the contract tools (first list: openamrobot_nav2/status_rules.py, status_trackers.py, the pure helpers of safety_stop_gate_node.py and ui_cmd_vel_relay_node.py, openamrobot_build1_scene/single_writer.py, openamrobot-interfaces tools/check_compatibility.py, openamrobot-manifest tools/check_manifest.py). Surviving mutants are listed with file and line; equivalent mutants are marked by a person.'
+  domain: software
+  class: research_target
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'metric table, row Selected mutation score 50/70/85; tools line: Mull where applicable'
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'Software: selected mutation score'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S8
+    - PT
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manifest
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K222
+    formula: killed mutants / (generated mutants - mutants marked equivalent - mutants not covered by any test)
+    denominator: mutants generated in the named modules that at least one test executes
+    unit: '%'
+    window: weekly run
+  verification:
+    method: test
+    tool: mutmut (Python); Mull (C++, openamrobot_openarm_emulator only)
+    tool_version: mutmut 3.x; Mull 0.2x with clang 18
+    license: BSD-3-Clause; Apache-2.0
+    command: 'mutmut run --paths-to-mutate <module list> && mutmut results ; C++: build with -fpass-plugin=mull-ir-frontend, run mull-runner-18 on the gtest binaries'
+    fixture: unit tests of the named modules runnable without a ROS graph (pytest, no launch)
+  thresholds:
+    minimum: 50
+    target: 70
+    advanced: 85
+    basis: companion_candidate
+    baseline_required: true
+    note: No mutation run exists in any repository. None of Nav2, MoveIt 2 or ros2_control runs mutation testing in CI at the commits read. Mull needs the whole translation unit built with clang; rclcpp-heavy nodes and launch tests are too slow per mutant, so C++ scope is limited to codec and motor model.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: mutation report (survivor list) as a weekly artifact
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Survivors become test-generation candidates (SK-ROS-02); nothing is blocked.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Disable the weekly job.
+- id: ENG-SW-004
+  record_type: proposed
+  title: 'Cyclomatic complexity ratchet: no new function over 15, functions over the limit do not grow'
+  statement: A PR adds no function with cyclomatic complexity over 15 and does not raise the complexity of a function already over 15. The 79 existing functions over 15 in production code are frozen in a baseline file and reduced only by planned refactoring. Functions over 10 are counted and reported, not gated.
+  domain: software
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table, row Cyclomatic complexity max 15/10/7
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: '5.2, Q02-4: functions at or under cyclomatic complexity 15, larger existing units do not grow'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q02-4
+    - K07
+    companion_refs:
+    - S8
+    - PT
+    note: 'Threshold relation (refines Q02-4, K07): same value 15. The companion target 10 and advanced 7 are not adopted as thresholds (they would fail 46 and 125 existing functions in the two large repositories and no upstream project enforces them); functions over 10 are counted and reported. Overlap with ENG-FW-025, both kept: Same line (complexity 15, no growth). SW-004 covers the ROS, interface, manifest and release repositories; FW-025 covers project firmware and excludes generated and vendored code.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K223
+    formula: count of functions with CCN over 15 that are new or grew, against the frozen baseline file
+    denominator: functions in changed non-test files
+    unit: count
+  verification:
+    method: static_check
+    tool: lizard; ruff rule C901 as the fast local check
+    tool_version: lizard 1.26.1; ruff 0.17.7
+    license: MIT; MIT
+    command: git ls-files '*.py' '*.cpp' '*.hpp' '*.h' | grep -v -e /vendor/ -e '^evidence/' > files.lst && lizard --csv -f files.lst > lizard.csv && python3 tools/complexity_ratchet.py lizard.csv harness/baselines/complexity.json
+    fixture: repository checkout; no build needed
+  thresholds:
+    minimum: 15
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026 (lizard 1.26.1, production code): platform-sw 19 over 15, 46 over 10, maximum 72; upperbody-sw 54, 125, 71; interfaces 2, 4, 46; manifest 2, 4, 29; release 4, 5, 38; manipulation 0. A maximum of 10 or 7 as a gate would fail 46 and 125 existing functions; keep 15 as the ratchet line, report over 10. Registry audit 13 Dec 2026: the companion target 10 and advanced 7 were removed from the thresholds; they are not adopted. Functions over 10 stay a reported count.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: lizard.csv and ratchet result on the PR check
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: A new or grown over-limit function is a finding on the PR; it becomes blocking only after the owner approves the ratchet in quality.yaml.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Delete the ratchet step and the baseline file.
+- id: ENG-SW-005
+  record_type: proposed
+  title: Function and file length are reported in context, with a ratchet only on new code
+  statement: New functions over 100 lines and new files over 500 lines are reported with the reason they cannot be split. Functions between 51 and 100 lines are counted only. Test bodies, launch description builders and generated tables are excluded from the count.
+  domain: software
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'after the table: functions preferred at most 50 lines, investigate over 100; contextual not blanket gate'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q02-4
+    - K07
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K225
+    formula: count of production functions over 100 lines (and over 50, reported) from lizard start and end lines; files over 500 lines
+    denominator: production functions; production files
+    unit: count
+  verification:
+    method: static_check
+    tool: lizard
+    tool_version: 1.26.1
+    license: MIT
+    command: lizard --csv -f files.lst | python3 tools/length_report.py
+    fixture: repository checkout
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026, production code: platform-sw 49 functions over 50 lines, 17 over 100, longest 537, 8 files over 500 lines (largest dock_trigger.py, 2937 lines); upperbody-sw 46, 10, 316, 8 files. No number is a gate.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: length report in the scorecard
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: Listed in the weekly maintainability report.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-SW-006
+  record_type: proposed
+  title: Duplication is measured with one fixed tool and settings before any percentage is quoted
+  statement: Duplicated lines are measured per repository with one tool and one setting, stated with the number. Test code and production code are reported apart. A percentage from another tool or setting is not comparable and is not entered in the scorecard.
+  domain: software
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table, row Duplication max 5/3/2 %
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'Software: duplication 5/3/2 %'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S8
+    - PT
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K226
+    formula: duplicated lines / total lines, token-based clone detection, minimum clone 50 tokens and 5 lines
+    denominator: non-blank lines of project source files (tests reported separately)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: jscpd
+    tool_version: 4.x through npx, pinned in package-lock
+    license: MIT
+    command: npx --yes jscpd@4 --min-tokens 50 --min-lines 5 --reporters json --ignore '**/vendor/**,**/evidence/**,**/test/**' ros2 tools scripts
+    fixture: Node 20 or later on the runner
+  thresholds:
+    minimum: 5
+    target: 3
+    advanced: 2
+    basis: companion_candidate
+    baseline_required: true
+    note: 'jscpd could not be run in the review sandbox (no npm). A coarser line-based measurement with pylint symilar 4.2.0 (10 identical lines, comments, docstrings and imports ignored) gave: platform-sw production 1.21 %, all Python 2.27 %; upperbody-sw 0.06 %; the four small repositories 0.00 %. These are lower bounds and are not comparable with a jscpd percentage.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: jscpd JSON report
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: Report only.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the job.
+- id: ENG-SW-007
+  record_type: proposed
+  title: Each repository commits one lint and format configuration and holds the correctness rules at zero
+  statement: 'Each repository with Python commits a ruff configuration (pyproject.toml or ruff.toml) that names its rule set and line length. The correctness subset (ruff E9, F63, F7, F82: syntax errors, invalid comparisons, undefined names) is zero on every PR. Style rules follow a ratchet against a stored count. ament_flake8 test files stay where a package already has them.'
+  domain: software
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'tools line: Ruff, mypy, clang tools'
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: 5.1, Q01-1 and Q01-2
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q01-1
+    - Q01-2
+    - K01
+    - K02
+    companion_refs:
+    - S8
+    note: 'Threshold relation (refines Q01-2, K02): the existing value is zero findings of every configured linter; this rule holds only the correctness subset at zero now and ratchets the rest from the measured baseline (10 to 140 findings per repository with E4, E7, E9, F), because no repository has a lint configuration today. The existing zero stays the end state. Overlap with ENG-UI-011, both kept: Both refine Q01-1: SW-007 for Python (ruff) in the ROS repositories, UI-011 for the web sources (ESLint) of the UI repository.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K02
+    formula: ruff findings in the correctness subset; ruff findings of the committed rule set against the stored count
+    denominator: Python files tracked by git, vendored and evidence files excluded
+    unit: count
+  verification:
+    method: static_check
+    tool: ruff
+    tool_version: '0.17.7 (pin the version: the default rule set changes between releases)'
+    license: MIT
+    command: ruff check --select E9,F63,F7,F82 --output-format json . ; ruff check --output-format json . ; ruff format --check .
+    fixture: repository checkout
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'No repository has a ruff, flake8, mypy, clang-format or clang-tidy configuration (13 Dec 2026). Baseline with ruff 0.17.7: rule set E4,E7,E9,F: platform-sw 10, upperbody-sw 140, interfaces 1, manipulation 0, manifest 1, release 17. Default rule set of 0.17.7 (--isolated): 768, 799, 14, 8, 36, 29. E,F,W: 2998 and 10605 in the two large repositories, almost all E501. ruff format --check would reformat 214 of 224 and 282 of 286 files. The E9,F63,F7,F82 subset was not counted separately.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: ruff JSON on the PR check
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: Correctness findings are listed on the PR; style drift is reported weekly. The gate starts when the owner commits the configuration.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the lint job; delete the configuration file.
+- id: ENG-SW-009
+  record_type: proposed
+  title: 'Flaky test rate has one definition: same commit, different result, with a quarantine clock'
+  statement: A test is flaky when it passes and fails on the same commit SHA without a code change (re-run attempts and the weekly repeat run are the evidence). The rate is reported per repository over 30 days. A flaky test is recorded within a day and fixed or quarantined with an issue within 14 days, as Q05-6 already states. A re-run that turns a required check green is logged, never silent.
+  domain: software
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table, row Flaky test rate under 3/1/0.2 %
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: 5.5, Q05-6
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q05-6
+    - K17
+    - NAV-10
+    companion_refs:
+    - S8
+    - PT
+    note: 'Threshold relation (refines Q05-6, K17): the existing rule sets a clock (1 day, 14 days) and a count; the companion adds a rate of 3, 1 and 0.2 %. Both are kept; the rate does not replace the clock. Overlap with ENG-CI-004, both kept: CI-004 requires that every pass on re-run is recorded (run level, K314, measurable today); SW-009 defines the flaky test rate per test case (K228) and keeps the Q05-6 clock. The companion candidate is held by SW-009 only.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K228
+    formula: test cases with both pass and fail on one SHA / test cases executed, from JUnit files of all attempts
+    denominator: distinct test case ids executed on the default branch and on PR heads in the window
+    unit: '%'
+    window: 30 days
+  verification:
+    method: analysis
+    tool: GitHub Actions API (run attempts) and JUnit XML artifacts; pytest-repeat for the repeat run
+    tool_version: GitHub REST 2022-11-28; pytest-repeat 0.9
+    license: n/a (API); MPL-2.0
+    command: python3 tools/flaky_scan.py --repo <repo> --days 30   (GET /repos/{owner}/{repo}/actions/runs?per_page=100, then /attempts/{n}/jobs and the JUnit artifacts)
+    fixture: JUnit artifacts kept for 30 days by every test job
+  thresholds:
+    minimum: 3
+    target: 1
+    advanced: 0.2
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Not measurable today: JUnit artifacts are not kept by all jobs and re-run attempts were not analysed. Proxy on main, 13 Nov to 13 Dec 2026: Build 1 scene tests failed 5 of 14 runs and sil-tests 2 of 6; whether these are flaky or real is NOT VERIFIED.'
+  evidence:
+    level: L1
+    validation_layer: n/a
+    artifact: flaky list in the weekly report
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Each flaky test gets an issue; the Steward does not disable tests.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 30
+  rollback: Stop the scan.
+- id: ENG-SW-013
+  record_type: proposed
+  title: A refactoring PR proves unchanged behaviour and a measured benefit
+  statement: A PR labelled refactor changes no test expectation, deletes or skips no test, keeps the executed test count, and leaves public interfaces, topic names, parameters and QoS identical. It records before and after values of the metric it claims to improve (K07, K223, K225 or K226) and, where no test covers the touched code, adds characterization tests in a separate earlier commit.
+  domain: software
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'last sentence: refactoring must preserve behavior and prove benefit, not weaken tests'
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: 5.17, Q17-2
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q17-2
+    - NAV-09
+    - NAV-10
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: refactor PRs with identical test count, zero changed assertions and a recorded metric delta / refactor PRs
+    denominator: merged PRs with the label refactor
+    unit: '%'
+  verification:
+    method: static_check
+    tool: git diff on test paths, tools/count_ci_tests.py (upperbody-sw), lizard
+    tool_version: git 2.x; lizard 1.26.1
+    license: GPL-2.0; MIT
+    command: git diff --stat <base>..<head> -- '**/test/**' '**/test_*.py' ; python3 tools/count_ci_tests.py ; lizard --csv on base and head
+    fixture: base and head checkouts
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: A property of the diff, not a numeric target.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: PR evidence section with before and after values
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: The PR is held as a finding until the evidence is added; command-path files stay tier C.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Revert the refactoring commit; characterization tests stay.
+- id: ENG-SW-014
+  record_type: proposed
+  title: Pure decision logic carries property-based tests
+  statement: Modules that are pure functions over messages, limits or state (status rules, staleness and timeout arithmetic, single-writer rules, compatibility comparison, manifest checks, velocity clamps) carry Hypothesis property tests with a fixed, logged seed database and a deadline, in addition to example tests. Non-finite inputs (NaN, infinity), empty and out-of-order sequences are part of the strategies.
+  domain: software
+  class: research_target
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'tools line: Hypothesis'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manifest
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K231
+    formula: named pure-logic modules with at least one Hypothesis test / named pure-logic modules
+    denominator: modules listed under property_modules in quality.yaml
+    unit: '%'
+  verification:
+    method: test
+    tool: Hypothesis with pytest
+    tool_version: hypothesis 6.x
+    license: MPL-2.0
+    command: python3 -m pytest -q -p hypothesis --hypothesis-seed=0 --hypothesis-show-statistics <tests>
+    fixture: unit tests that import the module without a ROS graph
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Hypothesis is used in none of the seven repositories (search of 13 Dec 2026). The module list is a proposal.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: pytest JUnit with Hypothesis statistics
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: Report the share; no gate.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the tests; no product code depends on them.
+- id: ENG-SW-015
+  record_type: proposed
+  title: Package and repository dependency graphs have no cycle
+  statement: The dependency graph built from every package.xml (build, exec and test dependencies between project packages) and the repository graph built from the manifest and the cross-repository pins contain no cycle. Interface packages are leaves of the project graph. The repository graph also takes workflow checkouts of other organization repositories as edges; the edge from every repository to the reusable workflow in .github is excluded.
+  domain: software
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: metric table, row Confirmed critical defects/dependency cycles 0/0/0
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: '7, K06: undeclared, unused or cyclic dependencies'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - K06
+    - Q02-3
+    - CI-07
+    companion_refs:
+    - S8
+    - S10
+    note: Merged with ENG-ORG-002 (retired 13 Dec 2026). K06 (existing) counts cycles in the package graph; K331 counts cycles in the repository graph. Existing CI-07 already requires unique package names in a release manifest.
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamrobot-comm
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  - test-only consumer packages are reported but do not count as a cycle edge when marked in the quality profile
+  - the manifest and release repositories reference every repository by design
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K06
+    formula: strongly connected components with more than one node in the package graph and in the repository graph
+    denominator: project packages; repositories in openamrobot.repos
+    unit: count
+  verification:
+    method: static_check
+    tool: Python script with xml.etree and a Tarjan pass; colcon graph as a cross-check
+    tool_version: Python 3.12; colcon-core 0.19
+    license: PSF-2.0; Apache-2.0
+    command: python3 tools/dependency_cycles.py --manifest openamrobot.repos --src src ; colcon graph --dot
+    fixture: vcs import of openamrobot.repos into src/
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero is a structural property. Not measured in this review (the workspace was lost before the scan ran). From ENG-ORG-002, repository level, measured 13 Dec 2026: 0 cycles when openamr_ui_msgs resolves to openamrobot-interfaces. If it resolves to the copy in openamrobot-ui the graph reads platform-sw to interfaces to ui to platform-sw, so the duplicate of ENG-ORG-003 has to be settled first.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: cycle report on the manifest PR check
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: A cycle blocks the PR that introduces it once the check is enabled by the owner.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Disable the check step.
+- id: ENG-ROS-001
+  record_type: proposed
+  title: Every runtime node has a machine-readable contract entry
+  statement: 'Each node started by a launch file of the robot or SIL profiles has an entry in a node contract file kept beside the package (config/node_contracts.yaml): publishers, subscribers, services and actions with type, resolved name, QoS (reliability, durability, depth, deadline, lifespan), nominal rate, maximum age, unit and frame of each field that has one, lifecycle type, recovery behaviour and whether the endpoint carries motion authority. Budgets for CPU, memory and bandwidth are optional fields filled from measurement. Where the interface control document states an end-to-end latency budget (source stamp to consumer callback, in ms), the contract entry carries it; where it states none, the field reads NOT_DEFINED and is never treated as zero.'
+  domain: ros
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'first sentence: per-node contracts'
+  - ref: openAMRobot/openamrobot-interfaces
+    revision: 3e2bee2
+    location: ros2/openamr_nav_msgs/CONTRACT.md is the only contract with QoS and a heartbeat rate
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q04-1
+    - Q11-4
+    - NAV-13
+    - K38
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K232
+    formula: runtime nodes with a complete contract entry / runtime nodes found by launch introspection
+    denominator: nodes instantiated by the launch files named in quality.yaml (real, SIL, Build 1)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: launch introspection (launch, launch_ros) plus PyYAML and jsonschema
+    tool_version: ROS 2 Jazzy launch 3.4.x; PyYAML 6; jsonschema 4
+    license: Apache-2.0; MIT; MIT
+    command: python3 tools/fitness/node_contracts.py --launch openamrobot_bringup bringup.launch.py --contracts ros2/src/*/config/node_contracts.yaml
+    fixture: built workspace in ros:jazzy-ros-base
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Baseline: 0 nodes have such an entry. 33 node classes in platform-sw and 10 in upperbody-sw production code (ast scan). The interfaces repository holds one runtime contract (navigation status: reliable, transient local, depth 1, 2 Hz heartbeat) and no ICD for cmd_vel, odometry, scan, TF, joint states or the lift.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: contract coverage report
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report coverage; missing entries become backlog items.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the report; contract files are documentation only until a test reads them.
+  notes: 'Lead integration edit, 13 Dec 2026: latency budget field added after the completeness audit (companion S8.01).'
+- id: ENG-ROS-002
+  record_type: proposed
+  title: Endpoints of runtime nodes state their QoS profile explicitly
+  statement: create_publisher, create_subscription and their rclcpp equivalents in runtime nodes pass a named QoSProfile (or a profile from one shared module), not a bare integer depth. Sensor streams, latched state and commands use different named profiles. The profile of each pair matches the contract entry.
+  domain: ros
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'validation list: QoS'
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 6 Dec 2026, md5 723cd88f
+    location: Card 2, NAV-13, enforced by reviewer judgement
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - NAV-13
+    - Q11-4
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K233
+    formula: 'endpoints created with a QoSProfile object / endpoints created, by Python ast (rclcpp: clang query)'
+    denominator: create_publisher and create_subscription calls in non-test, non-vendored sources
+    unit: '%'
+  verification:
+    method: static_check
+    tool: Python ast scanner (tools/fitness/scan_endpoints.py)
+    tool_version: Python 3.12
+    license: PSF-2.0
+    command: python3 tools/fitness/scan_endpoints.py <repo> --json endpoints.json
+    fixture: repository checkout
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026 (ast scan): platform-sw 35 of 123 endpoints (28 %), upperbody-sw 19 of 61 (31 %), ui 10 of 24, embodied-ai 0 of 3. An integer depth gives reliable, volatile, keep-last; that is correct for many topics, so the number is a review aid, not a defect count.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: endpoints.json and the share in the scorecard
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: A
+  failure_disposition: Report; new endpoints with a bare depth on a contract topic are a PR finding.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the scan.
+- id: ENG-ROS-003
+  record_type: proposed
+  title: Published contract topics have a runtime contract test, not only a structural one
+  statement: Every topic, service and action that openamrobot-interfaces or a node contract declares public has a runtime test in which a producer and a consumer exchange it with the declared QoS on each supported RMW, and which asserts rate and maximum age where the contract states them. The structural checks that exist (compatibility snapshot, clean consumer build, reverted-interface build) stay unchanged.
+  domain: ros
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 100 % public interface contract tests
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'ROS: 100 % public interface contract tests'
+  - ref: openAMRobot/openamrobot-interfaces
+    revision: 3e2bee2
+    location: tools/verify.sh stages interface-compatibility, clean-consumer-build, navigation-message-exchange-<rmw>; tests/navigation_exchange.py
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - NAV-11
+    - Q11-1
+    - K38
+    companion_refs:
+    - S8
+    - PT
+  scope:
+    repos:
+    - openamrobot-interfaces
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+  exclusions:
+  - topics internal to one package
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K234
+    formula: public contract topics, services and actions with a passing runtime exchange test / public ones
+    denominator: interfaces declared public in CONTRACT.md files and node contracts
+    unit: '%'
+  verification:
+    method: test
+    tool: pytest with rclpy (tests/navigation_exchange.py pattern), launch_testing
+    tool_version: ROS 2 Jazzy rclpy 7.1.x
+    license: Apache-2.0
+    command: bash tools/verify.sh   (stage navigation-message-exchange-$rmw); new stages follow the same pattern
+    fixture: container ros:jazzy-ros-base with rmw_fastrtps_cpp and rmw_cyclonedds_cpp
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: structural coverage 14 of 14 definitions (12 messages in openamr_nav_msgs, 1 message and 1 action in openamr_ui_msgs are in compatibility/jazzy.json). Runtime exchange: 1 topic type (NavigationStatus, which nests the nav messages); MoveBase action and ArrayPoseStampedWithCovariance have a consumer build only. 100 % is meaningful only after the public list is fixed.'
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: verify.sh result.txt and JUnit
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report coverage; interface files stay tier C (contract change request first).
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the added stage from tools/verify.sh.
+- id: ENG-ROS-004
+  record_type: proposed
+  title: Configured motion limits and timeouts never exceed their register values
+  statement: 'A script compares the parsed Nav2 and command-chain parameters with the decisions register: velocity_smoother max_velocity and controller max_vel_x are at or below the SPEED-CEILING base ceiling; twist_mux priorities, timeouts and the stop lock equal the values recorded in NAV-03; smoother and monitor values equal NAV-04. The values themselves are set only by people through a safety proposal; this rule checks agreement and never proposes a number.'
+  domain: navigation
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: control rates, timeouts and motion limits from approved ICDs
+  - ref: openAMRobot/.github decisions.yaml
+    revision: b3002a1
+    location: 'SPEED-CEILING: Build 1 base speed ceiling 0.5 m/s, source P-03 rev20.6 item 30, status recorded'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: 73c7242
+    location: ros2/src/openamrobot_nav2/config/nav2_params.yaml velocity_smoother.max_velocity [0.2, 0.0, 0.5]; config/twist_mux.yaml
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - NAV-03
+    - NAV-04
+    - Q06-2
+    - K21
+    companion_refs:
+    - S8
+    note: 'Overlap with ENG-GT-005, both kept: GT-005 checks equality within a tolerance; ROS-004 checks the direction for limits (configured value at or below the register ceiling) and exact equality for the command-chain values.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    paths:
+    - '**/openamrobot_nav2/config/**'
+    - '**/nav2_overrides.yaml'
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K21
+    formula: count of parsed parameters above (limits) or different from (fixed values) the register value
+    denominator: parameters listed in the comparison map (speed, timeouts, priorities, lock)
+    unit: count
+  verification:
+    method: static_check
+    tool: PyYAML comparison script reading decisions.yaml and the parameter files
+    tool_version: PyYAML 6
+    license: MIT
+    command: python3 tools/fitness/limits_vs_register.py --decisions .openamrobot-harness/decisions.yaml --nav2 ros2/src/openamrobot_nav2/config/nav2_params.yaml --mux ros2/src/openamrobot_nav2/config/twist_mux.yaml
+    fixture: repository checkout plus the harness checkout
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: approved_source
+    baseline_required: false
+    note: 'Read 13 Dec 2026 at 73c7242: max linear velocity 0.2 m/s in smoother and controller against the recorded ceiling 0.5 m/s: agrees. twist_mux values equal NAV-03 (255/0.5 s, lock 255/0.3 s, 100/0.25 s, 20/0.3 s, 10/0.5 s). Static reading only (L0); it is not stop-distance evidence.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: comparison table on the PR check
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Block and hand to the platform lead and the safety approvers; the Steward never edits these files.
+  exception:
+    allowed: false
+    approver: safety-approvers
+    max_days: null
+  rollback: Remove the check step; no product change.
+  notes: Tier C because it reads speed and stop parameters. Simulation and static checks are development evidence, not safety acceptance.
+- id: ENG-ROS-005
+  record_type: proposed
+  title: Lifecycle and launch behaviour is tested, including the loss of one managed node
+  statement: In addition to the launch tests required by Q07-3 and NAV-15, the navigation bringup has tests that assert every lifecycle-managed node reaches active, that killing controller_server leaves collision_monitor and velocity_smoother active and publishing zero, and that shutdown exits cleanly. Each launch argument that changes the node set has one test case.
+  domain: ros
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'validation list: lifecycle; required bringup cases'
+  - ref: openAMRobot/.github harness/backlog.csv
+    revision: b3002a1
+    location: 'row PSW-14: collision_monitor and velocity_smoother share the Nav2 lifecycle manager'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q07-3
+    - NAV-15
+    - K24
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K24
+    formula: launch files with a launch test / launch files; lifecycle cases passed / lifecycle cases listed
+    denominator: launch files under ros2/src/*/launch; lifecycle cases listed in quality.yaml
+    unit: '%'
+  verification:
+    method: test
+    tool: launch_testing, launch_testing_ros, lifecycle_msgs services
+    tool_version: ROS 2 Jazzy launch_testing 3.4.x
+    license: Apache-2.0
+    command: colcon test --packages-select openamrobot_nav2 openamrobot_bringup --event-handlers console_direct+ --return-code-on-test-failure
+    fixture: container ros:jazzy-ros-base with the Nav2 packages installed
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: files that use launch_testing: platform-sw 2 of 119 test files, upperbody-sw 32 of 161. K24 itself (share of launch files) was not recomputed.'
+  evidence:
+    level: L2
+    validation_layer: V2
+    artifact: JUnit of the launch tests
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report; command-path launch files are tier C.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the added tests.
+- id: ENG-ROS-006
+  record_type: proposed
+  title: Each transform has one publisher, checked on the running graph
+  statement: On the SIL and Build 1 graphs a check asserts that the set of nodes publishing /tf and /tf_static equals the declared set and that no child frame appears under two parents. The frame names and parents equal the frame contract (FRAMES-REP105 and config/frame_contract.yaml).
+  domain: ros
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: zero TF inconsistencies; frame semantics
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 6 Dec 2026, md5 723cd88f
+    location: Card 2, NAV-07, enforced by reviewer judgement
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: ros2/src/openamrobot_build1_scene/openamrobot_build1_scene/single_writer.py and config/command_map.yaml
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - NAV-07
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - nightly
+  measurement:
+    metric: K251
+    formula: child frames seen under more than one parent plus undeclared /tf publishers
+    denominator: frames observed in a 30 s capture of /tf and /tf_static
+    unit: count
+  verification:
+    method: simulation
+    tool: single_writer_check.py (exists for the Build 1 scene); tf2_ros buffer capture
+    tool_version: as in the repository at 21a82d9
+    license: MIT
+    command: 'ros2 run openamrobot_build1_scene single_writer_check   (Build 1 scene); platform SIL: python3 tools/fitness/tf_single_owner.py --seconds 30'
+    fixture: running SIL or Build 1 launch
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero is a correctness property. The Build 1 scene has this check; the platform SIL and the real bringup do not. Not run in this review.
+  evidence:
+    level: L2
+    validation_layer: V2
+    artifact: single-writer report in the job artifact
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: A second parent or publisher is a blocking finding on the PR that adds it, once enabled.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Disable the step.
+- id: ENG-ROS-007
+  record_type: proposed
+  title: Compute use is measured on the reference Jetson against a recorded baseline
+  statement: CPU (mean and p95 over all cores) and resident memory of the declared runtime nodes are sampled during a defined nominal scenario on the reference compute (Jetson Orin NX 8 GB per the COMPUTE register entry) and during the same scenario in SIL on a hosted runner. Each release compares with the previous record; a rise over the regression budget is explained in the release notes. Hosted-runner numbers are never quoted as Jetson numbers.
+  domain: ros
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: Jetson CPU at most 70 % mean, RAM at most 80 %, resource regression at most 10 %
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'ROS: resource regression at most 10 %'
+  - ref: openAMRobot/.github decisions.yaml
+    revision: b3002a1
+    location: 'COMPUTE: Jetson Orin NX 8 GB; the 8 GB benchmark under the full stack is listed as human evidence'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q04-3
+    - K11
+    - K09
+    companion_refs:
+    - S8
+    - PT
+    note: 'Threshold relation (refines Q04-3, K11, K09): existing 100 % of a budget or less and a benchmark change within 10 %; candidates 70 % CPU, 80 % RAM and a regression of at most 10 %. The regression value equals the existing one; the CPU and RAM values are new and wait for a baseline on the reference compute.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - lab_robot
+    stages:
+    - release
+    - robot
+  measurement:
+    metric: K237
+    formula: mean of system CPU busy share over the scenario; K238 peak used memory / total; K239 (value - previous record) / previous record
+    denominator: scenario duration (at least 600 s) at 1 Hz sampling; 8 GB
+    unit: '%'
+  verification:
+    method: robot_test
+    tool: psutil sampler node, tegrastats on the Jetson, ros2_tracing for callback durations
+    tool_version: psutil 5.9; ros2_tracing 8.2 (Jazzy); tegrastats of the installed L4T
+    license: BSD-3-Clause; Apache-2.0; NVIDIA proprietary (ships with L4T, optional)
+    command: python3 tools/perf/sample_nodes.py --seconds 600 --out perf.json ; tegrastats --interval 1000 --logfile tegra.log
+    fixture: robot on stands or in the lab running bringup.launch.py with navigation and both arms idle; operator present
+  thresholds:
+    minimum: null
+    target: 70
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: No measurement exists in the repositories. 70 % CPU and 80 % RAM are candidates; on 8 GB with unified GPU memory the RAM budget must include GPU allocations. The 10 % regression budget needs at least 5 repeated runs to know the run-to-run spread first.
+  evidence:
+    level: L5
+    validation_layer: V5
+    artifact: perf.json and tegra.log filed with the release record
+  cadence: per_release
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report; a regression is discussed at release review. Physical runs are done by people.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: No rollback; measurement only.
+  notes: Evidence level L5 for the Jetson run, L2 for the SIL sampler; the two are stored apart.
+- id: ENG-ROS-008
+  record_type: proposed
+  title: Soak and message-loss behaviour is measured in a defined nominal test
+  statement: A scheduled soak of the SIL scenario (start with the 2 h run of Q05-6, extend to 8 h when stable) records unexpected node exits, ERROR and FATAL log lines, unhandled Python exceptions and, per sensor topic, received over expected messages from header sequence or rate. The 8 h figure on the robot is a separate human-run record.
+  domain: ros
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: sensor loss under 0.1 % in defined nominal test, zero unexpected crashes in 8 h, zero unhandled exceptions
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q05-6
+    - Q16-4
+    - K19
+    - K55
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - weekly
+    - release
+  measurement:
+    metric: K240
+    formula: count of node processes that exit with a non-zero code or are respawned during the soak; K241 1 - received / expected messages per sensor topic
+    denominator: soak duration; expected messages = nominal rate x duration per topic
+    unit: count; %
+  verification:
+    method: simulation
+    tool: launch_testing process exit handlers, ros2 bag record, topic statistics
+    tool_version: ROS 2 Jazzy
+    license: Apache-2.0
+    command: ros2 launch openamrobot_sil sil.launch.py soak:=true duration_s:=7200 ; python3 tools/perf/soak_report.py --bag soak_bag --log ~/.ros/log
+    fixture: self-hosted or scheduled hosted runner; hosted jobs are capped at 6 h, so an 8 h run needs a self-hosted runner
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '0.1 % loss needs at least 10 000 expected messages per topic to resolve one lost message; state the nominal rate with the result. No soak exists: gate-crash-angular-repeat is manual.'
+  evidence:
+    level: L2
+    validation_layer: V3
+    artifact: soak report
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report; each unexpected exit gets an issue.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Disable the schedule.
+- id: ENG-ROS-009
+  record_type: proposed
+  title: The compute software matrix is pinned in the register and the release manifest
+  statement: 'One register entry and the release manifest name the compute image: JetPack and Jetson Linux version, Ubuntu release, kernel, ROS 2 distribution and install method (binary or source, host or container), CUDA and TensorRT versions, Isaac ROS release if used, and the camera SDK versions. The robot image reports the same values (/etc/nv_tegra_release, lsb_release, ros2 doctor). Until then the matrix is UNVERIFIED and no document states a JetPack version as fact.'
+  domain: ros
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: Verify JetPack/Ubuntu/ROS/CUDA matrix
+  - ref: NVIDIA JetPack downloads page
+    revision: live, read 13 Dec 2026
+    location: JetPack 7.2.2, Jetson Linux 39.2.2, kernel 6.8, L4T Ubuntu 24.04, CUDA 13.2.2, TensorRT 11.4.1, Jetson Orin family supported
+    url: https://developer.nvidia.com/embedded/jetpack/downloads
+  - ref: REP 2000
+    revision: ros-infrastructure/rep 11ca24a
+    location: 'Jazzy Jalisco: Ubuntu Noble 24.04 arm64 Tier 1 with binary packages'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S8
+    note: 'Overlap with ENG-STD-010, both kept: ROS-009 pins the compute software matrix (JetPack, Ubuntu, ROS, CUDA) in the register and the manifest; STD-010 checks that the target ROS distribution is inside its upstream support window.'
+  scope:
+    repos:
+    - openamrobot-release
+    - openamrobot-manifest
+    - openamr-platform-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+    - bench
+  measurement:
+    metric: K242
+    formula: matrix fields pinned in both register and manifest and confirmed on the image / 8 fields
+    denominator: 'fields: JetPack, Jetson Linux, Ubuntu, kernel, ROS distro and install method, CUDA, TensorRT, camera SDKs'
+    unit: count
+  verification:
+    method: inspection
+    tool: register and manifest parse; commands on the robot image
+    tool_version: n/a
+    license: n/a
+    command: cat /etc/nv_tegra_release ; lsb_release -a ; ros2 doctor --report ; dpkg -l | grep -E 'cuda|tensorrt|nvidia-l4t-core'
+    fixture: flashed reference Jetson Orin NX 8 GB
+  thresholds:
+    minimum: null
+    target: 8
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'Baseline: 0 of 8. No repository default branch and no register entry names a JetPack version. The only statement found is in the docs BOM issue 7 export (D20 and CMP-004: JetPack 7.2 and Ubuntu 24.04 as a commissioning target). harness/backlog.csv row REL-04 records that no Jetson image exists.'
+  evidence:
+    level: L3
+    validation_layer: n/a
+    artifact: image report filed with the release
+  cadence: per_release
+  owner: release-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report as UNVERIFIED in the profile and the release readiness table.
+  exception:
+    allowed: true
+    approver: release-owner
+    max_days: 30
+  rollback: No rollback; documentation only.
+- id: ENG-ROS-010
+  record_type: proposed
+  title: Layering is checked from package manifests and imports
+  statement: 'A script checks four layering properties from package.xml files and import statements: interface packages (openamr_nav_msgs, openamr_ui_msgs) depend only on rosidl and standard interface packages; driver and hardware packages import nothing from the UI; the UI and the policy runner import no driver, firmware tool or controller package; a protocol constant (CAN ids, topic names of the command chain, reason codes) is defined in one place and imported elsewhere.'
+  domain: ros
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'architecture fitness functions: UI cannot import low-level drivers; AI cannot bypass approved motion layer; hardware abstraction independent of UI; interface package independent of implementation; no duplicated canonical protocols or constants'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q02-3
+    - K06
+    - SIM-11
+    companion_refs:
+    - S8
+    note: 'Overlap with ENG-UI-012, both kept: ROS-010 checks layering from package manifests and Python or C++ imports of the ROS workspace; UI-012 checks the web sources (which front-end modules may publish) and that the front end imports no driver module. Overlap with ENG-ORG-004, both kept: ROS-010 flags a protocol constant defined twice inside the workspace as a layering fault; ORG-004 lists the same named constant assigned in more than one repository, as a baseline without a gate. Overlap with ENG-AI-005, both kept: ROS-010 forbids the policy runner to import a driver, firmware tool or controller package; AI-005 forbids every motion-capable ROS entity outside the allow-list in the embodied-ai repository.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of forbidden dependency edges and of constants defined in more than one project file
+    denominator: dependency edges between project packages; names listed in the canonical constants map
+    unit: count
+  verification:
+    method: static_check
+    tool: 'tools/fitness/layering.py: xml.etree for package.xml, Python ast for imports, rosidl_adapter parser for interface files'
+    tool_version: Python 3.12; rosidl_adapter of ROS 2 Jazzy
+    license: PSF-2.0; Apache-2.0
+    command: python3 tools/fitness/layering.py --src src --rules harness/fitness/layers.yaml --json layering.json
+    fixture: vcs import of the manifest
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: Not measured in this review. The rule is a warning until a first clean run; promotion to a gate is the software lead's decision.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: layering.json
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Finding on the PR; no block while it is a warning.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the check step.
+- id: ENG-NAV-001
+  record_type: proposed
+  title: 'Motion authority is checked as a graph: every velocity publisher is a declared mux input, a chain node or a registered bypass tool'
+  statement: 'A deterministic script builds the velocity command graph from parsed sources: launch files (launch introspection of nodes and remappings), twist_mux.yaml and nav2_params.yaml (PyYAML), ros_gz bridge YAML, rosbridge allow-lists, and every create_publisher or create_subscription of Twist or TwistStamped (Python ast, clang for C++). It fails when a publisher resolves to a chain topic it does not own, to the final /cmd_vel other than collision_monitor, or to a topic outside the declared set, unless the file is in a reviewed bypass register with profile (simulation, bench) and reason.'
+  domain: navigation
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: zero duplicate motion authorities; architecture fitness functions
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'ROS: zero duplicate motion authorities'
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 6 Dec 2026, md5 723cd88f
+    location: 'Card 2, NAV-02: enforced by reviewer judgement'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: 73c7242
+    location: 'ros2/src/openamrobot_nav2/launch/navigation_launch.py lines 356 to 359: sources, twist_mux, cmd_vel_mux, safety_stop_gate_node, cmd_vel_gated, velocity_smoother, cmd_vel_smoothed, collision_monitor, cmd_vel'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - NAV-01
+    - NAV-02
+    - Q08-2
+    - K26
+    companion_refs:
+    - S8
+    - PT
+    note: 'Overlap with ENG-AI-005, both kept: NAV-001 builds the velocity command graph of the platform workspace and its declared mux inputs; AI-005 scans the embodied-ai repository and adds the arm interface, ros2_control, CAN and vendor SDK paths and the configure-time allow-list of the base topic. Overlap with ENG-UI-003, both kept: NAV-001 reads the rosbridge allow-list as one input of the velocity graph; UI-003 keeps the whole browser command surface (topics and services of every class) equal to an approved manifest.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-ui
+    - openamrobot-embodied-ai
+    - openamr-platform-fw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K243
+    formula: velocity publishers that are neither a declared mux input, a chain node output nor in the bypass register
+    denominator: Twist and TwistStamped publishers in non-test sources of the five repositories
+    unit: count
+  verification:
+    method: static_check
+    tool: 'tools/fitness/motion_authority.py: launch_ros introspection, PyYAML, Python ast, rosidl type names'
+    tool_version: ROS 2 Jazzy launch_ros 0.26.x; PyYAML 6; Python 3.12
+    license: Apache-2.0; MIT; PSF-2.0
+    command: python3 tools/fitness/motion_authority.py --workspace src --chain ros2/src/openamrobot_nav2/config/twist_mux.yaml --params ros2/src/openamrobot_nav2/config/nav2_params.yaml --bypass harness/motion_bypass.yaml --json authority.json
+    fixture: vcs import of the manifest; container ros:jazzy-ros-base with nav2 and twist_mux installed
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Baseline 13 Dec 2026 (ast and YAML scan, no build): one chain on main. Publishers outside it that a bypass register would have to list: platform-sw tools/diagnostics/high_rate_capture.py and powered_debug_test.py (final /cmd_vel), platform-fw tools/encoder-calibration (two files, final /cmd_vel), upperbody-sw scenarios.py class CmdVel (final /cmd_vel when Nav2 is off) and station_departure.py (cmd_vel_smoothed, below the stop gate, marked release-disabled), SIL bridge topics. Undeclared count is 0 only after that register exists; today it is 6 files.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: authority.json and the graph on the PR check
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Block and hand to the platform lead; the Steward never edits command-path files or the bypass register.
+  exception:
+    allowed: false
+    approver: platform-lead
+    max_days: null
+  rollback: Remove the check step.
+  notes: The existing static tests (test_navigation_launch_cmd_vel_routing.py and others) and tools/issue35_arbitration/stop_lock_invariants.py stay; this rule widens the scan to all repositories and to non-launch sources.
+- id: ENG-NAV-002
+  record_type: proposed
+  title: Code defaults on the command path are not weaker than the launched configuration
+  statement: A node on the command path that takes its velocity topic, timeout or priority from a parameter has a code default equal to the value in the committed YAML, or no default at all (fail at start). The same holds for stamped or unstamped mode.
+  domain: navigation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamr-platform-sw
+    revision: 73c7242
+    location: ros2/src/openamrobot_docking/scripts/dock_trigger.py line 250 declares cmd_vel_topic default /cmd_vel_nav; config/dock_trigger.yaml line 196 sets cmd_vel_dock
+  - ref: openAMRobot/openamrobot-embodied-ai
+    revision: 32f0560
+    location: 'ros2/openamrobot_policy_runner: cmd_vel_topic has an empty default and the node refuses to start without it'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - NAV-02
+    - NAV-05
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamrobot-embodied-ai
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of command-path parameters whose declare_parameter default differs from the committed YAML value
+    denominator: declare_parameter calls for velocity topics, timeouts and priorities in command-path nodes
+    unit: count
+  verification:
+    method: static_check
+    tool: Python ast plus PyYAML (part of tools/fitness/motion_authority.py)
+    tool_version: Python 3.12; PyYAML 6
+    license: PSF-2.0; MIT
+    command: python3 tools/fitness/motion_authority.py --defaults-only
+    fixture: repository checkout
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: 1 (dock_trigger.py: started without its YAML it publishes docking commands on the navigation input at priority 10, not on cmd_vel_dock at priority 20; still inside the chain). The policy runner shows the preferred pattern.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: defaults table in authority.json
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Finding; the fix is a tier C change by a person.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Remove the check.
+- id: ENG-NAV-003
+  record_type: proposed
+  title: Only openamr-platform-sw launches Nav2 servers
+  statement: No repository other than openamr-platform-sw contains a launch file that starts a Nav2 controller, planner, behavior, smoother or BT navigator node. Other repositories include the platform launch files with arguments.
+  domain: navigation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: 'UI: no direct cmd_vel or second Nav2'
+  - ref: openAMRobot/openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/launch/move_base_launch.py starts nav2_controller controller_server remapped to cmd_vel_nav; the file comment says B1/B2 remove this file
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - NAV-02
+    - Q08-2
+    companion_refs:
+    - S8
+    note: 'Overlap with ENG-UI-002, both kept: NAV-003 covers every repository other than openamr-platform-sw and Nav2 servers only; UI-002 covers the UI repository and adds SLAM, map_server, lifecycle managers and shell starts, as a gate. For openamrobot-ui the result of UI-002 is used and not counted twice.'
+  scope:
+    repos:
+    - openamrobot-ui
+    - openamr-upperbody-sw
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: count of launch files outside openamr-platform-sw that instantiate a nav2_* server node
+    denominator: launch files in the listed repositories
+    unit: count
+  verification:
+    method: static_check
+    tool: launch introspection or Python ast over launch files
+    tool_version: ROS 2 Jazzy launch_ros 0.26.x
+    license: Apache-2.0
+    command: python3 tools/fitness/motion_authority.py --nav2-instances
+    fixture: repository checkouts
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: 1 (openamrobot-ui move_base_launch.py). If it runs beside the platform bringup, cmd_vel_nav has two publishers, which the K26 count on the final topic does not see.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: finding in the UI scorecard
+  cadence: per_pr
+  owner: ui-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Finding to the UI owner and the software lead.
+  exception:
+    allowed: true
+    approver: ui-owner
+    max_days: 30
+  rollback: Remove the check.
+- id: ENG-NAV-004
+  record_type: proposed
+  title: Arm-state gating of base motion is verified against the decision, and its absence is stated
+  statement: 'The decision of 7 Dec 2026 allows base motion with arms STOWED without payload or CARRY with payload. Verification, when the interlock exists: a test per source (navigation, docking, manual) shows that a non-permitted arm state blocks base motion through the command chain and that nothing resumes by itself. Until an implementation exists, STATE.md and release notes of openamr-platform-sw and openamr-upperbody-sw say that base motion is not gated on arm state. The interlock design and its limits are set by people only.'
+  domain: navigation
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: RC2 decision record 6_RC2_Decision_Record.md (Drive 01 RC2)
+    revision: 7 Dec 2026, as cited in the lead's brief; not re-read in this run
+    location: base may move with arms STOWED without payload or CARRY with payload; CARRY limit values are proposals
+  - ref: openAMRobot/.github decisions.yaml
+    revision: b3002a1
+    location: 'LIFT entry, line 1324: lift motion only in the stowed or carry safe pose with the base stopped'
+  - ref: openAMRobot/.github harness/backlog.csv
+    revision: b3002a1
+    location: row PSW-02 acceptance names a base-arm interlock lock in twist_mux
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - NAV-12
+    - Q08-2
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: null
+    formula: interlock test cases passed / interlock test cases defined (sources x arm states); 0 of 0 while no interlock exists
+    denominator: test cases listed by the platform lead
+    unit: count
+  verification:
+    method: test
+    tool: launch_testing in SIL; later a bench record signed by people
+    tool_version: ROS 2 Jazzy
+    license: Apache-2.0
+    command: 'NOT RUN: no implementation. Search used: grep -rIiE ''STOWED|CARRY|arm_state|interlock|stow'' over ros2/ of platform-sw and upperbody-sw and over interfaces'
+    fixture: SIL scene with arms and base; physical acceptance is a separate human record
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: approved_source
+    baseline_required: true
+    note: 'Found 13 Dec 2026: no arm-state topic, message, twist_mux lock or node gates base motion in any default branch; the SRDF has group states home, hands_up and park, none named STOWED or CARRY; twist_mux.yaml has one lock (software_stop). The register main and PR 106 hold no STOWED or CARRY entry for base motion.'
+  evidence:
+    level: L2
+    validation_layer: V2
+    artifact: interlock test report; physical evidence is L4 or L5 and human
+  cadence: per_release
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Reported as an open release item to the platform lead and the safety approvers. The Steward does not design, tune or change the interlock.
+  exception:
+    allowed: false
+    approver: safety-approvers
+    max_days: null
+  rollback: No rollback; reporting only.
+- id: ENG-NAV-005
+  record_type: proposed
+  title: Navigation success is reported per scenario with attempts and an interval
+  statement: Navigation success in simulation is reported per named non-safety scenario (start pose, goal, map, obstacles, seed list) as successes over attempts with a 95 % Wilson interval, never as one pooled percentage. Collision-free completion is a separate mandatory assertion per run (no contact event in Gazebo, collision monitor never in stop for longer than the scenario allows). Results are L2 development evidence.
+  domain: navigation
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: navigation/manipulation success at least 95 % in defined non-safety scenarios; mandatory collision-free test cases, not certification
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S8
+    note: 'Overlap with ENG-AI-006, both kept: Same method (successes over attempts with a 95 % interval). AI-006 covers learned-policy results; NAV-005 covers navigation scenarios in simulation.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - simulation
+    stages:
+    - weekly
+    - release
+  measurement:
+    metric: K245
+    formula: successful runs / attempted runs per scenario, with Wilson 95 % interval
+    denominator: 'attempted runs per scenario and seed list (at least 30 for a 95 % claim: 30 of 30 gives a lower bound near 88 %)'
+    unit: '%'
+  verification:
+    method: simulation
+    tool: Build 1 scene and clearance or station-alignment trial runners (exist), Gazebo Harmonic
+    tool_version: as pinned in the workflows (gz-sim vendor 0.0.13-1noble.20261031)
+    license: Apache-2.0
+    command: colcon test --packages-select openamrobot_clearance_trials openamrobot_station_alignment ; python3 tools/perf/success_report.py trials/*.json
+    fixture: workflows clearance-trials.yml and station-alignment-tests.yml
+  thresholds:
+    minimum: null
+    target: 95
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 95 % cannot be shown with fewer than about 60 attempts per scenario (59 of 59 gives a lower bound of 94 %). No pooled success number exists today.
+  evidence:
+    level: L2
+    validation_layer: V3
+    artifact: trial JSON and the success table
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report with intervals; no gate.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-MAN-001
+  record_type: proposed
+  title: Joint limits agree across URDF, SRDF, MoveIt and ros2_control files
+  statement: 'A script expands the pinned Xacro (the expansion lock) and compares, per joint: URDF position, velocity and effort limits; joint_limits.yaml; ros2_control command interface min and max; controller YAML constraints; SRDF group states (inside the limits with the margin of test_named_pose_margins.py). A value present in two places is equal or the lower-level file is the stricter one, with the reason on the line.'
+  domain: manipulation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'validation list: URDF/SRDF joint limits'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: ros2/src/openamrobot_upperbody_moveit/config/joint_limits.yaml header; test_named_poses_on_limits.py, test_named_pose_margins.py, test_srdf.py
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-10
+    - SIM-06
+    - Q03-4
+    companion_refs:
+    - S8
+    note: 'Overlap with ENG-GT-005, both kept: GT-005 compares a consumer with the register; MAN-001 compares joint limits between URDF, SRDF, MoveIt and ros2_control files, also where no register entry exists.'
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-manipulation
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K252
+    formula: joint limit values that disagree between two sources without a recorded reason
+    denominator: joints of the combined model x limit kinds (position, velocity, acceleration, effort)
+    unit: count
+  verification:
+    method: static_check
+    tool: xacro, urdf_parser_py, PyYAML, xml.etree for the SRDF
+    tool_version: xacro 2.1.1 (pinned by the expansion lock); urdfdom_py 1.2
+    license: BSD-3-Clause; BSD-3-Clause
+    command: python3 tools/fitness/joint_limits.py --urdf <expanded bp000> --srdf config/openamrobot.srdf --moveit config/joint_limits.yaml --controllers config/arm_controllers.yaml
+    fixture: expansion reproduced as in workflow xacro-lock-reproduction.yml
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: Not computed here (no Xacro in the sandbox). Existing tests cover SRDF states against URDF limits; no test compares ros2_control and controller YAML limits with the URDF.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: joint limit table
+  cadence: per_pr
+  owner: manipulation-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Finding; model and limit files are tier C.
+  exception:
+    allowed: true
+    approver: manipulation-owner
+    max_days: 30
+  rollback: Remove the check.
+- id: ENG-MAN-002
+  record_type: proposed
+  title: Placeholder limits are counted and never cited as validated
+  statement: 'Every limit tagged source: engineering_default or status: placeholder (today all acceleration limits in joint_limits.yaml, including lift_joint) is counted. Evidence text that uses them says plans and executes in simulation under declared limits. The count falls only when a supplier value or a measurement replaces a placeholder.'
+  domain: manipulation
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: 'ros2/src/openamrobot_upperbody_moveit/config/joint_limits.yaml lines 4 to 27: upstream OpenArm v2.0 declares no acceleration limits; entries are engineering_default placeholders, rule max_velocity / 2 s'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - SIM-06
+    - Q03-4
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: K246
+    formula: limit entries tagged placeholder or engineering_default
+    denominator: limit entries in joint_limits.yaml and sim_dynamics profiles
+    unit: count
+  verification:
+    method: static_check
+    tool: PyYAML with comment-preserving loader (ruamel.yaml)
+    tool_version: ruamel.yaml 0.18
+    license: MIT
+    command: python3 tools/fitness/placeholder_limits.py ros2/src/openamrobot_upperbody_moveit/config/joint_limits.yaml
+    fixture: repository checkout
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: The count was not taken before the workspace was lost; the file header states that every acceleration entry is a placeholder.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: placeholder count in the scorecard
+  cadence: per_release
+  owner: manipulation-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report; replacing a value needs a source and is tier C.
+  exception:
+    allowed: true
+    approver: manipulation-owner
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-MAN-003
+  record_type: proposed
+  title: Pose names used in decisions exist as SRDF group states
+  statement: Every arm pose that a decision, rule card or interlock names (STOWED, CARRY, park) is one SRDF group state with that exact name for both arms, or the decision text names the SRDF state it means. Joint values live only in the SRDF (SIM-10).
+  domain: manipulation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: 'ros2/src/openamrobot_upperbody_moveit/config/openamrobot.srdf: group states home, hands_up, park, L1000, L1175, L1350, open, closed'
+  - ref: lead's brief, facts established 13 Dec 2026
+    revision: 13 Dec 2026
+    location: '[founder], 7 Dec 2026: STOWED without payload or CARRY with payload'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-10
+    - Q06-1
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+    - pr
+  measurement:
+    metric: null
+    formula: pose names in decisions.yaml and rule cards without an SRDF group state of the same name
+    denominator: pose names found in decisions.yaml, the decision record and rule cards
+    unit: count
+  verification:
+    method: static_check
+    tool: xml.etree over the SRDF, PyYAML over decisions.yaml
+    tool_version: Python 3.12
+    license: PSF-2.0
+    command: python3 tools/fitness/pose_names.py --srdf config/openamrobot.srdf --decisions decisions.yaml
+    fixture: repository and harness checkouts
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Baseline 13 Dec 2026: 2 (STOWED and CARRY have no group state; whether park is the STOWED pose is NOT VERIFIED and is a question for the platform lead).'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: pose name table
+  cadence: per_document_issue
+  owner: manipulation-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Open question to the platform lead; no file is changed by the Steward.
+  exception:
+    allowed: true
+    approver: manipulation-owner
+    max_days: 30
+  rollback: Remove the check.
+- id: ENG-MAN-004
+  record_type: proposed
+  title: Manipulation success is reported per scenario; every planned motion is checked collision-free in the planning scene
+  statement: Manipulation success in simulation is reported per named scenario as successes over attempts with a 95 % Wilson interval. Every executed trajectory in these scenarios is validated against the MoveIt planning scene (no state in collision at the checked resolution) and against joint limits before execution. Fake-hardware and mock results are named as such (SIM-16).
+  domain: manipulation
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: navigation/manipulation success at least 95 %; mandatory collision-free test cases; validate collision geometry
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S8
+    note: 'Overlap with ENG-AI-006, both kept: Same method; MAN-004 covers manipulation scenarios and the collision-free assertion in the planning scene.'
+  scope:
+    repos:
+    - openamr-upperbody-sw
+    - openamrobot-manipulation
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - simulation
+    stages:
+    - weekly
+    - release
+  measurement:
+    metric: K247
+    formula: successful runs / attempted runs per scenario; trajectories with a collision state / trajectories executed
+    denominator: attempted runs per scenario; executed trajectories
+    unit: '%'
+  verification:
+    method: simulation
+    tool: MoveIt 2 planning scene validity check, Build 1 scene scenarios, Baseline 1 acceptance workflow
+    tool_version: MoveIt 2 Jazzy binaries (2.12.x per the joint_limits.yaml header)
+    license: BSD-3-Clause
+    command: colcon test --packages-select openamrobot_build1_scene openamrobot_upperbody_bringup --return-code-on-test-failure
+    fixture: workflows build1-scene-tests.yml and baseline1-acceptance.yml
+  thresholds:
+    minimum: null
+    target: 95
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: No pooled manipulation success rate exists. With placeholder acceleration limits (ENG-MAN-002) a simulated success says nothing about the physical arm.
+  evidence:
+    level: L2
+    validation_layer: V3
+    artifact: scenario result JSON
+  cadence: weekly
+  owner: manipulation-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report with intervals.
+  exception:
+    allowed: true
+    approver: manipulation-owner
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-SIM-001
+  record_type: proposed
+  title: Simulation and robot profiles expose the same contracts on shared interfaces
+  statement: For every interface a node contract marks shared (command, odometry, scan, IMU, joint states, lift, camera topics), the simulation profile and the real profile resolve to the same topic name, type, frame id, unit and QoS. The comparison runs on the launch descriptions of both profiles; a difference is listed with the reason or fixed.
+  domain: simulation
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: shared simulation/physical interfaces; simulation and physical robot share contracts
+  - ref: openAMRobot/.github harness/backlog.csv
+    revision: b3002a1
+    location: 'row PSW-17: sim IMU on /imu not /imu/data_raw, sim camera on legacy camera_link'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-15
+    - Q11-4
+    - Q10-4
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - pr
+  measurement:
+    metric: K248
+    formula: shared interfaces whose name, type, frame or QoS differ between the simulation and the real launch profile
+    denominator: interfaces marked shared in the node contracts
+    unit: count
+  verification:
+    method: static_check
+    tool: launch introspection of both profiles, PyYAML for bridge files
+    tool_version: ROS 2 Jazzy launch_ros 0.26.x
+    license: Apache-2.0
+    command: python3 tools/fitness/profile_parity.py --sim 'openamrobot_bringup bringup.launch.py sim:=true' --real 'openamrobot_bringup real_bringup.launch.py' --contracts ros2/src/*/config/node_contracts.yaml
+    fixture: built workspace
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: Not measured. Depends on ENG-ROS-001. Whether backlog row PSW-17 is still true at 73c7242 is NOT VERIFIED.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: parity table
+  cadence: per_pr
+  owner: robot-description-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report; model and bridge files are tier C.
+  exception:
+    allowed: true
+    approver: robot-description-owner
+    max_days: 30
+  rollback: Remove the check.
+- id: ENG-SIM-002
+  record_type: proposed
+  title: Each simulation backend reports the state of its parity gate per commit
+  statement: For Gazebo, MuJoCo and Isaac Sim the parity gate result against the pinned expansion (simulation/tests, parity_tolerances.yaml) is recorded per commit as PASS, FAIL, BLOCKED or NOT RUN. An Isaac job without a GPU runner is BLOCKED (SIM-09) and the release notes list the backends whose gate did not run.
+  domain: simulation
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: '.github/workflows/simulators.yml: job mujoco; job isaac runs only if vars.ISAAC_GPU_RUNNER is set; simulation/tests/test_mujoco_parity.py, test_gazebo_parity.py, test_isaac.py; simulation/parity_tolerances.yaml'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - SIM-09
+    - SIM-05
+    - SIM-07
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamr-upperbody-sw
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K249
+    formula: backends with an executed parity gate on the commit / 3
+    denominator: Gazebo, MuJoCo, Isaac Sim
+    unit: count
+  verification:
+    method: simulation
+    tool: pytest on simulation/tests; tools/count_ci_tests.py
+    tool_version: mujoco as pinned in simulation/requirements.txt; Isaac Sim version per sim_pins.yaml
+    license: Apache-2.0 (MuJoCo); NVIDIA Isaac Sim licence (optional backend, not a contributor requirement)
+    command: .venv/bin/python -m pytest -p no:cacheprovider -rfE --junitxml=simulation-tests.xml simulation/tests
+    fixture: workflow simulators.yml; GPU runner for the Isaac job
+  thresholds:
+    minimum: 2
+    target: 3
+    advanced: 3
+    basis: none
+    baseline_required: true
+    note: 'Whether the organisation variable ISAAC_GPU_RUNNER is set was not readable: NOT VERIFIED. The Simulators workflow succeeded 8 of 8 times on main in the 30 days to 13 Dec 2026.'
+  evidence:
+    level: L2
+    validation_layer: V2
+    artifact: JUnit and the result step of the workflow
+  cadence: per_pr
+  owner: robot-description-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report the state; BLOCKED and NOT RUN are never shown as PASS.
+  exception:
+    allowed: true
+    approver: robot-description-owner
+    max_days: 30
+  rollback: No rollback; reporting only.
+- id: ENG-SIM-003
+  record_type: proposed
+  title: Consumers of generated models record the expansion lock hash they used
+  statement: A repository that loads a generated MJCF or USD of the robot (today the gym scenes of openamrobot-embodied-ai) records the expansion hash and the openamr-upperbody-sw commit it was generated from, and a check compares the hash with simulation/digital_twin.lock.yaml at that commit. No model file is copied or edited outside openamr-upperbody-sw (SIM-04).
+  domain: simulation
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamrobot-embodied-ai
+    revision: 32f0560
+    location: python/oa_embodied_ai/gym/config/scenes/ (one scene file, line 14) cites one expansion (f58bee63) and where the MJCF was generated
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: 21a82d9
+    location: simulation/digital_twin.lock.yaml and simulation/expansion_lock.yaml
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-04
+    - SIM-05
+    - K39
+    companion_refs:
+    - S8
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    - openamr-upperbody-sw
+    - openamrobot-manipulation
+  exclusions:
+  - vendored code (ros2/src/openamrobot_sil/openamrobot_sil/vendor/**)
+  - generated code and evidence/** files
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K250
+    formula: consumer scene files with a recorded expansion hash that matches the lock / consumer scene files
+    denominator: scene or environment configuration files that load a robot model
+    unit: '%'
+  verification:
+    method: static_check
+    tool: PyYAML comparison
+    tool_version: PyYAML 6
+    license: MIT
+    command: python3 tools/fitness/model_lock_trace.py --consumer python/oa_embodied_ai/gym/config/scenes --lock <upperbody checkout>/simulation/digital_twin.lock.yaml
+    fixture: checkouts of both repositories at the pinned commits
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: true
+    note: 'Baseline: 1 scene file seen with a recorded expansion id; the match against the lock was not computed.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: lock trace table
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Finding on the PR.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Remove the check.

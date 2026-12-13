@@ -1,0 +1,94 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "registry_file.schema.json",
+ "title": "Engineering registry data file",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "kind",
+  "title",
+  "status",
+  "source",
+  "count",
+  "records"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "kind": {
+   "enum": [
+    "rules",
+    "metrics",
+    "profile",
+    "skills",
+    "missions",
+    "areas"
+   ]
+  },
+  "title": {
+   "type": "string",
+   "minLength": 3
+  },
+  "status": {
+   "type": "string",
+   "pattern": "^PROPOSED"
+  },
+  "source": {
+   "type": "object",
+   "required": [
+    "package",
+    "file",
+    "sha256"
+   ],
+   "properties": {
+    "package": {
+     "type": "string"
+    },
+    "file": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "robot": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+  },
+  "variants": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z0-9_]+$"
+   },
+   "minItems": 1
+  },
+  "records": {
+   "type": "array"
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "profile"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "robot",
+     "variants"
+    ]
+   }
+  }
+ ]
+}

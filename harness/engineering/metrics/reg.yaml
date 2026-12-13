@@ -1,0 +1,438 @@
+schema_version: 1
+kind: metrics
+title: Proposed metrics, domain group REG
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: metrics/REG.yaml
+  sha256: 1d58b5280165d253f8085dacec10ecc6bf0a7f81515013ba116c2e7d95a63c11
+count: 9
+records:
+- id: K120
+  record_type: proposed
+  name: Measurement coverage of applicable indicator cells
+  domain: registry
+  definition: Share of applicable (indicator, repository) cells whose value is MEASURED with a complete record (ENG-REG-007) and inside its validity window (ENG-REG-016), weighted by the indicator weight W.
+  formula: 100 * sum(W of MEASURED applicable cells) / sum(W of applicable cells)
+  numerator: weights of cells with state MEASURED
+  denominator: weights of applicable cells (NOT_APPLICABLE excluded; NOT_MEASURED, stale and blocked included)
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: scorecard/<repository>.json written by the scorecard tool; rolled up per domain and for the organization by the same formula
+  tool: tools/steward_scorecard.py (planned; exists on no branch)
+  tool_version: NOT VERIFIED
+  command: python3 tools/steward_scorecard.py --all --out scorecard/ (planned interface)
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: 'No scorecard file exists. Proxy from the import of 13 Dec 2026: Part C states an organization number for 6 of 60 indicators (10 %); Part B marks 41 of 60 as computable today.'
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Baseline first. The EQI floor (OQ-REG-04) uses this metric.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: It qualifies the index; it is shown next to it, not inside it.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: 'Review procedure item 6: coverage of measurements'
+  linked_rules:
+  - ENG-REG-004
+  - ENG-REG-007
+  - ENG-REG-008
+  - ENG-REG-016
+  companion_refs:
+  - S3
+  - P6
+  notes: Extends the fields indicators_measured and indicators_applicable of the Part B scorecard example and K58.
+- id: K121
+  record_type: proposed
+  name: Share of existing requirements and card checks that name a check in force today
+  domain: registry
+  definition: 'Share of imported rules (85 requirements, 96 card checks) with status EXISTING_ENFORCED, by the mapping of tools/import_existing.py: a requirement whose Enforced-by cell contains Now; a card check whose enforced_by names a tool or CI job.'
+  formula: 100 * count(status EXISTING_ENFORCED) / count(imported rules)
+  numerator: imported rules with status EXISTING_ENFORCED
+  denominator: all imported rules (181)
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: existing/existing_requirements.yaml and existing/existing_checks.yaml generated from the standard and the cards
+  tool: import_existing.py
+  tool_version: this package, 13 Dec 2026
+  command: python3 pkg/tools/import_existing.py (lines REQ status and CHECK status)
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 59.7
+    date: '2026-12-13'
+    revision: 12_quality_standards.md md5 a40aa3f7bacc56ca79c8173b8046455d; 10_domain_rule_cards.md md5 723cd88f2d5c6737bdc9f3d45ae18c60
+    method: '108 of 181: requirements 56 of 85 (65.9 %), card checks 52 of 96 (54.2 %). Stricter reading: 50 of 85 requirements name a tool, job or tool-backed check; 6 rest on reviewer-only checks or on the Steward. As written in the documents, not re-observed in CI.'
+    measured_by: agent REG, import_existing.py
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: false
+    note: No target proposed; the figure describes the documents. Where a named check is installed and required is K46.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Describes the standard, not a repository.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P2
+    revision: 13 Dec 2026
+    location: 'Review procedure item 2: map existing requirements, indicators and checks'
+  linked_rules:
+  - ENG-REG-002
+  - ENG-REG-005
+  companion_refs:
+  - P2
+  notes: The standard itself warns that a Now check enforces the rule only where its workflow is installed and required (Part A section 4).
+- id: K122
+  record_type: proposed
+  name: Share of hard-gate rules that are armed
+  domain: registry
+  definition: 'Share of rules of class hard_gate for which every arming condition of ENG-REG-005 holds in a repository: approved, deterministic command, threshold from an approved source or measured baseline (or zero-tolerance), check installed and required.'
+  formula: 100 * count(armed (rule, repository) pairs) / count(applicable hard_gate (rule, repository) pairs)
+  numerator: armed pairs
+  denominator: applicable pairs of a hard_gate rule and a repository
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: registry rules, repository rulesets (GET /repos/{owner}/{repo}/rules/branches/main), workflow files
+  tool: evaluator arming report (to add)
+  tool_version: NOT VERIFIED (not built)
+  command: python3 tools/engineering_eval.py --arming (to add)
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: imported registry of 13 Dec 2026 (sources as in K121)
+    method: 0 of 70 imported hard gates (40 requirements in an M2 set, 30 card checks with on_fail block-merge) meet the approval condition, because both source documents are unapproved drafts. Counted at rule level; the per-repository pairs are NOT_MEASURED.
+    measured_by: agent REG, import_existing.py
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: false
+    note: No target; arming is an owner decision per rule.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Governance state, not engineering quality.
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P4
+    revision: 13 Dec 2026
+    location: 'Review procedure item 4: distinguish hard gates; no mandatory generic targets without baseline and approval'
+  linked_rules:
+  - ENG-REG-005
+  - ENG-REG-017
+  companion_refs:
+  - S3
+  - P4
+  notes: Relates to K46 (test checks required by the default-branch ruleset).
+- id: K123
+  record_type: proposed
+  name: Open critical blockers
+  domain: registry
+  definition: 'Number of open critical blockers: failing or unmeasured rules of severity blocker that are safety-relevant or bound to a release hold point, red default branches, contradictions of an approved register value, secret or licence findings. The age of the oldest blocker in days is reported with the count.'
+  formula: count of open records in the critical-blocker list
+  numerator: open critical blockers
+  denominator: none (absolute count)
+  unit: count
+  direction: lower_is_better
+  aggregation: per_domain
+  data_source: evaluator results, labels needs-human:safety, needs-human:security and needs-human:register, Watchdog dashboard issue, backlog items with critical_blocker true
+  tool: evaluator and dashboard sync (to add)
+  tool_version: NOT VERIFIED (not built)
+  command: python3 tools/engineering_eval.py --blockers (to add)
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: The integrated blocker list is built by the lead from all specialists; no single count exists on 13 Dec 2026.
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: Zero open blockers at a release is the intent of the existing gates; the number is a report here, the gates stay in their own rules.
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Blockers are shown apart and can never be averaged.
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: 'Review procedure item 6: critical blockers'
+  - ref: companion file S12
+    revision: 0.2 of 13 Dec 2026
+    location: Prioritize critical blockers separately
+  linked_rules:
+  - ENG-REG-009
+  - ENG-REG-014
+  companion_refs:
+  - S3
+  - S12
+  - P6
+  notes: gate_input means the list feeds the existing release decision of people; the metric itself is not a new gate.
+- id: K124
+  record_type: proposed
+  name: Engineering quality index (EQI) with coverage and blockers
+  domain: registry
+  definition: Weighted mean of the indicator levels (0 to 3, as the scorecard defines them) of the measured, included indicators of a domain, scaled to 0 to 100. Published only together with K120 and K123; null when the weighted coverage of the domain is below the floor.
+  formula: EQI_domain = 100 * sum(W_i * level_i / 3) / sum(W_i) over MEASURED included cells; null if K120_domain < floor; organization view = table of domains plus the lowest domain value
+  numerator: sum of W times level over 3, measured included cells of the domain
+  denominator: sum of W over the same cells
+  unit: index 0 to 100
+  direction: informational
+  aggregation: per_domain
+  data_source: scorecard/<repository>.json (indicator levels and weights)
+  tool: tools/steward_scorecard.py (planned) with an EQI function
+  tool_version: NOT VERIFIED (not built)
+  command: python3 tools/steward_scorecard.py --eqi scorecard/ (planned interface)
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: No scorecard exists. The heat table of 5 Dec (mean level 1.000 over 171 cells) uses reduced rules, has no weights and is an upper bound, so it is not converted into an EQI.
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: No target. Proposed coverage floor 60 % weighted (OQ-REG-04). The EQI is informational and never a gate input (ENG-REG-009).
+  class: research_target
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: It is the index.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Architecture paragraph, last sentence
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: Review procedure item 6, last sentence
+  linked_rules:
+  - ENG-REG-009
+  - ENG-REG-008
+  companion_refs:
+  - S3
+  - P6
+  notes: 'Wraps the existing scorecard: same levels, same weights. Maturity M0 to M3 and readiness R0 to R3 stay the normative signals.'
+- id: K125
+  record_type: proposed
+  name: Exceptions past their expiry date
+  domain: registry
+  definition: Number of exception records whose expiry date is before the run date and whose rule still fails. Active and soon-expiring exceptions (7 days) are reported with it.
+  formula: count(exceptions with expires < run date and rule result not PASS)
+  numerator: expired exceptions
+  denominator: none (absolute count)
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: harness/engineering/exceptions.yaml (proposed) and evaluator results
+  tool: registry tool (to add)
+  tool_version: NOT VERIFIED (not built)
+  command: python3 tools/engineering_registry.py exceptions --today $(date -u +%F) (to add)
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: No exception file exists. Existing allow-lists (public-extract-allowlist.yaml, hw-check-allow.txt) carry no expiry and were not counted.
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Expired exceptions turn to FAIL by ENG-REG-006; the count shows how many did.
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Governance state.
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P4
+    revision: 13 Dec 2026
+    location: 'Review procedure item 4: exception expiry'
+  linked_rules:
+  - ENG-REG-006
+  companion_refs:
+  - S3
+  - P4
+- id: K127
+  record_type: proposed
+  name: Decision and memory records past their review date
+  domain: documentation
+  definition: Share of records with a review_by date (decisions.yaml entries and engineering memory records) whose date has passed without a recorded disposition.
+  formula: 100 * count(review_by < run date and no disposition) / count(records with review_by)
+  numerator: records past review_by
+  denominator: records with a review_by date
+  unit: '%'
+  direction: lower_is_better
+  aggregation: org
+  data_source: decisions.yaml on .github main; harness/engineering/memory (proposed)
+  tool: Python 3 with PyYAML; tools/watchdog.py decision freshness
+  tool_version: PyYAML 6.0.3
+  command: python3 -c "import yaml,datetime;d=yaml.safe_load(open('decisions.yaml'))['decisions'];t=str(datetime.date.today());print(sum(str(x['review_by'])<t for x in d),len(d))"
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 51.0
+    date: '2026-12-13'
+    revision: openAMRobot/.github b3002a1eca95b3c4cacfede752af486d4ce5e828
+    method: '26 of 51 register entries have review_by before 13 Dec 2026 (statuses: recorded 46, superseded 3, open 2). The rule cards report 21 of 51 on 5 Dec at 5ce3f91.'
+    measured_by: agent REG
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: false
+    note: No target until the owner sets the review capacity (OQ-REG-08).
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Until an owner approves a target and a weight.
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S13
+    revision: 0.2 of 13 Dec 2026
+    location: expiry/review
+  linked_rules:
+  - ENG-KM-003
+  - ENG-KM-001
+  companion_refs:
+  - S13
+- id: K128
+  record_type: proposed
+  name: Critical changes merged without a decision record
+  domain: documentation
+  definition: Number of PRs merged in 30 days that touch a critical path (tier C path, interface contract, command path, transform ownership, register value) and link no decisions.yaml entry and no architecture decision record.
+  formula: count(merged critical-path PRs without a decision link in 30 days)
+  numerator: merged critical-path PRs without a decision link
+  denominator: none (absolute count; the number of merged critical-path PRs is reported with it)
+  unit: count per 30 days
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: GET /repos/{owner}/{repo}/pulls?state=closed and /pulls/{n}/files; tier_of from tools/harness_lib.py
+  tool: registry tool (to add)
+  tool_version: NOT VERIFIED (not built)
+  command: python3 tools/engineering_registry.py decision-links --since 30.days (to add; read-only)
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+    method: 'Not counted in this review: needs the PR file lists of 30 days for 8 repositories.'
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'No threshold: the companion candidate (S10: zero critical changes without a decision record) is held by K337 as a share (100 % equals zero); K128 is the same data as a count.'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: No baseline.
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: 'Organization: critical changes without ADR'
+  linked_rules:
+  - ENG-ORG-007
+  companion_refs:
+  - S10
+  - S13
+- id: K129
+  record_type: proposed
+  name: Duplicate rate of improvement proposals
+  domain: steward
+  definition: Share of improvement items or mission PRs proposed in a window that were closed as a duplicate of an open issue, an open PR, a row of harness/backlog.csv or an earlier rejected proposal.
+  formula: 100 * count(proposals closed as duplicate or already rejected) / count(proposals)
+  numerator: proposals closed as duplicate or as already rejected
+  denominator: proposals published in the window
+  unit: '%'
+  direction: lower_is_better
+  aggregation: org
+  data_source: GitHub issues and PRs with the labels ai-generated or steward and the close reason; engineering memory rejected records
+  tool: weekly report generator (planned)
+  tool_version: NOT VERIFIED (not built)
+  command: GET /search/issues?q=org:openAMRobot label:ai-generated reason:"not planned" (read-only); match on the duplicate marker in the closing comment
+  cadence: monthly
+  baseline:
+    state: NOT_MEASURED
+    method: 'No mission has run. Structural finding instead: 11 item IDs of harness/backlog.csv (UI-01 to UI-08, SIM-01 to SIM-03) are also rule-card check IDs with another meaning.'
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Baseline first.
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: Process metric.
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P7
+    revision: 13 Dec 2026
+    location: 'Review procedure item 7: duplicate detection'
+  linked_rules:
+  - ENG-REG-014
+  - ENG-KM-006
+  companion_refs:
+  - S12
+  - P7
+  notes: 'Never used as a target for an agent: a low rate must not be reached by proposing less than is useful or by skipping the check.'
