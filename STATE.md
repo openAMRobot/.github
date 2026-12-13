@@ -31,6 +31,7 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Profile robot prices (6 Dec 2026) | claude/profile-prices-2026-12-06 | draft PR | owner adopt; list plus 500 (NVIDIA cost), December founder price 20% off the new list |
 | Contributor recruitment (6 Dec 2026) | claude/contributors-2026-12-06 | draft PR | owner adopt; profile Join the team section, compact support block, CONTRIBUTING start-here and full area table |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
+| Steward 2.0 model layer (R3, 13 Dec 2026) | steward/r3-model-adapters-budget | draft PR | owner adopt (ci-owner, steward-owner); Alex/AWS admin creates the OIDC role, S3 ledger object and environment steward-pilot variables; then one smoke run |
 
 ## RC.2 ownership handoff
 
@@ -57,3 +58,4 @@ This repository holds the register (decisions.yaml) and its checkers; it impleme
 - Register values against the P-03 rev20.2 source document (held outside any repository), since 2026-11-01
 - Scans of consumer repositories against the new patterns, since 2026-11-01
 - Register values of 2 Nov 2026 against the owner's decision record and P-03 (not yet entered there), since 2026-11-02
+- Steward Bedrock adapters against a live endpoint: no AWS credential in the authoring session (13 Dec 2026); only a fake client was exercised. The S3 ledger was tested with an in-memory conditional-PUT fake, not real S3.

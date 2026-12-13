@@ -1,0 +1,114 @@
+# Steward model calls on Amazon Bedrock: smoke (one bounded call per model) and
+# pilot (drain a queue under the fail-closed budget). Started by hand only; no
+# schedule until the owner of harness/policy.yaml adds one.
+#
+# Identity: GitHub OIDC -> AWS role (vars.STEWARD_AWS_ROLE_ARN). The role's trust
+# policy must allow only repo:openAMRobot/.github:environment:steward-pilot with
+# audience sts.amazonaws.com; its permissions only bedrock:InvokeModel on the
+# configured model / inference-profile ARNs (and their destination foundation
+# models), and s3:GetObject/PutObject on the one ledger object. No access keys.
+# The publisher GitHub App is NOT used here: this workflow writes nothing to GitHub
+# except its job summary and an artifact.
+#
+# Environment "steward-pilot" variables (no secrets are needed):
+#   STEWARD_AWS_ROLE_ARN, AWS_REGION (eu-central-1),
+#   STEWARD_MODEL_KIMI, STEWARD_MODEL_GPTOSS, STEWARD_MODEL_CLAUDE  (IDs read from the
+#     Bedrock catalogue of this account and region; never guessed),
+#   STEWARD_PRICES_JSON   {"<model id>": {"input_per_mtok": x, "output_per_mtok": y}},
+#   STEWARD_BUDGET_CAP    the pilot hard stop, in the price currency,
+#   STEWARD_LEDGER_S3     s3://<bucket>/<key> of the shared reservation ledger.
+name: Steward Bedrock
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: smoke or pilot
+        required: true
+        default: smoke
+      queue_artifact_run:
+        description: pilot only - run ID whose artifact "steward-queue" holds queue.jsonl
+        required: false
+      concurrency:
+        description: pilot workers
+        required: false
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steward-bedrock   # one runner at a time on top of the ledger's own CAS
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: steward-pilot
+    permissions:
+      contents: read
+      id-token: write      # OIDC to AWS only
+      actions: read        # download the queue artifact
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STEWARD_MODEL_KIMI: ${{ vars.STEWARD_MODEL_KIMI }}
+      STEWARD_MODEL_GPTOSS: ${{ vars.STEWARD_MODEL_GPTOSS }}
+      STEWARD_MODEL_CLAUDE: ${{ vars.STEWARD_MODEL_CLAUDE }}
+      STEWARD_PRICES_JSON: ${{ vars.STEWARD_PRICES_JSON }}
+      STEWARD_BUDGET_CAP: ${{ vars.STEWARD_BUDGET_CAP }}
+      STEWARD_LEDGER_S3: ${{ vars.STEWARD_LEDGER_S3 }}
+      MODE: ${{ inputs.mode }}
+      QUEUE_RUN: ${{ inputs.queue_artifact_run }}
+      WORKERS: ${{ inputs.concurrency }}
+    steps:
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse before any credential when the budget is not configured
+        run: |
+          set -euo pipefail
+          for v in AWS_REGION STEWARD_BUDGET_CAP STEWARD_PRICES_JSON STEWARD_LEDGER_S3; do
+            [ -n "${!v:-}" ] || { echo "::error::$v is not set in environment steward-pilot"; exit 2; }
+          done
+          case "$MODE" in smoke|pilot) ;; *) echo "::error::mode must be smoke or pilot"; exit 2;; esac
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.STEWARD_AWS_ROLE_ARN }}
+          role-session-name: steward-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 3600
+      - run: python3 -m pip install --user 'PyYAML==6.0.2' 'boto3==1.44.23'
+      - name: Ledger before
+        run: python3 tools/steward_budget.py status | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Smoke
+        if: inputs.mode == 'smoke'
+        run: python3 tools/steward_run.py smoke --evidence "$RUNNER_TEMP/steward/evidence.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Fetch queue
+        if: inputs.mode == 'pilot'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "${QUEUE_RUN:-}" =~ ^[0-9]+$ ]] || { echo "::error::pilot needs a numeric queue_artifact_run"; exit 2; }
+          gh run download "$QUEUE_RUN" -R "$GITHUB_REPOSITORY" -n steward-queue -D "$RUNNER_TEMP/steward"
+      - name: Pilot
+        if: inputs.mode == 'pilot'
+        run: |
+          set -euo pipefail
+          [[ "${WORKERS:-}" =~ ^[1-8]$ ]] || { echo "::error::concurrency must be 1 to 8"; exit 2; }
+          python3 tools/steward_run.py pilot "$RUNNER_TEMP/steward/queue.jsonl" \
+            --evidence "$RUNNER_TEMP/steward/evidence.jsonl" --concurrency "$WORKERS" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Ledger after
+        if: always()
+        run: python3 tools/steward_budget.py status | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: steward-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/steward/
+          if-no-files-found: warn
+          retention-days: 90
