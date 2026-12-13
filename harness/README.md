@@ -73,9 +73,17 @@ The register audit runs in openAMRobot/audits itself, reads the snapshots from i
 | Tier | What | Who writes | Who merges |
 |---|---|---|---|
 | A | tests, docs, lint-only, outside protected paths | agent | the code owner; from stage 4 the merge gate after a passing review, green checks and a 24 h veto window counted from the time GitHub recorded the current head (the harness review comment), never from the commit date |
-| B | non-safety source, configuration, launch, build scripts, robot model, contracts through a change request, ordinary firmware | agent | the code owner; from stage 4 the merge gate after a passing review by an agent session that did not author the change, green checks and the veto window |
-| C | E-stop, brake, contactor, watchdog, motor control and enable, power, charge inhibit, fault reaction, lift permit, `*safety*`, pins (`.ioc`), twist_mux, velocity_smoother, collision_monitor, Nav2 parameters, joint and Cartesian limits, the hardware repositories | a person, or an agent as a [SAFETY-PROPOSAL] draft PR | two people including the platform lead |
+| B | non-safety source, configuration, launch, build scripts | agent | the code owner |
+| C | E-stop, brake, contactor, watchdog, motor enable, charge inhibit, `*safety*`, twist_mux, velocity_smoother, collision_monitor, docking, Nav2 launch and parameters, ros2_control limits, the policy runner, UI stop and motion, all firmware and hardware repositories, every .msg, .srv and .action | a person; the agent adds tests in new files and reviews | two people including the platform lead |
 | D | register, maintainers, CODEOWNERS, licences, AGENTS.md, CLAUDE.md, `.claude/`, workflow files, the harness itself | a person; the one exception is register-sync, which may draft decisions.yaml and its tests from an approved request | the owner |
+
+Policy v3 proposal (PR #106), inactive until enforcement (stage 2) and activation (stage 3) are approved. The table above stays the effective rule and `tools/harness_merge_gate.py` merges tier A only. The proposal is recorded in `proposed_v3` of `harness/policy.yaml`, which no tool reads:
+
+| Tier | v3 proposal |
+|---|---|
+| B | adds ordinary firmware of the two firmware repositories; an agent session that did not author the change reviews it; from harness stage 4 the merge gate merges on green required checks and the veto window |
+| C | unchanged paths, including .msg, .srv and .action files (also under `test/`), launch files and their argument names, Nav2 launch and parameters, docking, robot model, ros2_control, the policy runner and UI command files; an agent may also draft a change as a [SAFETY-PROPOSAL] draft PR, never merged by an agent |
+| Firmware build | stays `build: false` until required status contexts exist for both firmware repositories (stage 2 TODO) |
 
 ## How the rules are enforced
 
@@ -158,20 +166,20 @@ The steward takes every open pull request and issue to an end state: merged, clo
 
 Rules the gate enforces that GitHub does not: no default branch requires its test job today, so the gate itself needs a proof (`rollout/verify.sh` PASS on today's default branch and on the merged tree, executed tests not lower and above zero) and reads the status checks the branch ruleset requires. A repository merges only after `proof_ready: true` is set for it in a reviewed PR.
 
-Who decides what (owner decisions of 5 Dec 2026 as adapted to shared rules v3 of 7 Dec 2026, `harness/policy.yaml` section `steward`). Under v3 an agent merges only through the harness merge gate, on green required checks, and never a tier C or D path; for the steward that merge gate is `tools/steward_gate.py` (stage 5):
+Who decides what (owner decisions of 5 Dec 2026 as adapted to #106 at cff1c27, where v3 is a proposal and gives no new permission; `harness/policy.yaml` section `steward`). Every steward switch is off. Today an agent merges tier A only; tier B is eligibility, shown in shadow mode, until the stages of #106 are approved. An agent merges only through the harness merge gate, on green required checks, and never a tier C or D path; for the steward that merge gate is `tools/steward_gate.py` (stage 5):
 
 | Item | The steward |
 |---|---|
 | Tier A or B, 14 days old or more | finishes it: fix, merge, salvage, close |
 | Tier C or D, at any age, draft or not | reviews it and hands it to the named people. The 5 Dec rule that made old tier C and D drafts tier B is switched off by shared rules v3 (`stale_drafts.demote_tiers` is empty); the platform lead can switch it back on |
 | Reserved core: safety paths and safety keywords, the steward's own authority (`harness/`, `tools/`, rules, CODEOWNERS, maintainers), legal texts, the register | reviews, drafts, hands over; urgent from 21 days. Never merges, never authors |
-| Firmware and hardware repositories | ordinary firmware is tier B under shared rules v3; the two hardware repositories stay tier C as a whole. Firmware is tiered by path like every other repository; only their safety-related paths are reserved. Until the electrical owner has accepted the safety map of a repository (`reserved.safety_map_accepted_repositories`), the steward reviews and hands over there and finishes nothing |
+| Firmware and hardware repositories | tier C as a whole: people decide. When the v3 proposal is activated, ordinary firmware becomes tier B and its safety-related paths stay reserved; even then, until the electrical owner has accepted the safety map of a repository (`reserved.safety_map_accepted_repositories`), the steward reviews and hands over there and finishes nothing |
 | A pull request whose author has no confirmed write access to the repository (denied, unknown or revoked, read when the action is taken) | reviews and proves it; a maintainer presses merge (legal acceptance) |
 | A repository where the steward has no review exception yet (not qualified for steward merges) | reviews and proves the pull request, then hands it over as ready; a code owner approves and merges. Three such merges without a change or a revert qualify the repository |
 | A close | bound to today's default branch and, for an issue, to the revision the notice was posted for; a duplicate closes only on the one canonical issue the verdict names |
 | Its own pull requests | merges them only when the two other models both pass them; the author model has no vote |
 | A workflow change | merges only when the workflow guard passed |
-| A `.msg`, `.srv` or `.action` change | merges only with an accepted contract change request |
+| A `.msg`, `.srv` or `.action` change | tier C: people decide, also with an accepted contract change request |
 | A new controlling document (truth path) | archives the old one, updates the register and every repository within 24 hours; safety consumers go to people as urgent |
 
 Switches (repository variables, all unset): `AUTOPILOT_ENABLED`, `AUTOPILOT_STAGE` (5 allows writes), `AUTOPILOT_STOP_REPOS`, `AUTOPILOT_BYPASS_REPOS`, `AUTOPILOT_COMMENT`, `AUTOPILOT_CLOSE`, `AUTOPILOT_MERGE` (`A` or `AB`), `AUTOPILOT_SALVAGE_PR`, `AUTOPILOT_ISSUE_PR`, `AUTOPILOT_IMPROVE`, `AUTOPILOT_TRUTH`, `AUTOPILOT_TRUTH_MODELS`, `AUTOPILOT_MONTHLY_USD`, `AUTOPILOT_DAILY_USD`, `AUTOPILOT_PRICES`, and for Amazon Bedrock `AUTOPILOT_AWS_ROLE_ARN`, `AUTOPILOT_AWS_ACCOUNT_ID`, `AUTOPILOT_AWS_REGION`. `HARNESS_ENABLED` stays the stop for everything.

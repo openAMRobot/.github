@@ -35,6 +35,15 @@ def base_policy():
     return policy
 
 
+def activated(policy):
+    """The policy as the v3 proposal would make it at stage 3 (#106): ordinary firmware and contracts
+    leave tier C. Today it is inactive; this shows that the steward's own guards still hold then."""
+    tier_c = policy["tiers"]["C"]
+    tier_c["repositories"] = [repo for repo in tier_c["repositories"] if not repo.endswith("-fw")]
+    tier_c["paths"] = [glob for glob in tier_c["paths"] if glob not in ("**/*.msg", "**/*.srv", "**/*.action")]
+    return policy
+
+
 def case(**over):
     data = {
         "item": {"repository": REPO, "kind": "pr", "number": 12, "created_at": days_ago(20),
@@ -124,12 +133,20 @@ class Merge(Base):
         # A rename counts with its old path: the publisher passes both names.
         self.assertAction(case(item__files=["docs/guide.md", ".github/workflows/ci.yml"]), "hand-to-human", "tier D")
 
-    def test_contracts_are_tier_b_and_merge_only_with_an_accepted_change_request(self):
-        # Shared rules v3: .msg, .srv and .action are tier B, changed only through a contract change request.
+    def test_contracts_are_tier_c_and_a_change_request_does_not_open_them(self):
+        # #106 at cff1c27: .msg, .srv and .action files stay tier C and human approved, also in v3.
         msg = dict(item__files=["ros2/src/pkg/msg/State.msg"])
-        out = self.assertAction(case(**msg), "comment-only", "contract change request")
-        self.assertEqual(out["tier"], "B")
-        self.assertAction(case(live__contract_change_request_accepted=True, **msg), "merge")
+        for accepted in (False, True):
+            data = case(live__contract_change_request_accepted=accepted, **msg)
+            self.assertEqual(self.assertAction(data, "hand-to-human", "tier C")["tier"], "C")
+        later = activated(base_policy())
+        self.assertAction(case(**msg), "comment-only", "contract change request", policy=later)
+        self.assertAction(case(live__contract_change_request_accepted=True, **msg), "merge", policy=later)
+
+    def test_launch_files_docking_and_the_robot_model_are_tier_c(self):
+        for path in ("ros2/src/pkg/launch/bringup.launch.py", "ros2/src/openamrobot_docking/src/dock.py",
+                     "ros2/src/pkg/urdf/base.urdf.xacro"):
+            self.assertEqual(self.assertAction(case(item__files=[path]), "hand-to-human")["tier"], "C", path)
 
     def test_hardware_repositories_are_tier_c_as_a_whole(self):
         # Shared rules v3 (7 Dec 2026): the hardware repositories stay tier C, electrical and mechanical design.
@@ -140,13 +157,17 @@ class Merge(Base):
             docs = case(item__repository=repo, item__files=["docs/readme.md"], verdict__repository=repo)
             self.assertEqual(self.assertAction(docs, "hand-to-human", "tier C", policy=policy)["tier"], "C")
 
-    def test_firmware_and_hardware_are_tiered_by_path_like_every_repository(self):
+    def test_firmware_is_tier_c_as_a_whole_until_v3_is_activated(self):
         for repo in ("openamr-platform-fw", "openamr-upperbody-fw"):
             policy = base_policy()
             policy["repositories"][repo]["proof_ready"] = True
+            for path in ("docs/readme.md", "app/can/transport.c"):
+                data = case(item__repository=repo, item__files=[path], verdict__repository=repo)
+                self.assertEqual(self.assertAction(data, "hand-to-human", "tier C", policy=policy)["tier"], "C")
+            activated(policy)
             docs = case(item__repository=repo, item__files=["docs/readme.md"], verdict__repository=repo)
             self.assertEqual(self.assertAction(docs, "merge", policy=policy)["tier"], "A")
-            code = case(item__repository=repo, item__files=["firmware/can/transport.c"], verdict__repository=repo)
+            code = case(item__repository=repo, item__files=["app/can/transport.c"], verdict__repository=repo)
             self.assertEqual(self.assertAction(code, "merge", policy=policy)["tier"], "B")
             # The per-repository brake still works when the owner sets it.
             policy["repositories"][repo]["steward"] = "review"
@@ -261,8 +282,9 @@ class Merge(Base):
                           policy=demoting)
         self.assertAction(case(live__workflow_guard="pass", **workflow), "merge", policy=demoting)
         contract = dict(item__files=["ros2/src/pkg/msg/State.msg"], **old_draft)
-        self.assertAction(case(**contract), "comment-only", "without an accepted contract change request")
-        self.assertAction(case(live__contract_change_request_accepted=True, **contract), "merge")
+        self.assertAction(case(live__contract_change_request_accepted=True, **contract), "hand-to-human", "tier C")
+        self.assertAction(case(**contract), "comment-only", "without an accepted contract change request", policy=demoting)
+        self.assertAction(case(live__contract_change_request_accepted=True, **contract), "merge", policy=demoting)
 
     def test_disputed_register_entry_and_freeze_window_wait(self):
         self.assertAction(case(verdict__register_entries=["ESTOP-SCOPE"], live__disputed_entries=["ESTOP-SCOPE", "LIFT"]),
@@ -420,10 +442,11 @@ class ReservedCore(Base):
             self.assertEqual((out["reserved"], out["demoted"], out["urgent"]), (True, False, True), files)
 
     def test_a_safety_keyword_in_a_changed_line_reserves_an_innocent_file(self):
-        data, policy = self.old("openamr-platform-fw", ["firmware/app/loop.c"], item__safety_hits=["e-stop in firmware/app/loop.c"])
+        data, policy = self.old("openamr-platform-fw", ["app/loop.c"], item__safety_hits=["e-stop in app/loop.c"])
         self.assertAction(data, "hand-to-human", "matches a safety keyword", policy=policy)
-        data, policy = self.old("openamr-platform-fw", ["firmware/app/loop.c"])
-        self.assertAction(data, "merge", policy=policy)
+        data, policy = self.old("openamr-platform-fw", ["app/loop.c"])
+        self.assertAction(data, "hand-to-human", "tier C", policy=policy)
+        self.assertAction(data, "merge", policy=activated(policy))
         # The keyword scan is for firmware and hardware repositories; elsewhere the paths decide.
         data, policy = self.old("openamrobot-docs", ["site/build.py"], item__safety_hits=["e-stop in site/build.py"])
         self.assertAction(data, "merge", policy=policy)
@@ -724,6 +747,9 @@ class SafetyMap(Base):
         policy = hl.load_policy(ROOT)
         data = self.firmware(policy)
         out = self.assertAction(data, "hand-to-human", "safety map of this repository is not accepted", policy=policy)
+        self.assertEqual((out["tier"], out["reserved"]), ("C", False))
+        activated(policy)                # the safety map is a brake of its own, whatever the tier
+        out = self.assertAction(data, "hand-to-human", "safety map of this repository is not accepted", policy=policy)
         self.assertEqual((out["tier"], out["reserved"]), ("B", False))
         self.assertAction(self.firmware(policy, verdict__action="close", **{"verdict__class": "already-landed"}),
                           "hand-to-human", "safety map", policy=policy)
@@ -734,7 +760,8 @@ class SafetyMap(Base):
     def test_an_accepted_repository_follows_the_same_rules_as_every_other(self):
         policy = hl.load_policy(ROOT)
         policy["steward"]["reserved"]["safety_map_accepted_repositories"] = [self.FW]
-        self.assertAction(self.firmware(policy), "merge", policy=policy)
+        self.assertAction(self.firmware(policy), "hand-to-human", "tier C", policy=policy)
+        self.assertAction(self.firmware(policy), "merge", policy=activated(policy))
         other = "openamr-upperbody-fw"
         policy["repositories"][other]["proof_ready"] = True
         data = self.firmware(policy, item__repository=other, verdict__repository=other)

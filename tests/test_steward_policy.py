@@ -95,16 +95,17 @@ class StewardSection(unittest.TestCase):
         self.assertEqual(models["reviewer"]["reasoning_effort"], "high")   # the model default is max
         self.assertEqual(models["reviewer"]["service_tier"], "flex")
 
-    def test_firmware_and_hardware_are_tiered_by_path_and_every_repository_is_in_full_scope(self):
-        # Shared rules v3 (7 Dec 2026): ordinary firmware is tier B; the hardware repositories stay tier C.
-        self.assertEqual(POLICY["tiers"]["C"]["repositories"], ["openamr-platform-hw", "openamr-upperbody-hw"])
+    def test_firmware_and_hardware_are_tier_c_and_every_repository_is_in_full_scope(self):
+        # #106 at cff1c27: v3 is a proposal, so all four firmware and hardware repositories are tier C.
+        self.assertEqual(set(POLICY["tiers"]["C"]["repositories"]), {"openamr-platform-fw", "openamr-upperbody-fw",
+                                                                     "openamr-platform-hw", "openamr-upperbody-hw"})
         self.assertEqual(STEWARD["review_only_repositories"], [])
         for name, cfg in POLICY["repositories"].items():
             self.assertEqual(cfg.get("steward"), "full", name)
             self.assertIsInstance(cfg.get("proof_ready"), bool, name)
         tier = lambda path, repo: hl.tier_of(path, repo, POLICY)  # noqa: E731
-        self.assertEqual(tier("docs/build.md", "openamr-platform-fw"), "A")
-        self.assertEqual(tier("firmware/can/transport.c", "openamr-platform-fw"), "B")
+        self.assertEqual(tier("docs/build.md", "openamr-platform-fw"), "C")
+        self.assertEqual(tier("firmware/can/transport.c", "openamr-platform-fw"), "C")
         self.assertEqual(tier("mechanical/cad/chassis/plate.step", "openamr-platform-hw"), "C")
         self.assertEqual(tier("firmware/drive/include/oamr/drive_safety_hooks.h", "openamr-platform-fw"), "C")
         self.assertEqual(tier("boards/nucleo_h723zg/OpenAMRobot.ioc", "openamr-platform-fw"), "C")

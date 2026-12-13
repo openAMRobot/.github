@@ -63,9 +63,9 @@ class Drift(unittest.TestCase):
         self.assertIn("Shared agent rules summary: 1 finding(s) (shared-rules 1)", err)
 
     def test_older_version_fails_with_version_message(self):
-        old = self.shared.replace("SHARED RULES v2", "SHARED RULES v1")
+        old = self.shared.replace("SHARED RULES v3", "SHARED RULES v2")
         self.repo("a", old)
-        self.assertIn("shared block is v1, canonical is v2", self.run_main("--root", self.tmp.name)[1])
+        self.assertIn("shared block is v2, canonical is v3", self.run_main("--root", self.tmp.name)[1])
 
     def test_line_limit_and_claude_import(self):
         self.repo("long", self.shared + "x\n" * 120)

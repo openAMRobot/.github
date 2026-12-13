@@ -1,8 +1,6 @@
 # STATE
 
-Read this file before any work in this repository and update it in the same PR as the work.
-The PR evidence check fails when STATE.md exists and a PR neither updates it nor says
-"no change" with a reason. Keep it under 60 lines; facts only, each with a date or SHA.
+Read this file before any work in this repository and update it in the same PR as the work. The PR evidence check fails when STATE.md exists and a PR neither updates it nor says "no change" with a reason. Keep it under 60 lines; facts only, each with a date or SHA.
 
 ## Repository
 
@@ -37,18 +35,21 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Steward part A: inventory, queue, decision record, context pack, proof comparison (shadow mode) | local branch steward/part-a, on top of steward/v3-adapted | draft: 63 new tests; inventory and context pack read all 15 repositories (2026-12-12), proof comparison tried on one local merge of this repository. Not verified: verify.sh on the 15 default branches, so proof_ready is true only for this repository | proof runs on the 15 default branches in a clean Linux runner; then the shadow run that calls the models and the gate |
 | Steward shadow run | local branch steward/part-a | draft: snapshot, live facts, orchestration and report, tested with invented model answers; the 20 items of the 2026-12-12 queue were prepared from live data (about 335,000 tokens). Tier text of the model prompts brought to shared rules v3. Not verified: any real model call, the judgement of the models, rule cards (Prompt F, not built), a proof inside the run | AWS access test; then the first real shadow run |
 | Steward shadow comparison | local branch steward/part-a | draft: compares shadow decisions with what people did; tested on a fake history, and the reading of outcomes checked on 8 finished items of the live repositories with invented decisions (2026-12-12). Not verified: any real decision, because no model has judged yet. No threshold for "good enough" is set | the first real shadow run; then the owner sets how much evidence switches tier A on |
+| Steward, synced to #106 at cff1c27 (v3 as a proposal) | local branch steward/on-106-cff1c27 | draft: effective tiers of #106 taken over: firmware repositories, launch files, robot model, docking and contracts are tier C again, so the steward hands them to people; the model prompt lists the same tiers; tests show the steward guards also hold when v3 is activated (2026-12-13) | #106 merged first |
+| Policy v3 / shared block v3 (RC2-G06) | #106 (harness/rc2-agent-autonomy) | draft, stage 1 policy only, merged main b3002a1 (2026-12-12); no new permission active | CI owner and software lead review; firmware owner verifies safety_paths patterns |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
 ## RC.2 ownership handoff
 
-The 7 December decision recorded in #107 assigns CI, release and QA to
-`KARTHIKEYAN124`. Watchdog workflow-policy findings and audit prefixes
-`CI` and `PR` resolve through `ci-owner` and will route to this account
-when the updated maintainer map is deployed.
+The 7 December decision recorded in #107 assigns CI, release and QA to `KARTHIKEYAN124`. Watchdog workflow-policy findings and audit prefixes `CI` and `PR` resolve through `ci-owner` and will route to this account when the updated maintainer map is deployed.
 
-The maintainer map names the electrical owner and platform lead for both
-firmware repositories. The repositories' own CODEOWNERS files and effective
-GitHub permissions are separate rollout checks.
+The maintainer map names the electrical owner and platform lead for both firmware repositories. The repositories' own CODEOWNERS files and effective GitHub permissions are separate rollout checks.
+
+## Policy v3 rollout and rollback (#106, 2026-12-12)
+
+- Stage 1 policy (#106): v3 text, every expanded authority marked inactive until enforcement (stage 2) and activation (stage 3) are approved; `harness/policy.yaml` tiers, enrolment and merge_gate unchanged, v3 kept in `proposed_v3` (read by no tool, `tests/test_policy_v3_inactive.py`). Effective rule: `tools/harness_merge_gate.py`, tier A only.
+- Stage 2 enforcement (separate PR): tier B in the merge gate, independent agent review, firmware required status contexts (TODO: firmware `build` stays false until they exist), [SAFETY-PROPOSAL] handling in check_pr_evidence.py once rulesets require two human approvals. Stage 3 activation: repository by repository after stage 2 validation; order of rollout/README.md; each repository adopts block v3 in its AGENTS.md.
+- Rollback: revert the activating PR (or set the repository's `build: false` in policy.yaml), restore block v2 in the affected AGENTS.md; stage 1 alone needs no rollback because nothing it adds is read by a tool.
 
 ## Decisions this repository implements
 

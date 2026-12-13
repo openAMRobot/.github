@@ -53,7 +53,10 @@ decision. A text check proves textual consistency, never mechanical, electrical 
 - Safety-critical logic (E-stop, brake, contactor, watchdog, motor control and enable, power,
   charge-inhibit, fault reaction, lift permit, limits) is drafted by an agent only as a
   [SAFETY-PROPOSAL] draft PR and is never merged by an agent. Other firmware is ordinary code.
-  [check: check_pr_evidence.py reports a safety-path change] [human: electrical owner, platform lead]
+  Both authorities are inactive until enforcement (stage 2) and activation (stage 3) are approved. Until then no agent authors or modifies
+  E-stop, brake, contactor, watchdog, motor-enable or charge-inhibit logic; agents report the
+  need in an issue. [check: check_pr_evidence.py fails a safety-path change whose AI disclosure
+  is not None] [human: electrical owner, platform lead]
 - A safety-path change needs two human approvals including the platform lead. The check only
   reports "safety path touched, two human approvals required" and that reviewers are requested;
   approvals are a ruleset requirement. [human: platform lead and one more maintainer]
@@ -81,7 +84,9 @@ decision. A text check proves textual consistency, never mechanical, electrical 
 - A failed precondition (repository, branch, SHA, access, source) stops the task. Report the
   command, the error and the next step; never work around it. [template: agent-prompts/]
 - Never force-push, change settings, weaken a check or invent a result. An agent merges only
-  through the harness merge gate, on green required checks, and never a safety path. [human: ruleset]
+  through the harness merge gate, on green required checks, and never a safety path. Merge of
+  anything above tier A is inactive until enforcement (stage 2) and activation (stage 3) are approved; the effective rule
+  is tools/harness_merge_gate.py (tier A only, harness stage 4). [human: ruleset]
 
 ## Learning
 - Every agent or process mistake gets an issue labelled harness. [template: harness mistake form]

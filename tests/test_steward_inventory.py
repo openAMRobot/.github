@@ -406,6 +406,8 @@ class Queue(unittest.TestCase):
         self.assertEqual(queue(fake, [FW])[0]["group"], "handover-prs")
         accepted = policy()
         accepted["steward"]["reserved"]["safety_map_accepted_repositories"] = [FW]
+        self.assertEqual(queue(fake, [FW], accepted)[0]["group"], "handover-prs")      # still tier C (#106, stage 1)
+        accepted["tiers"]["C"]["repositories"].remove(FW)
         self.assertEqual(queue(fake, [FW], accepted)[0]["group"], "actionable-prs")
 
     def test_held_stopped_and_opted_out_items_are_never_queued(self):
