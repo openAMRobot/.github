@@ -31,6 +31,7 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Profile robot prices (6 Dec 2026) | claude/profile-prices-2026-12-06 | draft PR | owner adopt; list plus 500 (NVIDIA cost), December founder price 20% off the new list |
 | Contributor recruitment (6 Dec 2026) | claude/contributors-2026-12-06 | draft PR | owner adopt; profile Join the team section, compact support block, CONTRIBUTING start-here and full area table |
 | Stale drafts OD-1/OD-2 plan (directive R3, 13 Dec 2026) | steward/r3-stale-draft-od1 | tools/steward_stale.py, tools/steward_stale.yaml, tests/test_steward_stale.py; report and plan only, proposed and inactive, no GitHub write, no policy or tier change | CI owner and platform lead decide whether to land the parameters in harness/policy.yaml and add a workflow |
+| COLOUR-SCHEME (Product Owner decision of 14 Dec 2026) | claude/eloquent-archimedes-v1fmlf | draft PR: decisions.yaml entry and source PO-decision-2026-12-14, pattern test; decided, enters the hardware package with the next run (rev23 drawings and BOM keep the old finishes) | platform lead adopt; consumers: openamrobot-docs finish.json, platform-sw and upperbody-sw visual materials (same branch) |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
 ## RC.2 ownership handoff

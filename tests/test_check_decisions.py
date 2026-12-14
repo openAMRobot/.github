@@ -368,6 +368,19 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("docs/a.md", "Maximum assembled height 1700 mm, not a shoulder height.\n",
                                   "openamrobot-docs"), [])
 
+    def test_colour_scheme_of_14_december(self):
+        # Product Owner decision of 14 Dec 2026: target look, not yet in the rev23 drawings and BOM, no paint code chosen.
+        (d,) = [d for d in self.decisions if d["id"] == "COLOUR-SCHEME"]
+        self.assertEqual(str(d["date"]), "2026-12-14")
+        self.assertTrue(any("enters the hardware package with the next hardware run" in v for v in d["values"]))
+        repo = "openamrobot-docs"
+        self.assertEqual(self.ids("docs/a.md", "The colour scheme is already in the drawings of rev23.\n", repo), ["COLOUR-SCHEME"])
+        self.assertEqual(self.ids("docs/a.md", "The colour scheme is not yet in the drawings and BOM.\n", repo), [])
+        self.assertEqual(self.ids("docs/a.md", "Colour scheme: side panels RAL 9005 matt.\n", repo), ["COLOUR-SCHEME"])
+        self.assertEqual(self.ids("docs/a.md", "Colour scheme: side panels black #2A2C2F, matt.\n", repo), [])
+        self.assertEqual(self.ids("docs/a.md", "Colour scheme: rev23 still carries RAL 9016 white.\n", repo), [])
+        self.assertEqual(self.ids("docs/a.md", "The colour scheme is already in the drawings.\n", "openamrobot-ui"), [])
+
     def test_superseded_mast_entries(self):
         cases = {
             "Shoulder-axis installation height 1350 mm.\n": ["MAST-INSTALL-HEIGHT"],

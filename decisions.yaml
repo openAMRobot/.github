@@ -185,6 +185,9 @@ sources:
   DOCK-WP:
     title: 2.0 docking work package
     evidence: plan-set work package, not held in any repository
+  PO-decision-2026-12-14:
+    title: "Product Owner decision of 14 December 2026: colour scheme of the robot (target look, shown on the roadmap; not yet in the rev23 drawings and BOM)"
+    evidence: decision record, not held in any repository; provenance only, CI never reads it
 
 # Never scanned: this register, checker fixtures, change logs and the Watchdog guide
 # (WATCHDOG.md quotes findings and its accepted-words table is generated from this register).
@@ -1838,4 +1841,40 @@ decisions:
     verification:
       machine: a mass presented as verified, final or released
       human: {reviewer: robot-description-owner, evidence: "the unique physical-instance mass ledger signed by the mechanical owner, the regenerated mass export, a double-count regression test and the weighed robot"}
+    owner: platform-lead
+
+  - id: COLOUR-SCHEME
+    title: Colour scheme of the robot (target look)
+    summary: "Target look: side panels black, cover and panels satin aluminium, inside brand orange; not yet in rev23 drawings/BOM."
+    fix_hint: "Show the 14 Dec 2026 scheme as the target look, not as the hardware package; one orange (#FF9500); no RAL codes."
+    kind: configuration
+    status: recorded
+    values:
+      - "state: decided 14 Dec 2026; enters the hardware package with the next hardware run. The drawings and the BOM of rev23 still carry the old finishes"
+      - "outside: side panels black #2A2C2F, matt; cover COV-01 with its two flanges, front panel and rear panel satin, the colour of the anodised aluminium profile of the lift, #C9CDD1"
+      - "outside printed parts (lift foot cover, upper body parts, tablet and camera parts): black #2A2C2F as today, with the existing orange latches and accents"
+      - "arms, lift profiles, wheels and buttons: unchanged"
+      - "logo on the chest: orange, from the logo file the repository already holds, not redrawn or restyled"
+      - "inside (under the cover): every sheet metal part mounted on the base plate (arch, electronics bridge ELB-01, wheel brackets, rear tower wall, corner supports, battery holder parts, every other steel bracket inside) and every 3D printed part (cartridges, sensor holders, cable guides, clamps, the lower panel of option B, every other printed part) is orange; the base plate keeps its finish"
+      - "purchased components keep their own colour"
+      - "one orange everywhere: the brand orange of the site stylesheet (openamrobot-docs docs/stylesheets/brand.css --botshare-orange, #FF9500)"
+      - "no RAL or other paint code is chosen yet; none is printed"
+      - "consumers: openamrobot-docs roadmap model (model/finish.json, one rule per part class: outside sheet, inside sheet, inside printed, outside printed), visual mesh materials of openamr-platform-sw and openamr-upperbody-sw; collision geometry is not affected"
+    unit: none
+    date: 2026-12-14
+    review_by: 2027-01-25
+    source: {document: PO-decision-2026-12-14, item: "colour scheme (outside, inside, colours, where it goes)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.json", "**/*.urdf", "**/*.xacro"]
+    check:
+      - pattern: '(?P<found>\bcolou?r scheme\b[^\n]{0,80}\b(?:is|are) (?:already )?(?:in|part of) the (?:hardware package|drawings|BOM)\b)'
+        unless: '\bnot\b|\bnext\b|\bnever\b'
+        message: the colour scheme of 14 Dec 2026 is the target look; it enters the drawings and the BOM with the next hardware run (COLOUR-SCHEME)
+      - pattern: '(?P<found>\bcolou?r scheme\b[^\n]{0,80}\bRAL ?\d{4}\b|\bRAL ?\d{4}\b[^\n]{0,80}\bcolou?r scheme\b)'
+        unless: 'supersed|historical|\bold\b|earlier|previous|\bwas\b|\bnot\b|rev23'
+        message: no paint code is chosen for the colour scheme of 14 Dec 2026; give sRGB values only (COLOUR-SCHEME)
+    verification:
+      machine: the colour scheme presented as already in the hardware package, or given with a RAL code
+      human: {reviewer: platform-lead, evidence: "the drawings and the BOM of the next hardware run with the finishes of the scheme, and the chosen paint codes"}
     owner: platform-lead

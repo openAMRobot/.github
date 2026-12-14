@@ -172,6 +172,7 @@ identical to the register.
 | UI-LINK-LOSS | recorded | `not`, `never`, `no` |
 | UPPERBODY-CONTROLLER | recorded | *the SICK IME12-04BNSZC0S stop sensors are NPN, normally open, 10 to 30 V*: `supersed (superseded, supersedes)`, `historical`, `was`, `not`, `earlier`, `previous`, `wrong`<br>*the lift is driven by CTL-017, a separate upper-body controller on CAN3*: `supersed (superseded, supersedes)`, `historical`, `was`, `not`, `earlier`, `previous` |
 | MASS-LEDGER | recorded | `not`, `no`, `estimate`, `ledger`, `until`, `pending`, `to be`, `wait` |
+| COLOUR-SCHEME | recorded | *the colour scheme of 14 Dec 2026 is the target look; it enters the drawings and the BOM with the next hardware run*: `not`, `next`, `never`<br>*no paint code is chosen for the colour scheme of 14 Dec 2026; give sRGB values only*: `supersed (superseded, supersedes)`, `historical`, `old`, `earlier`, `previous`, `was`, `not`, `rev23` |
 <!-- END ACCEPTED WORDS -->
 
 ## Approved public contacts
