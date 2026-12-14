@@ -137,6 +137,49 @@ The rule warns until each repository requires it. Issue "[harness] Decisions imp
 
 Scheduled workflows run from the default branch and are attributed to the person who last changed the cron lines; the action refuses bot actors. Keep cron changes in human-authored PRs.
 
+## The steward (Autopilot): first parts, all switches off
+
+The steward takes every open pull request and issue to an end state: merged, closed with a reason, or moving with a recorded next step. Three models on Amazon Bedrock judge (Kimi K3 reviews, gpt-oss-120b verifies, Claude Fable 5.2 decides); deterministic code decides what may be written. This repository holds its first three parts. Nothing runs them yet: there is no steward workflow, and every switch is unset.
+
+| Part | File | What it does |
+|---|---|---|
+| Policy | `harness/policy.yaml`, section `steward` | switches, stage 5, age bands (under 14 days review only; 14 days and older tier A and B; 30 days and older all queued), notice windows (24 h merge, 48 h close), caps, queue lanes, hard merge and close conditions, the three Bedrock model IDs |
+| Inventory and queue | `tools/steward_inventory.py` | reads every open pull request and issue of the enrolled repositories with GET requests only (any other method is refused in code) and picks at most 20 a day for the models; a fact that could not be read is left out, so the gate waits; an item judged before comes back only after a push, a person's activity, a label change or an age limit |
+| Decision record | `harness/steward/decision_record.schema.json`, `tools/steward_record.py` | one JSON file per item and run: the facts read, every step with its reasons, the action the gate planned, and the code and policy that decided. The schema accepts only the mode `shadow` and the executed action `none`. The records are the steward's memory while it posts no comments |
+| Staleness | `tools/steward_staleness.py` | per pull request, with git only: does it apply to today's default branch, has it landed (the merged tree equals the default branch tree, which also holds after a squash merge), which files are gone, is it stacked on another branch |
+| Context pack | `tools/steward_context.py` | per repository, with GET requests and bare clones only: the staleness record of every open pull request, merges of the last 30 days by top-level path, the paths changed most, the newest finished run of every active workflow on the default branch, open items that share a path, and the register entries that apply. A part that could not be read is left out and named |
+| Proof comparison | `tools/steward_proof.py` | compares two `rollout/verify.sh` runs, today's default branch and the merge of the pull request onto it. It refuses runs of any other commit, names every test that ran before and no longer runs (also when the count is equal), and `plan` lists which pull requests need a proof. It runs no code itself |
+| Shadow run | `tools/steward_shadow.py`, `tools/steward_snapshot.py`, `tools/steward_live.py` | takes the queue through the three models and the gate and records what the steward would have done. The snapshot is the frozen public text the models read; the live facts are read again after they answer. It runs the gate at stage 0 whatever the variables say, needs `HARNESS_ENABLED`, `AUTOPILOT_ENABLED`, prices, a spending limit, a ledger and the confidential names before any model call, and ends when a provider fails, the limit refuses a call or the time is up. `--prepare-only` builds the snapshots without a model |
+| Shadow comparison | `tools/steward_shadow_compare.py` | reads the decision records of earlier shadow runs and, with GET requests only, what people did with the same items afterwards: merged, closed, reverted, changed first, or still open. It counts agreement and disagreement per tier and per repository, once for what the models proposed and once for what the rules would have allowed, and lists every disagreement for a person to read. The first decision that would have ended an item counts, so a later, more careful answer does not hide it. It gives counts, never a pass |
+| Verdict | `harness/steward/verdict.schema.json`, `tools/steward_verdict.py` | the judge's answer as closed JSON; rejected when it cites evidence that is not in the snapshot, when the action does not fit the class, or when a close has no destination for every valuable part. An invalid verdict becomes a hand-over to a person |
+| Gate | `tools/steward_gate.py` | a pure function from verdict, tier, age, staleness, proof, live checks, labels, notices, switches and caps to one action. Items under 14 days, anything labelled `hold`, fresh tier C and D items and the reserved core are never merged or closed by the steward. Missing evidence is not permission: every fact the gate needs is named with its type; a fact that is missing, mistyped, read incompletely or older than `live_facts.max_age_minutes` makes the gate wait. In a dry run `action` is `none` and `planned_action` holds the plan |
+| Reserved keywords | `harness/steward/reserved_keywords.yaml`, `tools/steward_keywords.py` | a changed line of code or configuration that matches a safety keyword makes the pull request reserved for people, whatever the file is called; removed lines count; a line too long to scan is reported as a hit of its own |
+| Three-model review | `tools/steward_review.py`, `harness/steward/prompts/`, `harness/steward/review.schema.json`, `harness/steward/verification.schema.json` | builds the three requests, the verifier's evidence pack and the checks of every answer; one repeat after an invalid answer; a refusal or a second invalid answer goes to a person |
+| Model calls and spending limit | `tools/steward_models.py`, `tools/steward_budget.py` | the only way to a model. Before every call and every retry the worst case is reserved in one ledger; a call that does not fit, a missing price and a missing ledger refuse. Text with a credential or a confidential name (`STEWARD_BLOCKED_TERMS`) is never sent. Every attempt is one line in the evidence file, without prompt text |
+| Workflow | `.github/workflows/steward-bedrock.yml` | started by hand from `main`: `smoke`, `first-run` (at most 5 items), `pilot` (at most 25). Reads with GET only and writes nothing but its summary and artifacts; the records of earlier runs are its memory |
+
+Rules the gate enforces that GitHub does not: no default branch requires its test job today, so the gate itself needs a proof (`rollout/verify.sh` PASS on today's default branch and on the merged tree, executed tests not lower and above zero) and reads the status checks the branch ruleset requires. A repository merges only after `proof_ready: true` is set for it in a reviewed PR.
+
+Who decides what (owner decisions of 5 Dec 2026 as adapted to #106 at cff1c27, where v3 is a proposal and gives no new permission; `harness/policy.yaml` section `steward`). Every steward switch is off. Today an agent merges tier A only; tier B is eligibility, shown in shadow mode, until the stages of #106 are approved. An agent merges only through the harness merge gate, on green required checks, and never a tier C or D path; for the steward that merge gate is `tools/steward_gate.py` (stage 5):
+
+| Item | The steward |
+|---|---|
+| Tier A or B, 14 days old or more | finishes it: fix, merge, salvage, close |
+| Tier C or D, at any age, draft or not | reviews it and hands it to the named people. The 5 Dec rule that made old tier C and D drafts tier B is switched off by shared rules v3 (`stale_drafts.demote_tiers` is empty); the platform lead can switch it back on |
+| Reserved core: safety paths and safety keywords, the steward's own authority (`harness/`, `tools/`, rules, CODEOWNERS, maintainers), legal texts, the register | reviews, drafts, hands over; urgent from 21 days. Never merges, never authors |
+| Firmware and hardware repositories | tier C as a whole: people decide. When the v3 proposal is activated, ordinary firmware becomes tier B and its safety-related paths stay reserved; even then, until the electrical owner has accepted the safety map of a repository (`reserved.safety_map_accepted_repositories`), the steward reviews and hands over there and finishes nothing |
+| A pull request whose author has no confirmed write access to the repository (denied, unknown or revoked, read when the action is taken) | reviews and proves it; a maintainer presses merge (legal acceptance) |
+| A repository where the steward has no review exception yet (not qualified for steward merges) | reviews and proves the pull request, then hands it over as ready; a code owner approves and merges. Three such merges without a change or a revert qualify the repository |
+| A close | bound to today's default branch and, for an issue, to the revision the notice was posted for; a duplicate closes only on the one canonical issue the verdict names |
+| Its own pull requests | merges them only when the two other models both pass them; the author model has no vote |
+| A workflow change | merges only when the workflow guard passed |
+| A `.msg`, `.srv` or `.action` change | tier C: people decide, also with an accepted contract change request |
+| A new controlling document (truth path) | archives the old one, updates the register and every repository within 24 hours; safety consumers go to people as urgent |
+
+Switches (repository variables, all unset): `AUTOPILOT_ENABLED`, `AUTOPILOT_STAGE` (5 allows writes), `AUTOPILOT_STOP_REPOS`, `AUTOPILOT_BYPASS_REPOS`, `AUTOPILOT_COMMENT`, `AUTOPILOT_CLOSE`, `AUTOPILOT_MERGE` (`A` or `AB`), `AUTOPILOT_SALVAGE_PR`, `AUTOPILOT_ISSUE_PR`, `AUTOPILOT_IMPROVE`, `AUTOPILOT_TRUTH`, `AUTOPILOT_TRUTH_MODELS`. Amazon Bedrock and the spending limit have their own names, listed at the top of `.github/workflows/steward-bedrock.yml`. `HARNESS_ENABLED` stays the stop for everything.
+
+Autonomous merge and close also need two things only the owner can give: shared rules v3 with the steward delegation (v2 says "Never merge"), and the steward App as a bypass actor "for pull requests only" on each default-branch ruleset (every branch requires a code-owner approval).
+
 ## Stopping it
 
 `HARNESS_ENABLED` not `true` stops everything; a lower `HARNESS_STAGE` stops one capability; `HARNESS_PUBLISH` unset turns every run into a dry run; `build: false` or `review: false` in policy.yaml stops one repository; `no-ai` stops one issue or PR; suspending the App installation stops every write at once.
@@ -174,6 +217,7 @@ Fifteen repositories are enrolled in `harness/policy.yaml` (review and build fla
 | `harness/evals/` | the 20 behaviour evaluations and their record |
 | `harness/claude/settings.json`, `harness/claude/hooks/guard_tool.py` | Claude Code tool permissions and the enforcing hook |
 | `tools/harness_*.py`, `tools/decision_impact.py`, `tools/decision_followup.py` | selection, inputs, guard, publish, review queue, merge gate, decisions impact, decision follow-up |
+| `tools/steward_staleness.py`, `tools/steward_verdict.py`, `tools/steward_gate.py`, `tools/steward_keywords.py`, `tools/steward_review.py`, `tools/steward_models.py`, `tools/steward_budget.py`, `harness/steward/` | the steward: staleness analysis, verdict validation, action gate, safety keywords, three-model review, Bedrock model calls, spending limit |
 | `rollout/workflows/harness-run.yml`, `harness-merge.yml` | the workflows, design until activation |
 | `.claude-plugin/marketplace.json` | plugin marketplace for local Claude Code |
 
