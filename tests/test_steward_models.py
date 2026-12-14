@@ -192,6 +192,29 @@ class StewardModelsTest(unittest.TestCase):
             self.assertNotIn(key, str(caught.exception))
         self.assertEqual((client.calls, st.ledger.status()["committed"]), ([], 0))
 
+    def test_a_whole_body_is_checked_before_it_is_sent(self):
+        class Client:
+            def invoke_model(self, **request):
+                raise AssertionError("sent")
+        st = self.steward(Client())
+        st.blocked = ("fixturecorp",)
+        key = "AKIA" + "ABCDEFGHIJKLMNOP"
+        for text in (f"see {key}", "for Fixture\nCorp", "FIXTURE_CORP"):
+            body = {"messages": [{"role": "user", "content": [{"type": "text", "text": text}]}], "max_tokens": 5}
+            with self.subTest(text=text), self.assertRaises(sm.PromptRefused):
+                st.invoke("kimi", body)
+        for limit in (None, 0, -1, "5", True):
+            with self.assertRaises(sm.ModelConfigError):
+                st.invoke("kimi", {"messages": [], "max_tokens": limit})
+        self.assertEqual(st.ledger.status()["committed"], 0)
+
+    def test_confidential_names_come_one_per_line_and_are_not_too_short(self):
+        self.assertEqual(sm.blocked_terms({"STEWARD_BLOCKED_TERMS": " Fixture Corp \n\nOther-Name\n"}), ("fixturecorp", "othername"))
+        self.assertEqual(sm.blocked_terms({}), ())
+        with self.assertRaises(sm.ModelConfigError) as caught:
+            sm.blocked_terms({"STEWARD_BLOCKED_TERMS": "Fixture Corp\nQ-Z"})
+        self.assertNotIn("Q-Z", str(caught.exception))
+
     def test_the_aws_library_never_retries_by_itself(self):
         seen = {}
         boto3, config = types.ModuleType("boto3"), types.ModuleType("botocore.config")

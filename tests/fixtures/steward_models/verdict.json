@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "repository": "openamrobot-docs",
+  "kind": "pr",
+  "number": 12,
+  "head_sha": "3f9c2b7a1d4e5f60718293a4b5c6d7e8f9012345",
+  "evidence": [
+    {
+      "id": "E1",
+      "source": "diff",
+      "ref": "docs/quickstart.md:13",
+      "quote": "+Run `python3 tools/build_site.py` from the repository root."
+    },
+    {
+      "id": "E2",
+      "source": "diff",
+      "ref": "tests/test_quickstart.py:10",
+      "quote": "def test_every_named_script_exists(self):"
+    },
+    {
+      "id": "E3",
+      "source": "diff",
+      "ref": "tests/test_quickstart.py:11",
+      "quote": "(ROOT / \"docs\" / \"quickstart.md\").read_text()"
+    },
+    {
+      "id": "E4",
+      "source": "staleness",
+      "ref": "snapshot.staleness",
+      "quote": "applies: clean"
+    },
+    {
+      "id": "E5",
+      "source": "proof",
+      "ref": "snapshot.proof.merged",
+      "quote": "result: PASS\ntests_executed: 41"
+    },
+    {
+      "id": "E6",
+      "source": "thread",
+      "ref": "comment by docs-maintainer",
+      "quote": "The script was renamed to tools/build_site.py in pull request 7."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "minor",
+      "origin": "reviewer",
+      "status": "confirmed",
+      "evidence_ids": [
+        "E3"
+      ],
+      "text": "The test reads the page without naming an encoding.",
+      "reason": "The call is in the diff as quoted, and both reviews agree."
+    }
+  ],
+  "disagreements": [],
+  "value_units": [
+    {
+      "id": "U1",
+      "kind": "documentation",
+      "summary": "The quick start names the script that exists.",
+      "destination": "open-pr",
+      "destination_ref": "this pull request",
+      "evidence_ids": [
+        "E1",
+        "E6"
+      ]
+    },
+    {
+      "id": "U2",
+      "kind": "test",
+      "summary": "A test that fails when the quick start names a missing script.",
+      "destination": "open-pr",
+      "destination_ref": "this pull request",
+      "evidence_ids": [
+        "E2"
+      ]
+    }
+  ],
+  "decisions_impact": "none",
+  "register_entries": [],
+  "restores_removed_code": false,
+  "contradicts_decision": false,
+  "reverses_newer_work": false,
+  "depends_on": [],
+  "required_fixes": [],
+  "class": "current",
+  "action": "merge",
+  "confidence": "high",
+  "human_question": null,
+  "comment": "Current: applies cleanly and passes on today's default branch; next step is the merge notice.\n\n1. tests/test_quickstart.py line 11 (minor): read_text has no encoding. Pass encoding=\"utf-8\".\n\nNot verified: nothing on hardware, this is documentation and a test."
+}
