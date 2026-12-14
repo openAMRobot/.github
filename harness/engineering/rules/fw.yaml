@@ -1,0 +1,2177 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group FW
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/FW.yaml
+  sha256: 213c15f03eb8f027cffbf19d5c30b6a218ffa6548c372a22e3bd64a24e3a258c
+count: 25
+records:
+- id: ENG-FW-001
+  record_type: proposed
+  title: Linker map budget per memory region
+  statement: Each firmware image publishes its linker map and the linker memory usage table. Use of FLASH and of every RAM region (DTCMRAM, RAM_D1, RAM_D2, RAM_D3, BACKUP_SRAM on the H723; FLASH and RAM on the G474) is recorded per preset and compared with the budget that the electrical owner records for that region. A region with no recorded budget is NOT_MEASURED against budget, never PASS.
+  domain: firmware
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: first sentence, RAM/flash <=80%; Linker map
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Firmware sentence (PT.20 to PT.26)
+  - ref: 'openamr-platform-fw PR #88 head'
+    revision: ccabdd1f299a392f6dba36ea52b4aa5f8d0478b3
+    location: CI job 145361626705, linker memory usage table
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - K12
+    - Q04-3
+    companion_refs:
+    - S7
+    - PT
+    note: 'Threshold relation (refines K12, Q04-3): existing 100 % of the budget or less; candidate 80 % per memory region. No budget per region exists; the owner sets it.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - boards/stm32/OpenAMRobot/STM32H723xG_flash.ld
+    - firmware/ctl017/board/nucleo_g474re/stm32g474re_flash.ld
+    artifacts:
+    - build/<preset>/OpenAMRobot.map
+    - build/<preset>/size.txt
+    - ctl017.map
+  exclusions:
+  - vendored HAL and CMSIS are counted in the totals but not attributed to an owner
+  - Debug presets are reported, not budgeted
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K200
+    formula: used_bytes / region_length, per memory region and per preset
+    denominator: LENGTH of the region in the linker script MEMORY block
+    unit: '%'
+  verification:
+    method: static_check
+    tool: arm-none-eabi-ld --print-memory-usage (already in cmake/gcc-arm-none-eabi.cmake), arm-none-eabi-size
+    tool_version: gcc-arm-none-eabi 13.2.rel1 (Ubuntu 15:13.2.rel1-2), binutils 2.42, as pinned in firmware-stm32.yml
+    license: GPL-3.0-or-later (binutils)
+    command: cmake --preset zltech_canopen-micro-ROS-Release && cmake --build --preset zltech_canopen-micro-ROS-Release 2>&1 | tee build.log; grep -A9 'Memory region' build.log
+    fixture: release presets of both drive profiles with and without micro-ROS; CTL-017 MinSizeRel
+  thresholds:
+    minimum: null
+    target: 80
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '80 % is a candidate. Measured 4 Dec 2026 on PR #88 ccabdd1: micro-ROS release image FLASH 21.05 %, DTCMRAM 84.42 % (above the candidate), RAM_D1 0 %. The owner sets one budget per region after deciding where the micro-ROS arena lives.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: memory usage table and map attached to the CI run
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report per region in the scorecard. Growth above the recorded budget, or a jump of more than 8 KB in one PR, is flagged to the electrical owner with the map diff.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Remove the report step from the workflow; no product code changes.
+  notes: 'Total RAM across regions hides a full DTCM region: the same image uses 21.8 % of all RAM and 84.4 % of DTCM.'
+- id: ENG-FW-002
+  record_type: proposed
+  title: Static worst-case stack depth of the main stack
+  statement: For every image the worst-case depth of the main stack (thread mode plus the deepest interrupt chain that can nest on it) is computed from the compiler stack-usage files and the call graph and compared with the reserved size (_Min_Stack_Size). Recursion and indirect calls that the tool cannot resolve are listed, not ignored. There are no RTOS tasks on any inspected head, so the per-task target applies to the one main stack until an RTOS is introduced.
+  domain: firmware
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: per-task stack <=75%; stack watermark
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Firmware sentence (PT.20 to PT.26)
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: boards/stm32/OpenAMRobot/cmake/gcc-arm-none-eabi.cmake line 29 (-fstack-usage); STM32H723xG_flash.ld _Min_Stack_Size = 0x1000
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+    - PT
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - boards/stm32/**
+    - firmware/**
+    artifacts:
+    - build/<preset>/**/*.su
+    - build/<preset>/OpenAMRobot.map
+  exclusions:
+  - vendored HAL functions are included in the call graph
+  - Teensy Gate A image is out of scope
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K201
+    formula: worst_case_depth_bytes / reserved_stack_bytes
+    denominator: _Min_Stack_Size of the linker script (4096 bytes on the H723 heads read)
+    unit: '%'
+  verification:
+    method: analysis
+    tool: GCC -fstack-usage and -fcallgraph-info=su, summed by puncover or an own script
+    tool_version: GCC 13.2 (pinned in CI); puncover 0.4.x
+    license: GPL-3.0-or-later (GCC); MIT (puncover)
+    command: cmake --build --preset <preset> -- && python3 -m puncover --elf_file build/<preset>/OpenAMRobot.elf --build_dir build/<preset> --src_root . (report mode)
+    fixture: release presets; interrupt priorities taken from the .ioc NVIC table
+  thresholds:
+    minimum: null
+    target: 75
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '75 % is a candidate. No stack analysis exists today: -fstack-usage is set but the .su files are not collected or uploaded.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: stack report (per entry point, unresolved calls listed) attached to the CI run
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report only. A computed depth above the reserve is a finding for the electrical owner; the static figure never replaces the watermark of ENG-FW-003.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Drop the report step; the compiler flag is already present and harmless.
+- id: ENG-FW-003
+  record_type: proposed
+  title: Stack high-water mark measured on the target
+  statement: Before a release, the main stack (and every task stack if an RTOS is added) is filled with a known pattern at start-up and its high-water mark is read after the defined bench scenarios, including the fault-injection set. The record names image hash, scenario list and duration.
+  domain: firmware
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: stack watermark; No simulated evidence substituted for bench acceptance
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - boards/stm32/**
+    - firmware/ctl017/board/**
+    artifacts:
+    - bench record with stack high-water mark
+  exclusions:
+  - 'host and Renode runs do not count: stack use depends on the target ABI and on real interrupt timing'
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - bench
+    - release
+  measurement:
+    metric: K202
+    formula: (reserved_stack_bytes - untouched_pattern_bytes) / reserved_stack_bytes
+    denominator: reserved stack size in the linker script
+    unit: '%'
+  verification:
+    method: bench_test
+    tool: pattern fill in start-up code read through the diagnostics UART or a debugger memory dump (STM32CubeProgrammer CLI or OpenOCD)
+    tool_version: OpenOCD 0.12
+    license: GPL-2.0-or-later (OpenOCD)
+    command: openocd -f board/st_nucleo_h7.cfg -c 'init; halt; dump_image stack.bin 0x2001F000 0x1000; resume; exit' (read-only dump, performed by a person at the bench)
+    fixture: the bench scenario list of SK-FW-06, run for at least 30 minutes
+  thresholds:
+    minimum: null
+    target: 75
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Candidate. Needs the first bench record. The pattern fill is ordinary firmware; the bench session is human-run.
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: bench record signed by the electrical owner
+  cadence: per_release
+  owner: electrical-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: 'Missing record: NOT_MEASURED and a release hold for the physical claim. The Steward only checks that the record exists and names the same image hash as the CI artifact.'
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: 'None needed: a record is added or not.'
+- id: ENG-FW-004
+  record_type: proposed
+  title: Control tick deadline and execution time
+  statement: The 20 ms drive control tick (APP_DRIVE_TICK_MS) reports its overrun count and its longest execution time. In the defined test scenarios the overrun counter stays at zero and the longest tick stays inside the budget the electrical owner records. Timing claims come from the target; Renode and host figures are development evidence of logic only.
+  domain: firmware
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Zero critical deadline misses in defined tests; timing
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: boards/stm32/OpenAMRobot/App/Src/app_drive.c lines 165 to 185 (tick_overruns, max_tick_us via DWT); App/Inc/app_drive.h line 27
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q08-4
+    - K28
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    paths:
+    - boards/stm32/OpenAMRobot/App/**
+    - firmware/drive_core/**
+    artifacts:
+    - bench record with tick counters
+    - diagnostic UART log
+  exclusions:
+  - Gate A Teensy loop
+  - start-up before the first tick
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - bench
+    - release
+  measurement:
+    metric: K203
+    formula: tick_overruns (count) and max_tick_us / tick_period_us
+    denominator: control tick period (20 000 us on the heads read)
+    unit: count; %
+    window: per scenario, minimum 10 minutes or 30 000 ticks
+  verification:
+    method: bench_test
+    tool: firmware counters read through the diagnostics UART or /base status telemetry; logic analyser on a debug GPIO for jitter
+    tool_version: as recorded in the bench record
+    license: 'firmware counters: MIT (project code)'
+    command: read counters.tick_overruns and counters.max_tick_us from the I8 status or the USART3 diagnostic line after each scenario
+    fixture: nominal drive, SDO configuration burst, bus-off recovery, micro-ROS reconnect, sensor burst (TF-Luna frames back to back)
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Zero overruns is the candidate. The execution-time budget is not set anywhere in the repositories: drive_safety_hooks.h names a 50 us hook budget in a document that is not in the tree.'
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: bench record with counters per scenario
+  cadence: per_release
+  owner: electrical-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: Report. A non-zero overrun count in a recorded scenario goes to the electrical owner; the Steward does not judge the cause.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: None needed.
+- id: ENG-FW-005
+  record_type: proposed
+  title: Main-loop processor load
+  statement: Processor load of the bare-metal main loop is measured on the target as busy time over wall time, per scenario, with the cycle counter. The figure is reported with its window; worst-case tick execution time (ENG-FW-004) governs, not the mean load.
+  domain: firmware
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Candidate CPU <=70%
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Firmware sentence (PT.20 to PT.26)
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+    - PT
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - boards/stm32/**
+    artifacts:
+    - bench record with load per scenario
+  exclusions:
+  - 'host and Renode: not cycle accurate'
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - bench
+    - release
+  measurement:
+    metric: K204
+    formula: busy_cycles / elapsed_cycles of the main loop, interrupts included
+    denominator: elapsed DWT cycles in the window
+    unit: '%'
+    window: mean over 60 s; peak over any 1 s
+  verification:
+    method: bench_test
+    tool: DWT cycle counter with an idle (WFI) marker in the main loop
+    tool_version: as recorded
+    license: MIT (project code)
+    command: read the load counter from the diagnostics line; 60 s window mean and 1 s window maximum
+    fixture: same scenarios as ENG-FW-004
+  thresholds:
+    minimum: null
+    target: 70
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Candidate, mean over 60 s. No load counter exists in the code read; only max_tick_us and tick_overruns do.
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: bench record
+  cadence: per_release
+  owner: electrical-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: Report only.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: None needed.
+- id: ENG-FW-006
+  record_type: proposed
+  title: CAN bus load computed from the configured frame set
+  statement: For each CAN bus (CAN1 drive, CAN2 BMS, CAN3 lift) the periodic frame set in code (PDO event timers, heartbeat periods, command tick, SDO read-back cycle) is turned into a computed bus load with worst-case bit stuffing. A change of any period, mapping or frame length updates the computed figure in the same PR. The mean and peak candidates are screening bounds; the response-time analysis of ENG-FW-007 governs.
+  domain: firmware
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: CAN mean <=50% peak <=70% (define windows; worst-case timing analysis governs)
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: Firmware sentence (PT.20 to PT.26)
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: firmware/drive/zltech_canopen/src/zlac_pinned_table.c lines 5 to 13 and 42 to 64; App/Inc/app_drive.h line 27
+  - ref: 'openamr-upperbody-fw PR #22 head'
+    revision: 176d0e18dd563d22852c7860ea0147cb76500459
+    location: firmware/ctl017/board/nucleo_g474re/board_config.h lines 56 to 60
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+    - PT
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/drive/zltech_canopen/**
+    - firmware/lift_link/**
+    - firmware/ctl017/**
+    - boards/**/*.ioc
+    artifacts:
+    - can_load.json per bus
+  exclusions:
+  - event-driven bursts (EMCY, NMT, change-driven TPDO) are bounded separately with the inhibit time
+  - 'CAN2 BMS identifiers are not confirmed (platform-fw issue #64)'
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K205
+    formula: sum over frames of (47 + 8n + floor((34 + 8n - 1) / 4)) bits times rate in Hz, divided by the bit rate; n = data bytes, 11-bit identifiers
+    denominator: nominal bit rate of the bus (500 000 bit/s on CAN1 and CAN3)
+    unit: '%'
+    window: steady state per second; peak bound over 100 ms (five control ticks)
+  verification:
+    method: analysis
+    tool: own script over the pinned table, the CTL-017 OD and the tick constants (Python 3, no dependency)
+    tool_version: Python 3.12
+    license: MIT (project script, to be written)
+    command: python3 tools/ci/can_load.py --bus can1 --bus can3 --json can_load.json
+    fixture: frame set of the release configuration; SDO read-back counted at one request and one response per control tick
+  thresholds:
+    minimum: null
+    target: 50
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Computed 13 Dec 2026 from PR #94 a928133 (proposed periods, not approved): CAN1 4.93 % steady state, 7.63 % with the continuous SDO read-back. CAN3 from upperbody-fw PR #22 176d0e1: 0.97 % steady, 5.83 % bound with both TPDOs at the 10 ms inhibit time. The 50 % candidate does not bind; a rise of more than 5 points in one PR needs a recorded reason.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: can_load.json with the frame table
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: 'Comment on the PR with the old and new figure. Above the candidate bound: finding for the electrical owner.'
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Delete the script and the step.
+- id: ENG-FW-007
+  record_type: proposed
+  title: CAN worst-case response time and measured peak load
+  statement: For every frame that carries a command, a heartbeat or a status used by a timeout, the worst-case response time on the bus (blocking by one lower-priority frame, interference by all higher-priority frames, error retransmission as stated) is computed and compared with the consumer timeout the owner approved. On the bench the bus is logged and the measured mean and peak load are recorded with their windows.
+  domain: firmware
+  class: research_target
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: define windows; worst-case timing analysis governs
+  - ref: RECOVERY_RECONCILIATION.md ([electrical-owner], Option B folder, 06 Lift and CTL-017 monitor)
+    revision: 5 Dec 2026
+    location: sections 1, 2 and 4
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/**
+    - boards/**
+    artifacts:
+    - wcrt_can.json
+    - candump log with canbusload summary
+  exclusions:
+  - drive-internal timing of the ZLAC8015D and the ZBLD drivers is supplier data, NOT VERIFIED
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - release
+    - bench
+  measurement:
+    metric: K207
+    formula: max over critical frames of worst_case_response_time / consumer_deadline; measured load = stuffed bits observed / (window times bit rate)
+    denominator: consumer timeout approved for the frame; window length times bit rate
+    unit: '%'
+    window: measured mean over 60 s nominal operation; peak over a sliding 100 ms window during start-up and fault scenarios
+  verification:
+    method: analysis
+    tool: response-time analysis after Davis, Burns, Bril, Lukkien (Real-Time Systems 35, 2007) in an own script; can-utils canbusload on the bench
+    tool_version: can-utils 2023.03
+    license: GPL-2.0 (can-utils)
+    command: 'python3 tools/ci/can_wcrt.py --frames can_load.json; bench: candump -l can0 and canbusload can0@500000 -r -t -b -c'
+    fixture: release frame set; bench scenarios of SK-FW-06 with a USB-CAN adapter in listen-only mode
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: Response time at or below the deadline (100 % or less). The deadlines themselves are owner rulings that are still open (heartbeat 300 ms and feedback age 60 ms are proposals in app_drive.c).
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: analysis file in CI; bench log attached to the bench record
+  cadence: per_release
+  owner: electrical-owner
+  steward_actions:
+  - report
+  fix_tier: C
+  failure_disposition: Report. A frame whose computed response time exceeds its deadline is a finding for the electrical owner.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 60
+  rollback: None needed.
+- id: ENG-FW-008
+  record_type: proposed
+  title: CAN bit timing and message RAM parity
+  statement: For every FDCAN instance the bit timing in the .ioc equals the generated C, the message RAM areas do not overlap, and the nominal bit rate equals the decided value for the bus. All nodes of one bus are listed with bit rate, time quanta, sample point and synchronisation jump width; a sample-point difference above the tolerance the owner records is a finding.
+  domain: firmware
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: tools/ci/check_fdcan_config.py; .github/workflows/firmware-stm32.yml step FDCAN timing and message RAM policy
+  - ref: openamr-platform-fw main
+    revision: 1bf2df3c061d820bd392ab98d16b2a633fda9d3f
+    location: boards/stm32/OpenAMRobot/OpenAMRobot.ioc lines 10 to 44; Core/Src/main.c lines 310 to 440
+  - ref: 'openamr-upperbody-fw PR #22 head'
+    revision: 176d0e18dd563d22852c7860ea0147cb76500459
+    location: firmware/ctl017/board/nucleo_g474re/board_main.c lines 22 to 27 and 210 to 213
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - FW-02
+    - FW-12
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-ELEC-005, both kept: ELEC-005 checks the allocation across documents; FW-008 checks bit timing and message RAM inside the firmware project (.ioc against generated C against the decided bit rate).'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - boards/**/*.ioc
+    - boards/**/Core/Src/main.c
+    - firmware/ctl017/board/**
+    artifacts:
+    - check_fdcan_config output
+  exclusions:
+  - 'CAN FD data-phase timing: classic CAN only on the heads read'
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    condition: the gate takes effect when the checker is merged to main and listed as a required check
+  measurement:
+    metric: null
+    formula: count of mismatches between .ioc, generated C and the decided bit rate; table of sample points per node
+    denominator: FDCAN instances in the .ioc plus the CTL-017 port
+    unit: count
+  verification:
+    method: static_check
+    tool: 'tools/ci/check_fdcan_config.py (exists from PR #80 on, not on main); extension for the CTL-017 port to be written'
+    tool_version: Python 3.12
+    license: MIT (project script)
+    command: python3 tools/ci/check_fdcan_config.py && python3 tools/ci/test_check_fdcan_config.py
+    fixture: repository checkout; negative fixtures of test_check_fdcan_config.py
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero mismatches is a correctness property. Run 13 Dec 2026 on PR #94 a928133: PASS, 4 self-tests OK. Base FDCAN1 and FDCAN3: 48 MHz / 6 / 16 tq = 500 kbit/s, sample point 87.5 %, SJW 1. CTL-017: 170 MHz / 10 / 34 tq = 500 kbit/s, sample point 88.2 %, SJW 4. Bench verification of SJW and recovery is open in platform-fw issue #65.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: check output in the CI log
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Block the merge of the PR that introduces the mismatch (when the check is a required status); until then a comment and a finding.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the step from the workflow.
+- id: ENG-FW-009
+  record_type: proposed
+  title: Object dictionary and PDO parity across firmware, emulator, EDS and documents
+  statement: 'One description of each CANopen interface is the source: for CTL-017 the object dictionary built from the firmware table, for the ZLAC8015D path the pinned table. The generated documents (docs/ctl017_object_dictionary.md, docs/ctl017.eds), the base-controller constants (firmware/lift_link), the emulators (tools/can_sil) and the host decoder agree with that source on COB-IDs, mapping words, lengths, units and timers. Any difference fails the check.'
+  domain: firmware
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: 'openamr-upperbody-fw PR #22 head'
+    revision: 176d0e18dd563d22852c7860ea0147cb76500459
+    location: tools/ctl017_od/gen_od_docs.py; docs/ctl017.eds; ctest od_docs_up_to_date
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: tools/can_sil/tests/test_ctl017_od_drift.py; tools/can_sil/gen_ctl017_od.py; firmware/lift_link/include/oamr/lift_link.h lines 1 to 40; firmware/drive/zltech_canopen/src/zlac_pinned_table.c
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - FW-12
+    - Q11-4
+    - K38
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-GT-005, both kept: GT-005 compares bound values with the register; FW-009 compares object dictionary and PDO entries between firmware, emulator, EDS and documents, most of which are not register entries. Overlap with ENG-ELEC-005, both kept: ELEC-005 owns the CAN allocation (bus names, bit rates, node IDs, COB-IDs, no duplicates) across documents; FW-009 owns the object dictionary and PDO mapping of each CANopen interface.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamrobot-interfaces
+    paths:
+    - firmware/ctl017/app/src/ctl017_od.c
+    - docs/ctl017*.md
+    - docs/ctl017.eds
+    - firmware/lift_link/**
+    - tools/can_sil/**
+    - firmware/drive/zltech_canopen/src/zlac_pinned_table.c
+    artifacts:
+    - od_parity.json
+  exclusions:
+  - 'supplier object dictionary of the ZLAC8015D V4.2: not in the repositories, NOT VERIFIED; parity is against the pinned table only'
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - weekly
+    condition: the gate takes effect when the firmware trees are on the default branches
+  measurement:
+    metric: K215
+    formula: count of entries that differ between the source and each consumer (COB-ID, index, subindex, bit length, access, default, unit)
+    denominator: entries in the source object dictionary or pinned table
+    unit: count
+  verification:
+    method: static_check
+    tool: od_dump from the built OD compared by a Python script; canopen EDS parser for the EDS
+    tool_version: python canopen 2.3 (EDS parsing only); Python 3.12
+    license: MIT (canopen); MIT (project scripts)
+    command: cmake -S tools/ctl017_od -B build/od && cmake --build build/od && ctest --test-dir build/od; python3 -m pytest -q tools/can_sil/tests/test_ctl017_od_drift.py
+    fixture: both repositories checked out at the pinned commits named in the manifest
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero differences. The two in-repository checks exist only on PR heads (upperbody-fw #22, platform-fw #94); the cross-repository comparison does not exist yet. Not run in this review: cmake is missing in the sandbox.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: od_parity.json and the ctest log
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  - open_issue
+  fix_tier: C
+  failure_disposition: Block the PR that creates the difference; a cross-repository difference found by the weekly run opens one issue for the electrical owner.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 14
+  rollback: Remove the comparison step; generated files stay.
+- id: ENG-FW-010
+  record_type: proposed
+  title: Safety constants and protected tests are not weakened
+  statement: An inventory lists every constant and table that fixes a protective behaviour (command and host timeouts, heartbeat and feedback age limits, retry and recovery counts, speed and acceleration ceilings, inhibit masks, lift limits and fault thresholds) with file, symbol, value, unit and the approval reference. A PR that changes an inventoried value, removes or loosens an assertion in a test of that behaviour, widens a tolerance, or adds a skip is accepted only as a SAFETY-PROPOSAL PR with two human approvals. The Steward compares parsed values and assertion counts between base and head; it never proposes the new value.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Slack thread firmware and RH4 (project folder text copy)
+    revision: saved 4 Dec 2026
+    location: '[electrical-owner], section 6 What AI must not change'
+  - ref: RECOVERY_RECONCILIATION.md ([electrical-owner], Option B folder, 06 Lift and CTL-017 monitor)
+    revision: 5 Dec 2026
+    location: sections 1, 2 and 4
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: sections 5.4, 5.5, 5.7, 5.8 and Part B
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: boards/stm32/OpenAMRobot/App/Src/app_base_io.c lines 22 to 27; App/Src/app_drive.c lines 36 to 76; firmware/transport/include/oamr/fdcan_recovery.h lines 17 to 19
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - FW-11
+    - FW-16
+    - FW-06
+    - Q08-1
+    - K25
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-GT-015, both kept: GT-015 protects safety-relevant truth in the register and profile; FW-010 protects the inventoried safety constants and protected tests in firmware.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/**
+    - boards/**
+    - tests/**
+    - tools/can_sil/**
+    - tools/sil/**
+    artifacts:
+    - safety_constants.yaml (inventory)
+    - constant_diff.json
+  exclusions:
+  - values marked TODO([electrical-owner]) stay in the inventory with approval NOT APPROVED; they may change only through the same route
+  - renames with identical value and unit
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K211
+    formula: count of inventoried values or protected assertions changed without a SAFETY-PROPOSAL label and two human approvals
+    denominator: PRs that touch an inventoried file
+    unit: count
+  verification:
+    method: static_check
+    tool: clang -Xclang -ast-dump=json for constants and initialisers; assertion and test-case counts from the test sources (RUN, CHECK) and CTest
+    tool_version: clang 18; Python 3.12
+    license: Apache-2.0 WITH LLVM-exception (clang)
+    command: python3 tools/ci/check_safety_constants.py --inventory safety_constants.yaml --base origin/main --head HEAD
+    fixture: 'the inventory file reviewed by the electrical owner; negative fixtures: a changed timeout, a removed CHECK, a widened tolerance'
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero tolerance. The inventory does not exist; today FW-11 and FW-16 are reviewer judgement. The approved values are open: 200 ms in code against the 0.5 s proposal, 500 ms against more than 2 s (RECOVERY_RECONCILIATION, 5 Dec 2026).'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: constant_diff.json attached to the PR check
+  cadence: per_pr
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: Fail the check and hand the PR to the safety approvers. The Steward does not author, fix, merge or close it.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the check from the workflow; the inventory stays as documentation.
+- id: ENG-FW-011
+  record_type: proposed
+  title: Safety-relevant firmware files are covered by a protected path
+  statement: Every file named in the safety-constant inventory, and every file that sends an NMT command, a controlword, an enable output or a lift command, matches a maintainers.yaml safety_paths glob or a protected path of the firmware rule card. The match is computed with the same matcher the tier gate uses.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github main
+    revision: b3002a1eca95b3c4cacfede752af486d4ce5e828
+    location: maintainers.yaml lines 75 to 84; harness/policy.yaml tiers.C
+  - ref: 'openAMRobot/.github PR #106 head'
+    revision: cff1c27e7afa55ee8773effdda03d6c42eea31c9
+    location: maintainers.yaml safety_paths additions; harness/policy.yaml proposed_v3.stage_2_todo
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: git ls-files matched with fnmatch on 13 Dec 2026
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - FW-01
+    - FW-16
+    - Q08-1
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-ELEC-015, both kept: Same method (protected-path coverage) on different file sets: ELEC-015 for files that define safety circuits, pins and power distribution; FW-011 for firmware files of the safety-constant inventory.'
+  scope:
+    repos:
+    - .github
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - maintainers.yaml
+    - harness/policy.yaml
+    - firmware/**
+    - boards/**
+    artifacts:
+    - safety_path_coverage.json
+  exclusions:
+  - documentation files
+  - vendored Drivers
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+    condition: gates the activation of proposed_v3 tier B for the firmware repositories; on default-branch policy every firmware path is tier C already
+  measurement:
+    metric: K212
+    formula: inventoried safety-relevant source files matched by at least one protected glob / all inventoried safety-relevant source files
+    denominator: files in the safety-constant inventory plus files that emit a protected command
+    unit: '%'
+  verification:
+    method: static_check
+    tool: harness tools/harness_lib.py matches() over git ls-files of both firmware repositories
+    tool_version: Python 3.12
+    license: MIT (harness)
+    command: python3 tools/check_safety_path_coverage.py --inventory safety_constants.yaml --repo openamr-platform-fw --repo openamr-upperbody-fw
+    fixture: both firmware trees at the heads named in the inventory
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: 'Full coverage is a precondition, not a quality figure. Measured 13 Dec 2026: the nine globs on .github main match 5 of 339 project files of platform-fw PR #94 (one source file, drive_safety_hooks.h) and 0 of 74 of upperbody-fw PR #22; the 16 globs of PR #106 match 7 and 2. app_base_io.c (command timeout), app_drive.c and motion_limits.c (limits), zlac_backend.c (NMT start, inhibit), fdcan_recovery.c (bus-off recovery) and lift_monitor.c match none.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: safety_path_coverage.json
+  cadence: per_pr
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: 'Hold: firmware does not leave tier C (policy v3 tier B stays inactive for both firmware repositories) while coverage is below 100 %.'
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: 'Not applicable: the check only reports and holds an activation that has not happened.'
+- id: ENG-FW-012
+  record_type: proposed
+  title: Documented fault reactions and state transitions each have a test
+  statement: A fault and transition table lists every documented reaction and state transition of the firmware (source document, section, trigger, expected observable result, evidence level needed). Each row names at least one host or SIL test that fails when the reaction is removed, and, where the result is physical, the bench record. A state or transition that exists in code and not in a document, or the reverse, is a finding. The table is derived from documents the electrical owner and the founder approved; the Steward does not add expected results.
+  domain: firmware
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: explicit fault/transition coverage; zero undocumented state transitions; communication loss, stale commands, bus-off, sensor failure, brownout, reset, lift limits, brake and E-stop behavior
+  - ref: RECOVERY_RECONCILIATION.md ([electrical-owner], Option B folder, 06 Lift and CTL-017 monitor)
+    revision: 5 Dec 2026
+    location: sections 1, 2 and 4
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: sections 5.4, 5.5, 5.7, 5.8 and Part B
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: firmware/drive/include/oamr/drive_safety_hooks.h lines 5 to 40; tests/host/drive/test_zlac_backend.c (21 cases)
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q07-1
+    - Q07-2
+    - K23
+    - FW-11
+    - K20
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-ELEC-014, both kept: FW-012 maps documented firmware fault reactions and transitions to tests; ELEC-014 asks for an electrical FMEA whose open items are tracked. A failure mode can appear in both.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - docs/**
+    - firmware/**
+    - tests/**
+    - tools/can_sil/**
+    - tools/sil/**
+    artifacts:
+    - fault_transition_table.yaml
+    - transition_coverage.json
+  exclusions:
+  - behaviour that has no approved document is listed as UNDOCUMENTED, not tested into existence
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K210
+    formula: rows of the fault and transition table with a passing test at the required level / all rows
+    denominator: rows in the fault and transition table
+    unit: '%'
+  verification:
+    method: test
+    tool: table to test map checked by a script; tests run by CTest and pytest
+    tool_version: CTest 3.28; pytest 8
+    license: BSD-3-Clause (CMake); MIT (pytest)
+    command: python3 tools/ci/check_transition_coverage.py --table docs/fault_transition_table.yaml --ctest build/host --junit sil.xml
+    fixture: host test projects, can_sil emulators on vcan, drive_sil_node
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Candidate: every row covered. The table does not exist; test names in tests/host/drive show that many reactions are already tested.'
+  evidence:
+    level: L2
+    validation_layer: V2
+    artifact: transition_coverage.json
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report the uncovered rows. A test for an uncovered row may be drafted in a new file (tier A condition); an expected result is never invented.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Delete the map check; tests stay.
+  notes: 'Registry audit 13 Dec 2026: draft_pr removed from steward_actions because fix_tier is C; tier C and D changes are written by people.'
+- id: ENG-FW-013
+  record_type: proposed
+  title: No motion resumes without a fresh explicit enable
+  statement: For every event after which the approved documents require that motion does not resume by itself (STOP, command timeout, host session loss, bus-off recovery, drive restart, controller reset, lift link loss), a test shows that a command that was valid before the event, or a command stream that simply continues, does not produce a non-zero target until the documented re-enable occurs. The list of events and the re-enable condition come from the approved documents only.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: zero unauthorized STOP resume
+  - ref: RECOVERY_RECONCILIATION.md ([electrical-owner], Option B folder, 06 Lift and CTL-017 monitor)
+    revision: 5 Dec 2026
+    location: sections 1, 2 and 4
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: no automatic resume after STOP
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: sections 5.4, 5.5, 5.7, 5.8 and Part B
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q07-4
+    - K53
+    - FW-07
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/**
+    - boards/**/App/**
+    - tests/**
+    - tools/sil/**
+    artifacts:
+    - no_resume_tests.json
+  exclusions:
+  - the physical stop itself (hardwired chain K1 and K2) is outside firmware and outside this rule
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: null
+    formula: events of the approved list without a passing no-resume test
+    denominator: events in the approved list
+    unit: count
+  verification:
+    method: test
+    tool: host tests with injected clock and bus trace; drive_sil_node on vcan
+    tool_version: CTest 3.28; pytest 8
+    license: BSD-3-Clause; MIT
+    command: ctest --test-dir build/host/drive --output-on-failure -R 'restart|recovery|requires_new_commands'; python3 -m pytest -q tools/sil/test_drive_sil.py
+    fixture: no-output adapter, permit double, ZLAC emulator
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: approved_source
+    baseline_required: false
+    note: 'Zero uncovered events. Source of the behaviour: founder decision of 4 Dec 2026 as quoted in RECOVERY_RECONCILIATION section 2 (no automatic resume after STOP). The per-event re-enable conditions are still proposals for Option B and for host loss; until ruled, those rows are UNDOCUMENTED and held.'
+  evidence:
+    level: L2
+    validation_layer: V2
+    artifact: test log with the bus trace
+  cadence: per_pr
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Fail the check; the PR goes to the safety approvers.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the check; tests stay.
+- id: ENG-FW-014
+  record_type: proposed
+  title: Firmware sends only allow-listed CANopen frames
+  statement: Bus-trace tests record every frame each firmware image sends on each bus and compare it with an allow-list per image and per NMT state (COB-ID, command specifier, object index). A controlword, quick stop, fault reset, store, brake object or NMT command outside the list fails the test. The allow-list is changed only through a SAFETY-PROPOSAL PR.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: firmware/drive/zltech_canopen/include/oamr/zlac_backend.h lines 5 to 24; tests/host/canopen/read_only_guard.cmake; tools/renode/renode_canopen_stub.py lines 16 to 18
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  - ref: Slack thread firmware and RH4 (project folder text copy)
+    revision: saved 4 Dec 2026
+    location: '[electrical-owner], section 6 What AI must not change'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - FW-05
+    - FW-15
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/canopen/**
+    - firmware/drive/**
+    - firmware/lift_link/**
+    - firmware/ctl017/**
+    - tests/**
+    artifacts:
+    - bus trace per test
+    - allow_list.yaml
+  exclusions:
+  - diagnostic SDO uploads listed in the allow-list
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: frames sent outside the allow-list in any trace test
+    denominator: frames sent in the trace tests
+    unit: count
+  verification:
+    method: test
+    tool: host bus-trace tests; can_sil trace recorder (tools/can_sil/can_trace.py)
+    tool_version: CTest 3.28; pytest 8; python-can 4.x
+    license: BSD-3-Clause; MIT; LGPL-3.0 (python-can)
+    command: ctest --test-dir build/host/drive --output-on-failure; ctest --test-dir build/host/canopen --output-on-failure
+    fixture: host fakes; ZLAC and CTL-017 emulators
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero frames outside the list. FW-05 is reviewer judgement today; the trace tests exist on PR heads only. Run 13 Dec 2026 on PR #94 a928133 with plain gcc: test_zlac_backend 21 cases and test_zlac_config_seq 16 cases passed (development evidence, L1).'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: CTest log
+  cadence: per_pr
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Fail the check; the PR goes to the electrical owner and the safety approvers.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the trace comparison; not advised.
+- id: ENG-FW-015
+  record_type: proposed
+  title: Branch coverage of the critical state machines
+  statement: 'Branch coverage is measured per file for the modules that decide whether a target, a start or a recovery is sent: zlac_backend.c, drive_control.c, motion_limits.c, fdcan_recovery.c, co_hb_consumer.c, uros_sm.c, lift_link.c and lift_aux.c in platform-fw; co_node.c, lift_monitor.c, ctl017_node.c and aux_outputs.c in upperbody-fw; base_safety.c when a safety proposal adds it. The list is owned by the electrical owner. Coverage never falls on a PR; uncovered branches are listed with a reason (defensive check, unreachable by contract, missing test).'
+  domain: firmware
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: critical state-machine branch >=90%
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: sections 5.4, 5.5, 5.7, 5.8 and Part B
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: gcov run of 13 Dec 2026 on tests/host/drive and tests/host/drive_core
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q05-2
+    - K14
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-SW-002, both kept: SW-002 measures changed-branch coverage per PR for Python and C++; FW-015 measures branch coverage per file of a named list of firmware state machines.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/drive/**
+    - firmware/drive_core/**
+    - firmware/transport/**
+    - firmware/canopen/**
+    - firmware/uros/src/uros_sm.c
+    - firmware/lift_link/**
+    - firmware/ctl017/**
+    artifacts:
+    - coverage/*.gcov
+    - coverage.json
+  exclusions:
+  - board glue under boards/**/App (not host-buildable today)
+  - generated and vendored code
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+  measurement:
+    metric: K209
+    formula: branches taken at least once / branches, per listed file (gcov -b -c, host build at -O0)
+    denominator: branch count reported by gcov for the file
+    unit: '%'
+  verification:
+    method: test
+    tool: gcc --coverage, gcov -b -c, gcovr for the report
+    tool_version: GCC 13 or 14; gcovr 7.2
+    license: GPL-3.0-or-later (GCC); BSD-3-Clause (gcovr)
+    command: cmake -S tests/host/drive -B build/cov/drive -G Ninja -DOAMR_SANITIZE=OFF -DCMAKE_C_FLAGS='--coverage -O0' && cmake --build build/cov/drive && ctest --test-dir build/cov/drive && gcovr -r . --branches --json coverage.json --filter firmware/
+    fixture: all tests/host projects that link the listed file
+  thresholds:
+    minimum: null
+    target: 90
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '90 % is a candidate. Measured 13 Dec 2026 on PR #94 a928133 (plain gcc 14.2, --coverage -O0, the two drive test programs): zlac_backend.c 74.81 % of 659 branches (lines 88.43 % of 830); drive_control.c 72.09 % of 172 from its own suite. The candidate is not met today.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: coverage.json per PR
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report. A fall on a PR is a finding. Tests for uncovered branches may be drafted in new files; the expected result must come from a document.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Remove the coverage job; no product code changes.
+  notes: 'Registry audit 13 Dec 2026: draft_pr removed from steward_actions because fix_tier is C; tier C and D changes are written by people.'
+- id: ENG-FW-016
+  record_type: proposed
+  title: Line coverage of the portable firmware on the host
+  statement: Line coverage of every C file under firmware/ (portable code) is measured by the host test projects on every PR and reported per module. Files with no host test are listed at 0 %, not left out of the denominator.
+  domain: firmware
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Host line coverage >=85%
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: sections 5.4, 5.5, 5.7, 5.8 and Part B
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: gcov run of 13 Dec 2026
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q05-2
+    - K14
+    companion_refs:
+    - S7
+    note: 'Threshold relation (refines Q05-2, K14): existing 80 % of changed lines; candidate 85 % of all executable lines of the portable firmware. The two use different denominators; the owner chooses one or keeps both. Overlap with ENG-SW-001, both kept: SW-001 measures changed-line coverage of Python and C++ in the ROS, manifest and release repositories; FW-016 measures line coverage of all portable firmware on the host, with untested files at 0 %.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/**
+    artifacts:
+    - coverage.json
+  exclusions:
+  - boards/** glue and vendored Drivers are reported separately as not host-buildable
+  - test code itself
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+  measurement:
+    metric: K208
+    formula: executed lines / executable lines over all C files under firmware/
+    denominator: executable lines reported by gcov, files without tests included
+    unit: '%'
+  verification:
+    method: test
+    tool: gcc --coverage, gcovr
+    tool_version: GCC 13 or 14; gcovr 7.2
+    license: GPL-3.0-or-later; BSD-3-Clause
+    command: python3 tools/ci/run_host_tests.py --coverage (option to be added) && gcovr -r . --json coverage.json --filter firmware/
+    fixture: all tests/host projects
+  thresholds:
+    minimum: null
+    target: 85
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '85 % is a candidate and differs from the existing Q05-2 figure (changed lines at least 80 %); one of the two must be chosen by the owner. Measured 13 Dec 2026 on PR #94 a928133: drive_core module 90.85 % of 481 lines from its own three test programs. The whole-tree figure is NOT_MEASURED (cmake missing in the sandbox).'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: coverage.json per PR
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report; a fall of more than 0.5 point is a finding (Q05-2).
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Remove the coverage job.
+- id: ENG-FW-017
+  record_type: proposed
+  title: Sanitizer findings fail the host tests
+  statement: Every host test project builds with AddressSanitizer and UndefinedBehaviorSanitizer and makes every report fatal (-fno-sanitize-recover=all, or UBSAN_OPTIONS=halt_on_error=1 set by the runner). A sanitizer build that prints a runtime error and exits 0 is not accepted. LeakSanitizer stays on where the platform supports it.
+  domain: firmware
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: zero confirmed memory leaks, undefined behavior, overflow defects
+  - ref: openamr-platform-fw main
+    revision: 1bf2df3c061d820bd392ab98d16b2a633fda9d3f
+    location: 'tests/host/common/CMakeLists.txt lines 18 to 21: -fsanitize=address,undefined without -fno-sanitize-recover; tools/ci/run_host_tests.py sets no UBSAN_OPTIONS'
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: '7 of 15 tests/host projects without -fno-sanitize-recover: can, common, common_interfaces, diagnostics, memory, sensors, transport'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - tests/host/**/CMakeLists.txt
+    - tests/**/CMakeLists.txt
+    - CMakeLists.txt
+    - tools/ci/run_host_tests.py
+    artifacts:
+    - CTest log
+  exclusions:
+  - Windows hosts, where the projects switch sanitizers off explicitly
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: host test projects whose sanitizer reports are not fatal
+    denominator: host test projects
+    unit: count
+  verification:
+    method: static_check
+    tool: grep of the CMake files plus one negative fixture (a test with a deliberate signed overflow must fail)
+    tool_version: Python 3.12; GCC 13 or 14
+    license: MIT (project script)
+    command: grep -L 'fno-sanitize-recover' tests/host/*/CMakeLists.txt  (must print nothing unless the runner exports UBSAN_OPTIONS=halt_on_error=1)
+    fixture: negative fixture project under tests/host/_sanitizer_selftest
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero projects with non-fatal sanitizers. Measured 13 Dec 2026: 7 of 15 projects on PR #94 a928133, and the single project on main 1bf2df3, do not make UndefinedBehaviorSanitizer fatal.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: CTest log and the grep result
+  cadence: per_pr
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  - draft_pr
+  fix_tier: B
+  failure_disposition: Fail the check. The fix is a build-flag line in test CMake files (tests path, no product code).
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 14
+  rollback: Revert the flag line.
+- id: ENG-FW-018
+  record_type: proposed
+  title: Static analysis covers all project firmware
+  statement: 'cppcheck runs on every project C source and header: firmware/, tests/host/ and the board glue under boards/**/App and the user sections of Core. Findings are zero or carry an inline suppression with a reason. A second analyser (GCC -fanalyzer or clang-tidy with the bugprone, cert and clang-analyzer groups) runs in report mode until its baseline is triaged. MISRA C:2012 checking (cppcheck misra addon) is report-only; no compliance claim is made.'
+  domain: firmware
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: static analysis; zero unexplained warnings
+  - ref: openamr-platform-fw main
+    revision: 1bf2df3c061d820bd392ab98d16b2a633fda9d3f
+    location: 'tools/ci/run_host_tests.py lines 17 to 25 and 178: sources from tests/host and firmware only, checks warning, performance, portability'
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: 'boards/stm32/OpenAMRobot/App: 24 files, 3597 lines outside the analysed set'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q07-5
+    - K02
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/**
+    - boards/**/App/**
+    - boards/**/Core/Src/main.c
+    - tests/host/**
+    artifacts:
+    - cppcheck.xml
+    - analyzer report
+  exclusions:
+  - vendored Drivers and CMSIS
+  - CubeMX generated code outside USER CODE sections
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: K213
+    formula: open static-analysis findings without a reasoned suppression, per tool
+    denominator: 'project C files analysed (also reported: project C files not analysed)'
+    unit: count
+  verification:
+    method: static_check
+    tool: cppcheck; GCC -fanalyzer; clang-tidy
+    tool_version: cppcheck 2.13 (Ubuntu 24.04); GCC 13.2; clang-tidy 18
+    license: GPL-3.0 (cppcheck); GPL-3.0-or-later (GCC); Apache-2.0 WITH LLVM-exception
+    command: cppcheck --enable=warning,performance,portability --inline-suppr --error-exitcode=1 --std=c11 --project=build/<preset>/compile_commands.json --file-filter='*App/*' --file-filter='*firmware/*'
+    fixture: 'compile_commands.json of each release preset (already exported by the board-release job on PR #88)'
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: upstream_practice
+    baseline_required: true
+    note: 'Zero open findings for cppcheck on the current scope is already enforced by the host-modules job. The wider scope and the second analyser have no baseline: NOT_MEASURED (cppcheck and clang-tidy are not installed in the review sandbox).'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: analysis reports attached to the CI run
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: 'cppcheck on the current scope: fail (as today). Wider scope and second analyser: report and comment until the owner accepts the baseline.'
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Narrow the file filter back.
+- id: ENG-FW-019
+  record_type: proposed
+  title: Target build uses the host warning set
+  statement: The STM32 target builds compile project code (firmware/, App, user sections) with the same warning set as the host tests (-Wall -Wextra -Wconversion -Wshadow -Wstrict-prototypes) and stay at zero warnings in project code. Each warning that is switched off names the reason next to the flag.
+  domain: firmware
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: zero unexplained warnings
+  - ref: openamr-platform-fw main
+    revision: 1bf2df3c061d820bd392ab98d16b2a633fda9d3f
+    location: 'boards/stm32/OpenAMRobot/cmake/gcc-arm-none-eabi.cmake line 29: -Wall only; tests/host/common/CMakeLists.txt lines 33 to 41'
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - FW-04
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - boards/**/cmake/**
+    - boards/**/CMakeLists.txt
+    - firmware/ctl017/board/**/CMakeLists.txt
+    artifacts:
+    - build.log
+  exclusions:
+  - vendored Drivers keep the vendor flags
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: compiler warnings in project code under the extended flag set
+    denominator: project translation units in the target build
+    unit: count
+  verification:
+    method: static_check
+    tool: arm-none-eabi-gcc with per-target compile options; the existing grep step on build.log
+    tool_version: gcc-arm-none-eabi 13.2.rel1 (Ubuntu 15:13.2.rel1-2), binutils 2.42, as pinned in firmware-stm32.yml
+    license: GPL-3.0-or-later
+    command: 'cmake --build --preset <preset> 2>&1 | tee build.log; grep -E ''(Core|App/Src|firmware)/[^:]*:[0-9]+:[0-9]+: warning:'' build.log'
+    fixture: release presets
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: Zero warnings under -Wall is enforced today (FW-04). The count under the wider set on the target is NOT_MEASURED (no Arm toolchain in the sandbox).
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: build.log
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report the count; the owner decides when the wider set becomes the enforced one.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Remove the added flags.
+- id: ENG-FW-020
+  record_type: proposed
+  title: No heap use after start-up
+  statement: Portable firmware and board glue do not call malloc, calloc, realloc or free. The one allowed allocator is the bounded micro-ROS arena (firmware/uros/src/uros_alloc.c), whose size and high-water mark are reported. The linked image is checked for references to the C library allocator outside that arena.
+  domain: firmware
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: zero confirmed memory leaks
+  - ref: openamr-platform-fw main
+    revision: 1bf2df3c061d820bd392ab98d16b2a633fda9d3f
+    location: 'tests/host/README.md, rule 6: portable production modules free of dynamic allocation'
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: 'firmware/uros/include/oamr/uros_alloc.h; grep for allocator calls in firmware/ and App: one hit, a comment'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/**
+    - boards/**/App/**
+    artifacts:
+    - OpenAMRobot.map
+    - nm output
+  exclusions:
+  - newlib internal use by printf-family functions is listed, not failed, until removed
+  - micro-ROS library internals routed to the arena
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: references to malloc, calloc, realloc or free from project objects in the map file
+    denominator: project object files in the link
+    unit: count
+  verification:
+    method: static_check
+    tool: arm-none-eabi-nm and the linker cross-reference table (-Wl,--cref)
+    tool_version: gcc-arm-none-eabi 13.2.rel1 (Ubuntu 15:13.2.rel1-2), binutils 2.42, as pinned in firmware-stm32.yml
+    license: GPL-3.0-or-later (binutils)
+    command: arm-none-eabi-nm -u build/<preset>/CMakeFiles/OpenAMRobot.dir/**/*.obj | grep -E ' (malloc|calloc|realloc|free)$'
+    fixture: release presets with and without micro-ROS
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'Source grep of 13 Dec 2026 on PR #94 a928133: no allocator call in firmware/ or App. The map-level check is NOT_MEASURED.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: nm report
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report; a new reference is a finding.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Remove the step.
+- id: ENG-FW-021
+  record_type: proposed
+  title: SIL and Renode evidence carries its identity
+  statement: A statement of L2 evidence names the firmware image (ELF SHA-256 and commit), the machine description or emulator revision, the test file revision, the tool version and the run URL. A suite that did not run on the head is NOT RUN. A peripheral that Renode does not model is replaced by a documented host fake and the result is labelled L1. No L2 result is worded as hardware, bench or safety acceptance.
+  domain: firmware
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Renode where supported, SIL/HIL; No simulated evidence substituted for bench acceptance
+  - ref: Slack thread firmware and RH4 (project folder text copy)
+    revision: saved 4 Dec 2026
+    location: '[electrical-owner], section 6 What AI must not change'
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: 'tests/renode/stm32h723-additions.repl lines 1 to 9: H743 platform plus additions, not a model of the H723; tools/renode/renode_canopen_stub.py'
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - FW-09
+    - FW-10
+    - Q16-3
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-REG-007, both kept: REG-007 requires commit, command, tool version, date and level for every measured value; FW-021 adds the firmware-specific identity of L2 evidence (ELF hash, machine description, emulator revision).'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - tests/renode/**
+    - tools/renode/**
+    - tools/sil/**
+    - tools/can_sil/**
+    - tests/ctl017_vcan/**
+    artifacts:
+    - l2_evidence.json
+    - Renode log
+    - candump of the vcan run
+  exclusions:
+  - 'Renode timing figures: virtual time, not accepted for ENG-FW-004 or ENG-FW-005'
+  applicability:
+    variants:
+    - simulation
+    - option_a
+    - option_b
+    stages:
+    - pr
+    - nightly
+  measurement:
+    metric: K217
+    formula: L2 suites that ran on the head with a complete identity record / L2 suites defined for the repository
+    denominator: L2 suites defined (Renode boot, Renode telemetry, drive SIL, base micro-ROS SIL, can_sil vcan, CTL-017 vcan)
+    unit: '%'
+  verification:
+    method: simulation
+    tool: Renode; SocketCAN vcan; pytest
+    tool_version: Renode 1.15.x (pin the exact build); Linux vcan; pytest 8
+    license: MIT (Renode); GPL-2.0 (kernel vcan); MIT (pytest)
+    command: sudo modprobe vcan && tools/ctl017_sim/setup_vcan.sh && python3 tests/ctl017_vcan/run_vcan_tests.py; OAMR_SIL_NODE=build/sil/drive_sil_node python3 -m pytest -q tools/sil/test_drive_sil.py
+    fixture: GitHub-hosted ubuntu-24.04 runner with vcan; Renode portable build
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'No L2 suite runs in any workflow of either firmware repository today (main and PR #94 workflows read). Baseline 0 of 6 run in CI.'
+  evidence:
+    level: L2
+    validation_layer: V2
+    artifact: l2_evidence.json with hashes
+  cadence: nightly
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Report NOT RUN per suite. A PR text that claims L2 without the record gets a comment.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 30
+  rollback: Remove the nightly job.
+- id: ENG-FW-022
+  record_type: proposed
+  title: Bench evidence record matches the built image
+  statement: A claim at L3 or above (unloaded bench, loaded bench, robot) is accepted only with a bench record that names the image SHA-256, preset, commit, pin-map revision, instruments, operator, date, the written session approval of the electrical owner and the result per step, where SKIP and BLOCKED are not PASS. The SHA-256 in the record equals the SHA-256 of the artifact built by CI for that commit. The Steward checks presence and hash equality; it never produces or edits a bench record.
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: No simulated evidence substituted for bench acceptance
+  - ref: ARTIFACT_IDENTITY.txt ([electrical-owner], Option B folder, 05 Firmware)
+    revision: 6 Dec 2026
+    location: 'whole file: source base, preset, SHA-256 of ELF and BIN, sizes, NOT RUN statement'
+  - ref: 'openamr-platform-fw PR #88 head'
+    revision: ccabdd1f299a392f6dba36ea52b4aa5f8d0478b3
+    location: 'firmware-stm32.yml job board-release: SHA256SUMS, toolchain.txt, preset.txt uploaded'
+  - ref: Steward package plan/12_quality_standards.md
+    revision: Drive file of 6 Dec 2026, md5 a40aa3f7
+    location: sections 5.4, 5.5, 5.7, 5.8 and Part B
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q08-5
+    - K18
+    - FW-10
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-REG-010, both kept: REG-010 stops a lower-level result from passing a rule; FW-022 checks that an L3 or higher firmware claim has a bench record whose image hash equals the CI artifact. Overlap with ENG-ELEC-010, both kept: FW-022 ties a bench record to the built firmware image; ELEC-010 lists which electrical transient records must exist. One record can serve both.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - docs/bench/**
+    - bench records in the release workspace
+    artifacts:
+    - bench record
+    - SHA256SUMS of the CI artifact
+  exclusions:
+  - development sessions that make no acceptance claim
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    - lab_robot
+    stages:
+    - bench
+    - release
+  measurement:
+    metric: K218
+    formula: L3 or higher claims in a release with a matching bench record / L3 or higher claims in the release
+    denominator: L3 or higher claims in the release notes and readiness record
+    unit: '%'
+  verification:
+    method: inspection
+    tool: sha256sum; a record schema check (Python, PyYAML)
+    tool_version: coreutils 9; Python 3.12
+    license: GPL-3.0-or-later (coreutils)
+    command: sha256sum -c SHA256SUMS && python3 tools/check_bench_record.py --record <record>.yaml --artifact-sums SHA256SUMS
+    fixture: the CI artifact of the commit named in the record
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: 'Every physical claim has a matching record: a correctness property of the evidence ladder. Today the Option B no-output image of 6 Dec 2026 is built from a source that is not a pushed commit, so its hash cannot be matched to a CI artifact.'
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: bench record plus hash comparison result
+  cadence: per_release
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Release hold for the physical claim; the Steward reports the missing or mismatching record.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Not applicable.
+- id: ENG-FW-023
+  record_type: proposed
+  title: Watchdog and reset behaviour equal the approved decision
+  statement: 'Whether an independent or window watchdog is enabled in a release image, its timeout, where it is fed and what the outputs do after each reset cause are defined only by an approved safety proposal. Verification: the image configuration is read from the ELF and the option bytes and compared with that decision; reset-cause decoding has host tests; the watchdog reset and the brown-out reset are demonstrated on the bench with outputs observed. Until a decision exists the item is NOT APPROVED and the watchdog state of the image is reported as found.'
+  domain: firmware
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: watchdog; brownout; reset
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: 'boards/stm32/OpenAMRobot/Core/Inc/stm32h7xx_hal_conf.h lines 64 and 82: IWDG and WWDG HAL modules disabled; firmware/diagnostics/src/reset_cause.c'
+  - ref: 'openamr-upperbody-fw PR #22 head'
+    revision: 176d0e18dd563d22852c7860ea0147cb76500459
+    location: 'firmware/ctl017/board/nucleo_g474re/board_main.c lines 502 to 504: independent watchdog not implemented in this image'
+  - ref: RECOVERY_RECONCILIATION.md ([electrical-owner], Option B folder, 06 Lift and CTL-017 monitor)
+    revision: 5 Dec 2026
+    location: sections 1, 2 and 4
+  - ref: openAMRobot/.github main
+    revision: b3002a1eca95b3c4cacfede752af486d4ce5e828
+    location: harness/skills/harness-firmware-review/SKILL.md checklist line on the IWDG
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S7
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - boards/**
+    - firmware/diagnostics/**
+    - firmware/ctl017/board/**
+    artifacts:
+    - ELF symbol and option-byte report
+    - bench record of reset tests
+  exclusions:
+  - 'the hardwired stop chain: outside firmware'
+  applicability:
+    variants:
+    - option_a
+    - option_b
+    stages:
+    - release
+    - bench
+  measurement:
+    metric: null
+    formula: release images whose watchdog configuration differs from the approved decision, or has no decision
+    denominator: release images
+    unit: count
+  verification:
+    method: inspection
+    tool: arm-none-eabi-nm and objdump on the ELF; STM32CubeProgrammer CLI option-byte read at the bench (freeware, not open source)
+    tool_version: gcc-arm-none-eabi 13.2.rel1 (Ubuntu 15:13.2.rel1-2), binutils 2.42, as pinned in firmware-stm32.yml
+    license: GPL-3.0-or-later (binutils); ST SLA (STM32CubeProgrammer, optional)
+    command: 'arm-none-eabi-nm build/<preset>/OpenAMRobot.elf | grep -i -E ''iwdg|wwdg''; host: ctest --test-dir build/host/diagnostics'
+    fixture: release presets; bench reset fixture defined by the electrical owner
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'No watchdog is enabled on any head read. The decision is open and human-owned: platform-fw issue #69; RECOVERY_RECONCILIATION names an optional 80 ms reload in PR #84 as a proposal.'
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: report in the release readiness record
+  cadence: per_release
+  owner: safety-approvers
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: Report as open decision; a release that claims a watchdog function without the bench demonstration is held.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Not applicable.
+- id: ENG-FW-024
+  record_type: proposed
+  title: Firmware build and host tests are required checks
+  statement: 'Before any firmware path leaves tier C, the default-branch ruleset of each firmware repository requires a check that builds every release preset and a check that runs all host tests, and both checks run on every pull request (no path filter that lets a PR skip them). A repository without such checks keeps build: false and review-only status.'
+  domain: firmware
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GitHub REST rules/branches/main and branches/main/protection for both firmware repositories
+    revision: live, 13 Dec 2026
+    location: 'required_status_checks: DCO, license/cla, repository-quality / repository-quality'
+  - ref: openamr-platform-fw main
+    revision: 1bf2df3c061d820bd392ab98d16b2a633fda9d3f
+    location: '.github/workflows/firmware-stm32.yml and firmware-host-tests.yml: paths filters; firmware-host-modules.yml: no filter'
+  - ref: 'openAMRobot/.github PR #106 head'
+    revision: cff1c27e7afa55ee8773effdda03d6c42eea31c9
+    location: 'harness/policy.yaml proposed_v3.firmware_build.required_statuses_defined: false'
+  - ref: Steward package plan/10_domain_rule_cards.md
+    revision: Drive file of 5 Dec 2026, md5 723cd88f
+    location: Card 1 firmware, checks FW-01 to FW-17
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - K46
+    - FW-17
+    - FW-03
+    - Q05-1
+    companion_refs:
+    - S7
+    note: 'Overlap with ENG-CI-005, both kept: CI-005 checks that every required context is produced; FW-024 checks that the firmware repositories require a build check and a host-test check at all.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - .github/workflows/**
+    artifacts:
+    - ruleset JSON
+    - check runs of the head
+  exclusions:
+  - DCO and licence checks stay as they are
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    condition: gates policy v3 stage 2 for the firmware repositories
+  measurement:
+    metric: null
+    formula: firmware repositories whose ruleset requires a build check and a host-test check that run on every PR
+    denominator: firmware repositories (2)
+    unit: count
+  verification:
+    method: static_check
+    tool: GitHub REST API (GET rules/branches/main) and the workflow files
+    tool_version: REST API 2022-11-28
+    license: n/a
+    command: gh api repos/openAMRobot/openamr-platform-fw/rules/branches/main --jq '.[] | select(.type=="required_status_checks")'
+    fixture: live repository settings
+  thresholds:
+    minimum: 2
+    target: 2
+    advanced: 2
+    basis: none
+    baseline_required: false
+    note: 'Both repositories. Measured 13 Dec 2026: 0 of 2. upperbody-fw has no build or test workflow on main or on PR #22. On platform-fw the head of PR #94 (a928133) has five check runs and none builds the target, because the PR changes tests only.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: ruleset JSON stored with the weekly report
+  cadence: weekly
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: Hold the tier change for the repository; report weekly.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Not applicable.
+- id: ENG-FW-025
+  record_type: proposed
+  title: Complexity of project firmware does not grow
+  statement: Cyclomatic complexity is measured for project firmware functions (firmware/ and boards/**/App; generated Core files and vendored Drivers excluded). The number of functions above 15 does not rise on a PR; a new function above 15 names the reason in the PR. Files above 500 lines are listed.
+  domain: firmware
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'table: cyclomatic complexity max 15 / 10 / 7; functions preferred <=50 lines'
+  - ref: 'openamr-platform-fw PR #94 head'
+    revision: a92813353f54bde4f80fbf633b902bb2512f8e34
+    location: lizard 1.26.1 run of 13 Dec 2026
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q02-4
+    - K07
+    companion_refs:
+    - S8
+    - PT
+    note: 'The software specialist owns the S8 thresholds; this rule only fixes the firmware scope and baseline. Refines Q02-4 and K07 for project firmware with the same value (15, files over 500 lines listed, no growth); adds the scope (generated Core files and vendored Drivers excluded) and the baseline K214. Overlap with ENG-SW-004, which covers the ROS, manifest and release repositories with the same line. Overlap with ENG-SW-004, both kept: Same line (complexity 15, no growth). SW-004 covers the ROS, interface, manifest and release repositories; FW-025 covers project firmware and excludes generated and vendored code.'
+  scope:
+    repos:
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    paths:
+    - firmware/**
+    - boards/**/App/**
+    artifacts:
+    - lizard.csv
+  exclusions:
+  - tests, tools, CubeMX generated code, vendored Drivers
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K214
+    formula: 'functions with cyclomatic complexity above 15 (also reported: above 10, maximum)'
+    denominator: project firmware functions
+    unit: count
+  verification:
+    method: static_check
+    tool: lizard
+    tool_version: lizard 1.26.1
+    license: MIT
+    command: lizard --csv firmware boards/stm32/OpenAMRobot/App > lizard.csv
+    fixture: repository checkout
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'No threshold proposed for firmware; ratchet only. Baseline 13 Dec 2026, PR #94 a928133: firmware/ 386 functions, 23 above 15, 60 above 10, maximum 32 (base_status.c drive_section); zlac_backend.c is 1256 lines with functions at 28, 26 and 24.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: lizard.csv
+  cadence: per_pr
+  owner: electrical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Report; a rise is a comment for the reviewer, not a block.
+  exception:
+    allowed: true
+    approver: electrical-owner
+    max_days: 90
+  rollback: Remove the step.

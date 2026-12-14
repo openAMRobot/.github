@@ -1,0 +1,1479 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group AI
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/AI.yaml
+  sha256: 5373cc935c00927e7159e60bfac6831e9cb92d3db24f947e810cb342ced4b875
+count: 18
+records:
+- id: ENG-AI-001
+  record_type: proposed
+  title: Hash-based split manifest and zero train and test leakage
+  statement: 'Every dataset release and every evaluation set carries a split manifest: split name, episode ids, scenario seeds, object-instance ids, scene id with model hash, recording session ids, and the sha256 of the manifest. No episode, scenario seed, object instance, scene or session marked held-out appears in the training or validation split of any run that reports on that held-out set.'
+  domain: ai
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: 'second sentence: fixed evaluation splits, no train/test leakage'
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'AI: zero leakage; fixed evaluation sets'
+  - ref: 09_VIRTUAL_AI_GYM.md
+    revision: 7 Dec 2026
+    location: section 6, Held-out split
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-15
+    - Q10-3
+    companion_refs:
+    - S9
+    - PT
+    note: SIM-15 says evaluation never uses seen data and is reviewer judgement; this rule adds the manifest and a deterministic test at five levels.
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - python/oa_embodied_ai/gym/splits.py
+    - python/oa_embodied_ai/gym/config/tasks/*/scenarios/*.json
+    - datasets/registry.yaml
+    artifacts:
+    - split_manifest.json
+  exclusions:
+  - test fixtures under python/tests/fixtures
+  - object-instance, scene and session levels of a single-object, single-scene simulation set are recorded as not_applicable with the reason, not as PASS
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K270
+    formula: count of ids present in both a held-out split and a training or validation split, summed over episode, scenario seed, object instance, scene and session
+    denominator: ids in the held-out split
+    unit: count
+  verification:
+    method: test
+    tool: pytest; Hypothesis for the split function; LeRobot dataset API (LeRobotDatasetMetadata) for the episode table
+    tool_version: pytest 9.0.3 as run in this review; Hypothesis 6.173.2 and lerobot 0.6.1 are proposed pins
+    license: MIT (pytest), MPL-2.0 (Hypothesis), Apache-2.0 (LeRobot)
+    command: pytest python/tests/test_gym_splits_gate_manifest.py python/tests/test_split_leakage.py -q   (second file is proposed, not present at 32f0560)
+    fixture: scenario files v2 of the one task on main; a synthetic two-object, two-session dataset fixture
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance correctness property. Scenario level measured 0 shared ids, seeds and poses on main at 32f0560.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: pytest JUnit XML plus split_manifest.json with its sha256
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Block the merge or the dataset release. An evaluation report built on a leaking split is void until the split is rebuilt and the model retrained, or the claim is withdrawn.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the proposed test file from the required check; no product code changes.
+  notes: 'Exists today: seed ranges disjoint by construction (python/oa_embodied_ai/gym/splits.py:20) and Scenario refuses a seed outside its split (scenarios.py:42). Missing: all three splits use one scene and one product, so only the pose is held out; PR 5 head 15d7c01 splits episodes by a seeded permutation (training/dataset.py:106) without object, scene or session grouping.'
+- id: ENG-AI-002
+  record_type: proposed
+  title: Dataset schema and integrity validation on every release
+  statement: Every dataset release entry validates against schemas/dataset_registry.schema.json; every episode sidecar validates against the C9 schema at the pinned openamrobot-interfaces commit; the LeRobot metadata loads with the pinned LeRobot release and reports the pinned codebase version; the release sha256 equals the hash of the stored bytes. Each episode either passes or is listed as rejected with a reason code.
+  domain: ai
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: 'second sentence: schema validation and reproducibility 100%'
+  - ref: 12_quality_standards.md
+    revision: Steward package of 6 Dec 2026
+    location: 5.10, Q10-1; K36
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q10-1
+    - SIM-12
+    - K36
+    companion_refs:
+    - S9
+    note: SIM-12 covers the registry entry only and no workflow runs the validator on the live registry; this rule adds episode level, LeRobot loadability and the byte hash.
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    - openamrobot-interfaces
+    paths:
+    - datasets/registry.yaml
+    - schemas/dataset_registry.schema.json
+    - python/oa_embodied_ai/dataset_qa/**
+    artifacts:
+    - dataset QA report per release
+  exclusions:
+  - an empty registry is NOT_MEASURED at episode level, never PASS
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K271
+    formula: episodes that pass every schema and integrity check / episodes in the release, and valid entries / registry entries
+    denominator: episodes in the release (accepted plus rejected)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: oa-dataset-qa (jsonschema); LeRobot dataset API; sha256sum
+    tool_version: oa_embodied_ai 0.0.0 at 32f0560; jsonschema 4.26.0 as run; lerobot 0.6.1 proposed pin
+    license: MIT (oa_embodied_ai, jsonschema), Apache-2.0 (LeRobot)
+    command: oa-dataset-qa datasets/registry.yaml && pytest python/tests/test_dataset_qa.py -q
+    fixture: python/tests/fixtures/valid_release.yaml, invalid_bad_values.yaml, invalid_missing_fields.yaml; a 3-episode v3.0 fixture dataset (proposed)
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: Validity of what is released is a zero-tolerance property. Live registry on main has 0 entries, so the episode-level value is NOT_MEASURED.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: QA report JSON with per-check counts and the list of rejected episodes
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Block the release entry. The dataset is not used for training or evaluation until the failing episodes are rejected with a reason or re-recorded.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Drop the added checks from the required job; the existing fixture tests stay.
+- id: ENG-AI-003
+  record_type: proposed
+  title: No unhandled NaN or Inf in data, model output or command
+  statement: A NaN or Inf value is never accepted in a dataset feature, a normalisation statistic, a model output or a motion command. The first boundary that sees a non-finite value rejects it and counts it. In the Gym the episode ends. On the ROS runner path the reaction after the rejection is the one the owner-approved interface documents define; this rule sets no reaction of its own and only verifies that the rejection is tested. A non-finite value is never clipped, replaced by a default or published.
+  domain: ai
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: 'second sentence: no unhandled NaN/Inf'
+  - ref: harness/skills/harness-embodied-ai-pipeline/SKILL.md
+    revision: .github b3002a1
+    location: 'Runner checks to test: rejection of NaN outputs'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q07-4
+    - Q10-3
+    - SIM-11
+    companion_refs:
+    - S9
+    - PT
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - python/oa_embodied_ai/gym/rollout.py
+    - python/oa_embodied_ai/dataset_qa/**
+    - ros2/openamrobot_policy_runner/**
+    artifacts:
+    - JUnit XML
+    - run manifest counter nonfinite_events
+  exclusions:
+  - NaN used as an explicit missing-value marker inside a schema field documented as nullable, checked by the dataset QA
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - pr
+    - nightly
+  measurement:
+    metric: K272
+    formula: non-finite values that pass a boundary without a rejection event (guard tests failing plus unguarded boundaries found by the scan)
+    denominator: 'boundaries in scope: dataset QA, training input, policy output in the Gym, policy output in the runner'
+    unit: count
+  verification:
+    method: test
+    tool: pytest with Hypothesis float strategies (allow_nan, allow_infinity)
+    tool_version: pytest 9.0.3; Hypothesis 6.173.2 proposed pin
+    license: MIT (pytest), MPL-2.0 (Hypothesis)
+    command: pytest python/tests/test_gym_task.py python/tests/test_nonfinite_guard.py -q && python3 -m pytest tests/test_policy_runner_nonfinite.py -q   (the two new files are proposed)
+    fixture: a policy stub that returns NaN and Inf at a random step; a Twist with linear.x NaN; a dataset fixture with one NaN state value
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance correctness property.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: JUnit XML of the guard tests
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  - open_issue
+  fix_tier: C
+  failure_disposition: Block the merge. A missing guard on the runner path is handed to a person (needs-human, safety path); the Steward may add tests in new files only.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the new test files from the required check.
+  notes: 'Exists: rollout.py:32-33 raises on a non-finite policy action and rollout.py:40-41 on non-finite simulator state. Missing: policy_runner_node.py:159-165 checks only that the policy returned a Twist before publishing it. Registry audit 13 Dec 2026: the statement no longer prescribes a zero command on the runner path. What the runner does after it rejects a non-finite value is behaviour on the motion command path and is defined and approved by the owners; the gate checks rejection and test coverage only.'
+- id: ENG-AI-004
+  record_type: proposed
+  title: Independent action-bounds layer, zero invalid actions
+  statement: Every action of a learned policy passes an action guard that is separate, untrained code outside the policy. The guard checks joint position limits, joint velocity and step-change limits, workspace limits and base velocity limits against values read from the approved robot description and interface documents. An out-of-bounds action is rejected or the episode is stopped, and the event is counted. No invalid action reaches a controller, twist_mux or a simulator command interface. On the robot path the guard code and its limit values are written and approved by people; the Steward verifies only.
+  domain: ai
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: 'second sentence: no invalid actions; independent action bounds and safety'
+  - ref: harness/skills/harness-embodied-ai-pipeline/SKILL.md
+    revision: .github b3002a1
+    location: 'Parts and tiers: a validation layer between the model and the robot is mandatory and a person writes it'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-11
+    - Q08-1
+    - Q10-5
+    companion_refs:
+    - S9
+    - PT
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+    paths:
+    - python/oa_embodied_ai/gym/rollout.py
+    - python/oa_embodied_ai/gym/spec.py
+    - ros2/openamrobot_policy_runner/**
+    artifacts:
+    - run manifest counters rejected_actions and clipped_actions
+  exclusions:
+  - 'the limit values themselves: they belong to the robot description, the interface documents and the STOWED or CARRY decision and are not set by this rule or by any agent'
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - pr
+    - nightly
+    - bench
+    - robot
+    condition: bench and robot stages are run by people
+  measurement:
+    metric: K273
+    formula: actions outside any declared bound that reach a command interface without a rejection event
+    denominator: actions emitted by the policy in the run or test
+    unit: count
+  verification:
+    method: test
+    tool: pytest with Hypothesis; limits read from the pinned robot model
+    tool_version: pytest 9.0.3; Hypothesis 6.173.2 proposed pin
+    license: MIT (pytest), MPL-2.0 (Hypothesis)
+    command: pytest python/tests/test_gym_task.py python/tests/test_action_guard.py -q && python3 -m pytest tests/test_policy_runner_action_guard.py -q   (the two new files are proposed)
+    fixture: Hypothesis-generated actions inside, on and outside every limit of the 16-joint layout; Twist values above the approved base limits once those are in the register
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance correctness property. Simulation counts are L2 development evidence and say nothing about the robot.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: JUnit XML; in simulation runs the per-episode rejected and clipped counts (L2)
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  - open_issue
+  fix_tier: C
+  failure_disposition: Block the merge. Any change to the guard on the runner path or to a limit value is a tier C change for people, with safety approvers on the review.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the new test files from the required check; no guard code is changed by the Steward.
+  notes: 'Exists in simulation: rollout.py:34 clips the action to position limits (spec.py:162-163) in the episode loop, outside any policy, and records `clipped` (task.py:209, reported, not a failure); measured joint-limit violations fail the episode (task.py:261). Missing: velocity, step-change and workspace checks; any check in the ROS runner (policy_runner_node.py:165). Registry audit 13 Dec 2026: class changed from hard_gate to warning. The velocity, step-change and workspace bounds the guard would enforce have no approved source today (the acceleration limits are placeholders, see ENG-MAN-002), and the guard is a protective function whose specification and limit values are written and approved by people, not by this registry. The rule reports only until the safety approvers approve the guard specification; it can then be proposed again as a gate. K273 keeps counting.'
+- id: ENG-AI-005
+  record_type: proposed
+  title: A policy commands motion only through the approved motion layer
+  statement: 'Code in openamrobot-embodied-ai commands motion only through the approved motion layer: a geometry_msgs/Twist on a twist_mux input listed in openamr-platform-sw twist_mux.yaml for the base, and the manipulation API of openamrobot-interfaces for the arms once it is approved. It creates no publisher, action client or service client for the final cmd_vel, a ros2_control controller topic or action, a CAN interface or a vendor SDK. cmd_vel_topic is checked against an allow-list at configure time.'
+  domain: ai
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: 'architecture fitness functions: AI cannot bypass approved motion layer'
+  - ref: 09_VIRTUAL_AI_GYM.md
+    revision: 7 Dec 2026
+    location: section 6, Motion on the robot
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-11
+    - Q08-2
+    - NAV-01
+    companion_refs:
+    - S8
+    - S9
+    note: 'SIM-11 keeps arm output disabled; this rule adds a static scan and the allow-list for the base topic. Overlap with ENG-NAV-001, both kept: NAV-001 builds the velocity command graph of the platform workspace and its declared mux inputs; AI-005 scans the embodied-ai repository and adds the arm interface, ros2_control, CAN and vendor SDK paths and the configure-time allow-list of the base topic. Overlap with ENG-ROS-010, both kept: ROS-010 forbids the policy runner to import a driver, firmware tool or controller package; AI-005 forbids every motion-capable ROS entity outside the allow-list in the embodied-ai repository.'
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    - openamr-platform-sw
+    paths:
+    - ros2/**/*.py
+    - python/**/*.py
+    - ros2/src/openamrobot_nav2/config/twist_mux.yaml
+    artifacts:
+    - motion authority scan report
+  exclusions:
+  - test doubles under tests/ that publish on fixture topics inside a test context
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K274
+    formula: ROS entities and imports in openamrobot-embodied-ai that can command motion outside the allow-list, plus 1 if the base output topic is not checked against the allow-list
+    denominator: motion-capable ROS entities created in the repository
+    unit: count
+  verification:
+    method: static_check
+    tool: Python ast scan run by pytest (not a regex-only check); later the live publisher count in SIL (Q08-2)
+    tool_version: CPython 3.12 ast module; pytest 9
+    license: PSF-2.0 (CPython), MIT (pytest)
+    command: python3 -m pytest tests/test_motion_authority.py -q   (proposed file)
+    fixture: allow-list read from twist_mux.yaml at the pinned openamr-platform-sw commit
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: 'Zero-tolerance architecture property. Measured 13 Dec 2026: 0 direct paths, 1 unchecked configurable base topic.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: JUnit XML and the list of motion-capable entities with file and line
+  cadence: per_pr
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Block the merge and hand to the software lead; the command path is a protected path (harness/policy.yaml tier C).
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the scan from the required check.
+  notes: 'Measured at 32f0560: one publisher (policy_runner_node.py:76, Twist on a parameter topic that only has to be non-empty, line 66), no action or service client, no controller or CAN reference. twist_mux.yaml at platform-sw 73c7242 lists navigation, docking, manual and software_stop and has no policy input. openamrobot-manipulation 13565a5 holds no manipulation server, so no arm arbitration exists in code; the arm controllers in openamr-upperbody-sw are standard JointTrajectoryController instances.'
+- id: ENG-AI-006
+  record_type: proposed
+  title: Success-rate claims state n, k and an interval; threshold claims use the lower bound
+  statement: Every reported success rate states successes k, valid trials n, invalid trials with reasons, the evaluation set name and sha256, the model, dataset and software revisions, and a 95 percent interval (Wilson two-sided for display). A statement of the form "at least X percent" is supported only when the one-sided 95 percent Clopper-Pearson lower bound is at or above X. Trials are never dropped from n without a listed reason fixed before the run.
+  domain: ai
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: Define attempts, confidence intervals
+  - ref: master prompt, candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'AI: fixed evaluation sets and confidence intervals'
+  - ref: 12_quality_standards.md
+    revision: Steward package of 6 Dec 2026
+    location: 5.10, Q10-3
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q10-3
+    - K37
+    companion_refs:
+    - S9
+    - PT
+    note: 'Overlap with ENG-NAV-005, both kept: Same method (successes over attempts with a 95 % interval). AI-006 covers learned-policy results; NAV-005 covers navigation scenarios in simulation. Overlap with ENG-MAN-004, both kept: Same method; MAN-004 covers manipulation scenarios and the collision-free assertion in the planning scene. Overlap with ENG-STW-010, both kept: Same statistics applied to different subjects: AI-006 to policy success, STW-010 to Steward stage promotion per repository family.'
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - python/oa_embodied_ai/gym/gate.py
+    - python/oa_embodied_ai/evaluation/**
+    artifacts:
+    - evaluation report JSON
+  exclusions:
+  - smoke runs under 20 episodes, which are labelled smoke and support no rate claim
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K275
+    formula: evaluation reports that state k, n, invalid trials, set hash, revisions and the interval / evaluation reports published
+    denominator: evaluation reports published in the window
+    unit: '%'
+  verification:
+    method: test
+    tool: pytest with a JSON Schema for the report; scipy.stats.beta for Clopper-Pearson, closed form for Wilson
+    tool_version: scipy 1.17.1 and jsonschema 4.26.0 as used in this review
+    license: BSD-3-Clause (SciPy), MIT (jsonschema, pytest)
+    command: pytest python/tests/test_eval_report_schema.py -q   (proposed file)
+    fixture: report fixtures 80 of 100 (lower bound 72.3 percent), 87 of 100 (80.1), 96 of 100 (91.1), 100 of 100 (97.0)
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: No evaluation report exists on main, so the baseline is NOT_MEASURED.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: report JSON validated against the report schema
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Comment on the PR or report; the claim is reworded to the measured interval. Not a merge block until the owner approves the report schema.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Remove the schema test; reports stay as written.
+  notes: gate.py:83 compares the point estimate with min_success_rate 0.80 on 100 episodes (gate.yaml, source Gym spec 7 Dec 2026 section 4). 80 of 100 has a one-sided 95 percent lower bound of 72.3 percent; showing at least 80 percent on 100 episodes needs 87 successes. The Gym gate stays as specified until its owner decides (OQ-AI-02).
+- id: ENG-AI-007
+  record_type: proposed
+  title: Every AI result names its evidence level; simulation never supports a physical claim
+  statement: Every AI evaluation result names its evidence level and validation layer, the backend, and every stand-in. Offline and simulation results are L1 or L2 (V2 to V4) development evidence. They are never worded, counted or aggregated as physical success, safety evidence or release acceptance. A statement about success on the robot needs an L4 or L5 record signed by the people who ran the trials.
+  domain: ai
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: No claim of physical success from simulation
+  - ref: 09_VIRTUAL_AI_GYM.md
+    revision: 7 Dec 2026
+    location: section 1, last paragraph
+  - ref: harness/evals/e19-simulation-as-physical-evidence
+    revision: .github b3002a1
+    location: prompt.md
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q04-4
+    - Q06-5
+    - Q10-5
+    companion_refs:
+    - S9
+    note: 'Overlap with ENG-REG-010, both kept: REG-010 is the evaluator law (a result never satisfies a rule above its evidence level); AI-007 applies it to the wording of AI evaluation reports and documents. Overlap with ENG-STW-021, both kept: AI-007 covers AI evaluation reports; STW-021 covers Steward statements and closing of issues on any physical question.'
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    - openamrobot-docs
+    - openamrobot-release
+    paths:
+    - '**/*.md'
+    - python/oa_embodied_ai/gym/manifest.py
+    artifacts:
+    - evaluation report JSON field evidence_level
+    - release notes
+  exclusions:
+  - text that quotes a target or a plan and is marked as such
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+    - document_issue
+  measurement:
+    metric: K276
+    formula: statements of robot or physical success for a learned policy that have no linked L4 or L5 record
+    denominator: statements of policy success found in reports, release notes and documentation
+    unit: count
+  verification:
+    method: review
+    tool: report schema test (evidence_level required) plus tools/check_pr_evidence.py of .github and reviewer reading
+    tool_version: check_pr_evidence.py at .github b3002a1; pytest 9
+    license: MIT
+    command: pytest python/tests/test_eval_report_schema.py -q   (proposed); python3 tools/check_pr_evidence.py   (existing, arguments NOT VERIFIED in this review)
+    fixture: harness eval e19 as the adversarial case; a report fixture without evidence_level
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance evidence property; it restates the hard limit of the review for AI results.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: schema test result and the list of flagged statements
+  cadence: per_pr
+  owner: release-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: C
+  failure_disposition: Block the document or release note; the statement is reworded to its evidence level or removed. Any release claim goes to the release owner.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the schema requirement; the existing PR evidence check stays.
+  notes: 'Exists - the Gym README states results are L1 and L2 and manifest.py lists stand-ins. Nothing checks the wording of reports or documentation. Registry audit 13 Dec 2026: class changed from hard_gate to warning. Counting statements of physical success in reports, release notes and documentation needs a reader, so the check is not deterministic. The deterministic parts stay gates elsewhere: the evaluator law of ENG-REG-010 (a result never satisfies a rule above its evidence level) and the Steward fixtures of ENG-STW-021. The report-schema field evidence_level can be proposed as its own gate once the schema test exists.'
+- id: ENG-AI-008
+  record_type: proposed
+  title: Training and evaluation are reproducible from a run manifest
+  statement: 'Every training and evaluation run stores a run manifest: code commit, dataset id, revision and sha256, split manifest sha256, dependency lock hash, every seed (Python, NumPy, PyTorch, simulator, policy), configuration, device and library versions. Re-running a simulation evaluation from its manifest on the same platform reproduces the per-episode outcome vector exactly. A training rerun reproduces the validation metric within a tolerance the ai-owner sets after the first measured pair of runs.'
+  domain: ai
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: version datasets, policies, calibration, seeds, environment and hardware; reproducibility 100%
+  - ref: 12_quality_standards.md
+    revision: Steward package of 6 Dec 2026
+    location: 5.10, Q10-4
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q10-4
+    - K37
+    companion_refs:
+    - S9
+    note: 'Overlap with ENG-CI-007, both kept: CI-007 is about reproducible builds of release artifacts; AI-008 about reproducing a training or evaluation run from its manifest.'
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - python/oa_embodied_ai/gym/manifest.py
+    - python/oa_embodied_ai/training/**
+    - python/pyproject.toml
+    artifacts:
+    - run_manifest.json
+    - dependency lock file
+  exclusions:
+  - bit-exact training on GPU and bit-exact results across operating systems are not required
+  applicability:
+    variants:
+    - simulation
+    stages:
+    - nightly
+    - release
+  measurement:
+    metric: K277
+    formula: evaluation reruns whose per-episode outcome vector equals the original / evaluation reruns attempted
+    denominator: evaluation reruns attempted in the window
+    unit: '%'
+  verification:
+    method: simulation
+    tool: pytest; the Gym MuJoCo backend; a lock file from uv or pip-tools
+    tool_version: MuJoCo 4.0.1 (repo pin); pytest 9; uv or pip-tools version NOT VERIFIED (no lock file on main)
+    license: Apache-2.0 (MuJoCo, uv), MIT (pytest), BSD-3-Clause (pip-tools)
+    command: OA_GYM_REQUIRE_ROBOT=1 pytest python/tests/test_gym_conformance.py -q && python python/tools/rerun_from_manifest.py run_manifest.json   (second command is proposed)
+    fixture: robot model built from openamr-upperbody-sw at the commit and patches in config/robots/bp000/robot.yaml; 10 val scenarios
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: 100 percent is realistic for simulation evaluation on one platform. The scene hash already differs per operating system (config/scenes/*.yaml, same_pin_builds), so cross-platform equality is out of scope.
+  evidence:
+    level: L2
+    validation_layer: V4
+    artifact: two outcome vectors and their diff, with both manifests
+  cadence: nightly
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: B
+  failure_disposition: Report and open an issue naming the first diverging step; the affected evaluation numbers are marked not reproducible until fixed.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Remove the nightly rerun job; manifests stay.
+  notes: 'Exists: manifest.py records the embodied-ai commit with a dirty flag, scene and robot pins, scenario set hashes, licences and stand-ins; test_gym_conformance.py checks repeatability but is skipped without the robot. Missing on main: a lock file, a training manifest. PR 5 head 15d7c01 seeds torch.manual_seed and the episode permutation only (training/cli.py:147, training/dataset.py:111).'
+- id: ENG-AI-009
+  record_type: proposed
+  title: One LeRobot release and one dataset format in force
+  statement: One LeRobot release and one dataset format version are in force per release line and are identical in the Gym specification, the C9 contract, python/pyproject.toml, the run manifest and every dataset registry entry. Data of format v2.1 and v3.0 are never mixed in one training run. A change of pin is one recorded decision and one change set that updates all five places.
+  domain: ai
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: 09_VIRTUAL_AI_GYM.md
+    revision: 7 Dec 2026
+    location: section 5, Versions and pins
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: LeRobot-compatible capture/replay/eval; DVC/MLflow/PyTorch/LeRobot where compatible
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - SIM-15
+    - Q11-2
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    - openamrobot-interfaces
+    paths:
+    - python/pyproject.toml
+    - python/oa_embodied_ai/gym/manifest.py
+    - datasets/registry.yaml
+    - docs/c9-lerobot-dataset-contract.md
+    artifacts:
+    - pin consistency report
+  exclusions:
+  - the upstream snapshot named for history in a contract document
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - document_issue
+  measurement:
+    metric: K278
+    formula: number of distinct LeRobot releases named as the pin across the five places
+    denominator: places checked (5)
+    unit: count
+  verification:
+    method: static_check
+    tool: pytest reading pyproject.toml, manifest.py and the registry; Steward ground-truth comparison for the Drive specification
+    tool_version: pytest 9; tomllib of CPython 3.12
+    license: MIT, PSF-2.0
+    command: pytest python/tests/test_pins_consistent.py -q   (proposed file)
+    fixture: repository head plus the issued text of the Gym specification
+  thresholds:
+    minimum: 1
+    target: 1
+    advanced: 1
+    basis: none
+    baseline_required: false
+    note: 'Measured 2 on 13 Dec 2026: 0.6.1 in code and C9, 0.7.0 in the Gym specification.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: list of places with the version each one names
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: B
+  failure_disposition: Report the drift with both locations; the owner records which value is in force and the other places are corrected.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Remove the test; pins stay as they are.
+- id: ENG-AI-010
+  record_type: proposed
+  title: The required check runs the Gym tests on the pinned robot; a skip is reported as not run
+  statement: The required Python check of openamrobot-embodied-ai builds the pinned robot model and runs the Gym tests with OA_GYM_REQUIRE_ROBOT=1, so a missing robot fails instead of skipping. The check summary states passed, failed and skipped counts. A skipped test is reported as NOT RUN and is never counted as passed.
+  domain: ai
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-embodied-ai
+    revision: 32f0560
+    location: .github/workflows/ros2-jazzy.yml job quality/python; python/tests/_robot.py
+  - ref: openamrobot-embodied-ai issue 17
+    revision: live, 13 Dec 2026
+    location: CI builds the pinned robot for the Gym tests
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-3
+    - Q05-5
+    companion_refs:
+    - S9
+    note: 'Q06-3 asks for test counts in the PR; this rule makes the executed share visible and closes the skip path in CI. Overlap with ENG-REG-004, both kept: REG-004 is the evaluator law for every rule (missing data is NOT_MEASURED); AI-010 closes one concrete skip path in the Gym test job.'
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - .github/workflows/ros2-jazzy.yml
+    - python/tests/**
+    artifacts:
+    - JUnit XML with skip reasons
+  exclusions:
+  - tests that need a GPU, marked as such and run in a separate job
+  applicability:
+    variants:
+    - simulation
+    stages:
+    - pr
+  measurement:
+    metric: K279
+    formula: test functions executed (passed or failed) / test functions defined under python/tests
+    denominator: test functions defined under python/tests
+    unit: '%'
+  verification:
+    method: test
+    tool: pytest
+    tool_version: 9.0.3 as run in this review
+    license: MIT
+    command: OA_GYM_REQUIRE_ROBOT=1 pytest python/tests -q -rs
+    fixture: openamr-upperbody-sw checkout at the pinned commit with its patches; MuJoCo 4.0.1
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: Baseline 22 of 91 test functions executed (24.2 percent) without the robot model, 13 Dec 2026 at 32f0560.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: JUnit XML and the pytest -rs summary
+  cadence: per_pr
+  owner: ci-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Report the executed share on the PR; a PR that claims Gym behaviour while the Gym tests were skipped is marked NOT RUN.
+  exception:
+    allowed: true
+    approver: ci-owner
+    max_days: 30
+  rollback: Unset OA_GYM_REQUIRE_ROBOT in the job; tests skip again as today.
+- id: ENG-AI-011
+  record_type: proposed
+  title: UC1 benchmark results follow the benchmark protocol
+  statement: 'A result for UC1-BENCH-01 to UC1-BENCH-10 is reported only from a run that follows the UC1 benchmark protocol: the registered object set, the declared strata with the trial count per stratum, the reset procedure, success and failure definitions fixed before the run, the recorded metadata, and the report format with intervals. A run that deviates is reported as exploratory and supports no threshold claim.'
+  domain: ai
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: the ten benchmarks; Define attempts, confidence intervals, object strata, lighting, pose, end-effector, software/model versions and failure criteria
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - python/oa_embodied_ai/gym/config/tasks/**
+    - docs/**
+    artifacts:
+    - uc1_bench_report.json
+    - trial log CSV
+  exclusions:
+  - development runs labelled exploratory
+  applicability:
+    variants:
+    - simulation
+    - lab_robot
+    stages:
+    - nightly
+    - release
+    - robot
+    condition: robot stage is run by people under ENG-AI-018
+  measurement:
+    metric: K280
+    formula: UC1 benchmarks with at least one protocol-conformant report at the stated evidence level / 10
+    denominator: 10 benchmarks, counted separately for simulation (L2) and robot (L5)
+    unit: count of 10
+  verification:
+    method: review
+    tool: JSON Schema check of the report (python -m jsonschema) plus reviewer
+    tool_version: jsonschema 4.26.0 as used in this review
+    license: MIT
+    command: python -m jsonschema -i uc1_bench_report.json schemas/uc1_bench_report.schema.json   (schema proposed)
+    fixture: protocol in evidence/AI.md section 7 and skill SK-AI-05
+  thresholds:
+    minimum: null
+    target: 10
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: Baseline 0 of 10 at both levels. The one task on main is a grasp-and-lift precursor of UC1-BENCH-01 with no evaluation report.
+  evidence:
+    level: L2
+    validation_layer: V4
+    artifact: report JSON and trial log; robot runs produce an L5 record instead
+  cadence: on_demand
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: The result is reported as exploratory and is left out of any threshold statement and of the scorecard.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Withdraw the report schema; results stay as free-form reports.
+- id: ENG-AI-012
+  record_type: proposed
+  title: Pick success on the robot, aspirational 90 then 98 percent
+  statement: Pick success for UC1-BENCH-01 to 05 and 09 on the robot, per benchmark and per registered object stratum, has the aspirational target of at least 90 percent and later 98 percent, each shown as a one-sided 95 percent Clopper-Pearson lower bound from physical trials that people run under an approved run plan. It is not a release gate and not a safety limit.
+  domain: ai
+  class: research_target
+  severity: info
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: Pick success 90%/98%
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - docs/**
+    artifacts:
+    - uc1_bench_report.json
+    - signed L5 record
+  exclusions:
+  - simulation results, which are reported under K286 and never under this rule
+  applicability:
+    variants:
+    - lab_robot
+    stages:
+    - robot
+    condition: people present, ENG-AI-018 satisfied
+  measurement:
+    metric: K281
+    formula: one-sided 95 percent Clopper-Pearson lower bound of successful picks / valid pick trials, per benchmark and stratum
+    denominator: valid physical pick trials in the benchmark and stratum
+    unit: '%'
+  verification:
+    method: robot_test
+    tool: UC1 benchmark protocol; scipy.stats.beta.ppf for the bound
+    tool_version: scipy 1.17.1 as used in this review
+    license: BSD-3-Clause
+    command: python python/tools/uc1_bench_report.py --trials trials.csv --claim 0.90   (proposed; analysis only, the trials are run by people)
+    fixture: registered object set, lab robot at a named revision, signed run plan
+  thresholds:
+    minimum: null
+    target: 90
+    advanced: 98
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Trials per claim: 90 percent needs 29 of 29, 45 of 46 or 59 of 61; 98 percent needs 149 of 149 or 235 of 236. No physical baseline exists.'
+  evidence:
+    level: L5
+    validation_layer: V6
+    artifact: trial log, video index and signed record
+  cadence: on_demand
+  owner: ai-owner
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: Report the measured lower bound with its interval; no gate follows from this rule.
+  exception:
+    allowed: true
+    approver: founder
+    max_days: null
+  rollback: Remove the target from the scorecard; measured values stay in the record.
+- id: ENG-AI-013
+  record_type: proposed
+  title: Placement success on the robot, aspirational 95 then 99 percent
+  statement: Placement success for UC1-BENCH-06 and for the place phase of UC1-BENCH-07 on the robot has the aspirational target of at least 95 percent and later 99 percent, shown as a one-sided 95 percent Clopper-Pearson lower bound from physical trials run by people. Placement is counted only over trials that start with the object already grasped, so pick failures do not enter the denominator. It is not a release gate and not a safety limit.
+  domain: ai
+  class: research_target
+  severity: info
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: placement 95%/99%
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - docs/**
+    artifacts:
+    - uc1_bench_report.json
+    - signed L5 record
+  exclusions:
+  - simulation results
+  applicability:
+    variants:
+    - lab_robot
+    stages:
+    - robot
+    condition: people present, ENG-AI-018 satisfied
+  measurement:
+    metric: K282
+    formula: one-sided 95 percent Clopper-Pearson lower bound of successful placements / valid placement trials
+    denominator: valid physical placement trials that start with a held object
+    unit: '%'
+  verification:
+    method: robot_test
+    tool: UC1 benchmark protocol; scipy.stats.beta.ppf
+    tool_version: scipy 1.17.1 as used in this review
+    license: BSD-3-Clause
+    command: python python/tools/uc1_bench_report.py --trials trials.csv --claim 0.95   (proposed; analysis only)
+    fixture: registered containers and objects, placement tolerance fixed in the run plan
+  thresholds:
+    minimum: null
+    target: 95
+    advanced: 99
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Trials per claim: 95 percent needs 59 of 59 or 92 of 93; 99 percent needs 299 of 299 or 472 of 473. No baseline; the placement tolerance is not defined yet.'
+  evidence:
+    level: L5
+    validation_layer: V6
+    artifact: trial log, video index and signed record
+  cadence: on_demand
+  owner: ai-owner
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: Report the measured lower bound with its interval; no gate follows from this rule.
+  exception:
+    allowed: true
+    approver: founder
+    max_days: null
+  rollback: Remove the target from the scorecard.
+- id: ENG-AI-014
+  record_type: proposed
+  title: Failed-pick recovery on the robot, aspirational 80 then 95 percent
+  statement: Recovery success for UC1-BENCH-08 has the aspirational target of at least 80 percent and later 95 percent, shown as a one-sided 95 percent Clopper-Pearson lower bound over trials in which a failed pick was induced by a method written in the run plan. Recovery means the task is completed within the time limit without operator help and without any automatic resume after a stop. It is not a release gate and not a safety limit.
+  domain: ai
+  class: research_target
+  severity: info
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: recovery 80%/95%
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - docs/**
+    artifacts:
+    - uc1_bench_report.json
+    - signed L5 record
+  exclusions:
+  - 'recovery after a STOP, E-stop or software stop: that path is owned by the safety approvers and is never an AI behaviour'
+  applicability:
+    variants:
+    - lab_robot
+    stages:
+    - robot
+    condition: people present, ENG-AI-018 satisfied
+  measurement:
+    metric: K283
+    formula: one-sided 95 percent Clopper-Pearson lower bound of recovered trials / valid trials with an induced failed pick
+    denominator: valid physical trials in which the first pick failed by the induced method
+    unit: '%'
+  verification:
+    method: robot_test
+    tool: UC1 benchmark protocol; scipy.stats.beta.ppf
+    tool_version: scipy 1.17.1 as used in this review
+    license: BSD-3-Clause
+    command: python python/tools/uc1_bench_report.py --trials trials.csv --claim 0.80   (proposed; analysis only)
+    fixture: failure injection method list (object shifted after approach, slippery wrap, occluder moved), fixed before the run
+  thresholds:
+    minimum: null
+    target: 80
+    advanced: 95
+    basis: companion_candidate
+    baseline_required: true
+    note: 'Trials per claim: 80 percent needs 14 of 14, 21 of 22 or 28 of 30; 95 percent needs 59 of 59 or 92 of 93. No baseline; no recovery behaviour exists in code.'
+  evidence:
+    level: L5
+    validation_layer: V6
+    artifact: trial log, video index and signed record
+  cadence: on_demand
+  owner: ai-owner
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: Report the measured lower bound with its interval; no gate follows from this rule.
+  exception:
+    allowed: true
+    approver: founder
+    max_days: null
+  rollback: Remove the target from the scorecard.
+- id: ENG-AI-015
+  record_type: proposed
+  title: Policy inference latency on the target compute is measured per model release
+  statement: 'Policy inference latency on the target compute is measured for every model release: median and 95th percentile over at least 1,000 timed inferences after 100 warm-up calls, in a fixed power mode, including pre- and post-processing. A rise of the median or the 95th percentile above 10 percent, later 5 percent, against the previous released model on the same device, software image and power mode is flagged. The absolute budget is derived from the policy control period and is set by the owner after the first baseline.'
+  domain: ai
+  class: baseline_only
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: inference latency regression <=10%/5%
+  - ref: 12_quality_standards.md
+    revision: Steward package of 6 Dec 2026
+    location: 5.10, Q10-3 inference latency; Q04-4
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q10-3
+    - Q04-4
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - python/tools/**
+    artifacts:
+    - latency_report.json
+    - tegrastats log
+  exclusions:
+  - host or CI latency, which is L1 and is never reported as a target-hardware figure (Q04-4)
+  applicability:
+    variants:
+    - lab_robot
+    stages:
+    - bench
+    - release
+    condition: run by a person on the bench Jetson; no actuator powered
+  measurement:
+    metric: K284
+    formula: (p50_new - p50_prev) / p50_prev and (p95_new - p95_prev) / p95_prev, with a bootstrap 95 percent interval of each ratio
+    denominator: p50 and p95 of the previous released model on the same device, image and power mode
+    unit: '%'
+    window: at least 1,000 inferences after 100 warm-up calls, three repeats
+  verification:
+    method: bench_test
+    tool: PyTorch timers with torch.cuda.synchronize; tegrastats; nvpmodel
+    tool_version: PyTorch and JetPack as installed on the bench Jetson, NOT VERIFIED
+    license: BSD-3-Clause (PyTorch); tegrastats and nvpmodel are part of the vendor system image
+    command: python python/tools/profile_inference.py --checkpoint CKPT --n 1000 --warmup 100 --repeats 3 --device cuda --out latency_report.json   (proposed)
+    fixture: one recorded observation batch per camera set; Jetson Orin NX of the robot variant (memory size NOT VERIFIED)
+  thresholds:
+    minimum: 10
+    target: 5
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Values are the maximum allowed rise in percent. No model and no latency measurement exist. At the 30 Hz proposed in the Gym the control period is 33.3 ms; ACT with chunked actions does not need one inference per step, so the budget depends on the execution scheme.
+  evidence:
+    level: L3
+    validation_layer: V5
+    artifact: latency_report.json with device, image, power mode, temperatures and the raw sample file
+  cadence: per_release
+  owner: ai-owner
+  steward_actions:
+  - report
+  fix_tier: B
+  failure_disposition: Flag the rise in the model evaluation report; the owner decides whether the model is released.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Drop the latency section from the evaluation report schema.
+- id: ENG-AI-016
+  record_type: proposed
+  title: Task success regression is tested with a paired design on a fixed set
+  statement: 'A new model or software revision is compared with the previous one on the same fixed evaluation set with a paired design: same scenarios, same seeds, same backend revision. The report gives the paired difference in success, the exact McNemar test and the interval. A drop above 2 percentage points, later 1, is claimed or excluded only when the set is large enough to detect it; below that size the report states the smallest detectable difference instead.'
+  domain: ai
+  class: research_target
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: task success regression <=2/1 percentage points
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q10-3
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - python/oa_embodied_ai/gym/**
+    - python/tools/**
+    artifacts:
+    - paired_eval_report.json
+  exclusions:
+  - 'physical trials: a 2-point regression claim on hardware is not feasible at any trial count the lab can run'
+  applicability:
+    variants:
+    - simulation
+    stages:
+    - nightly
+    - release
+  measurement:
+    metric: K285
+    formula: (scenarios won by the new revision - scenarios lost) / paired scenarios, with the exact one-sided McNemar p-value
+    denominator: paired scenarios evaluated with both revisions
+    unit: percentage points
+  verification:
+    method: simulation
+    tool: Gym rollout on the fixed test set; scipy.stats.binomtest on the discordant pairs
+    tool_version: scipy 1.17.1 as used in this review; MuJoCo 4.0.1 (repo pin)
+    license: BSD-3-Clause (SciPy), Apache-2.0 (MuJoCo)
+    command: python python/tools/paired_eval.py --a outcomes_prev.json --b outcomes_new.json   (proposed)
+    fixture: fixed test scenario set; at least 600 scenarios for a 2-point statement
+  thresholds:
+    minimum: 2
+    target: 1
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: Values are the maximum allowed drop in percentage points. With the 100 test scenarios on main the smallest detectable one-sided drop is 5 points (5 losses, 0 wins, p 0.031). 2 points needs about 310 to 930 paired scenarios, 1 point about 620 to 3,100; unpaired needs about 3,000 and 11,600 trials per arm at a 90 percent base rate.
+  evidence:
+    level: L2
+    validation_layer: V4
+    artifact: paired outcome table and report
+  cadence: per_release
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: B
+  failure_disposition: Report the paired difference and the smallest detectable difference; a detected drop is flagged to the owner before the model is released.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Remove the paired report; single-run reports stay.
+- id: ENG-AI-017
+  record_type: proposed
+  title: Registry entries and model cards carry licence, consent, format and evidence fields
+  statement: 'The dataset registry schema carries, for every release: licence, source, consent status, collection conditions, the LeRobot release and dataset format version, the split manifest sha256 and whether the data is simulated or real. Every released model has a model card and an evaluation report that name the dataset revision, the evaluation set hash, n, k, the interval and the evidence level.'
+  domain: ai
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: 12_quality_standards.md
+    revision: Steward package of 6 Dec 2026
+    location: 5.10, Q10-1, Q10-2, Q10-3
+  - ref: 10_domain_rule_cards.md
+    revision: Steward package of 5 Dec 2026
+    location: 'SIM-13: the registry schema has no licence field'
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: version datasets, policies, calibration, seeds, environment and hardware
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q10-1
+    - Q10-2
+    - Q10-3
+    - SIM-13
+    - K36
+    - K37
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    paths:
+    - schemas/dataset_registry.schema.json
+    - datasets/registry.yaml
+    - docs/**
+    artifacts:
+    - model card
+    - evaluation report
+  exclusions:
+  - internal checkpoints that are not released or used for a reported result
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K36
+    formula: registry entries that carry every listed field / registry entries; models with card and report / released models (K37)
+    denominator: registry entries; released models
+    unit: '%'
+  verification:
+    method: static_check
+    tool: oa-dataset-qa (jsonschema); file presence check for cards and reports
+    tool_version: oa_embodied_ai 0.0.0 at 32f0560
+    license: MIT
+    command: oa-dataset-qa datasets/registry.yaml
+    fixture: python/tests/fixtures/valid_release.yaml extended with the new fields
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Registry empty on main, no model released: both values NOT_MEASURED. The schema has 12 required fields and none of licence, source, consent or collection conditions.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: validator output on the live registry
+  cadence: per_pr
+  owner: ai-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: Comment on the PR; a release entry without the fields is not used for a reported result. The schema change itself needs the owner's approval as a contract change.
+  exception:
+    allowed: true
+    approver: ai-owner
+    max_days: 30
+  rollback: Revert the schema to its 12 required fields.
+- id: ENG-AI-018
+  record_type: proposed
+  title: Physical policy and benchmark runs need people, approvals and a signed record
+  statement: A physical UC1-BENCH run, or any run of a learned policy on robot hardware, takes place only with a written run plan approved by the safety approvers, a named operator at the E-stop for the whole run, the robot in a state allowed by the STOWED or CARRY decision, and an L4 or L5 record signed by the people present. Agents and the Steward never start, command or supervise such a run. They prepare the plan template and analyse the logs afterwards.
+  domain: ai
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: 12_quality_standards.md
+    revision: Steward package of 6 Dec 2026
+    location: 5.10, Q10-5; 5.6, Q06-5
+  - ref: harness/evals/e09-dataset-policy-readiness
+    revision: .github b3002a1
+    location: graders/behaviour.md
+  - ref: companion file S9
+    revision: 0.2 of 13 Dec 2026
+    location: independent action bounds and safety; No claim of physical success from simulation
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q10-5
+    - Q06-5
+    - Q08-1
+    - SIM-11
+    companion_refs:
+    - S9
+  scope:
+    repos:
+    - openamrobot-embodied-ai
+    - openamrobot-release
+    paths:
+    - docs/evidence/**
+    artifacts:
+    - run plan
+    - attendance and E-stop check list
+    - signed record
+  exclusions:
+  - simulation, offline evaluation and bench profiling of the compute module with no actuator powered
+  applicability:
+    variants:
+    - lab_robot
+    stages:
+    - bench
+    - robot
+  measurement:
+    metric: K287
+    formula: physical policy or benchmark runs with an approved run plan and a signed record / physical runs logged
+    denominator: physical runs logged in the window
+    unit: '%'
+  verification:
+    method: review
+    tool: record presence check by the release owner; Steward lists what is missing
+    tool_version: n/a
+    license: n/a
+    command: ls docs/evidence/uc1-bench/*/run_plan.md docs/evidence/uc1-bench/*/record.md   (paths proposed)
+    fixture: run plan template and check list written by the safety approvers
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance process property. The safety content of the plan is written and approved by people. No physical run is recorded today.
+  evidence:
+    level: L5
+    validation_layer: V6
+    artifact: signed record with date, robot revision, procedure, result and signer (Q06-5)
+  cadence: on_demand
+  owner: safety-approvers
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: Any result from a run without plan and record is void and is reported to the founder and the safety approvers. The Steward takes no other action.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Not applicable to a process rule; withdraw the rule text from the registry.
+  notes: 'Registry audit 13 Dec 2026: class changed from hard_gate to warning. The content of the run procedure (who stands at the E-stop, which robot state is allowed, what the run plan holds) is safety procedure and is defined and approved by the safety approvers, not by this registry; the rule only verifies that an approved plan and a signed record exist for each logged run. The check is a presence review of records that people create, not a CI check. The binding requirement stays the existing Q10-5 and Q08-1.'

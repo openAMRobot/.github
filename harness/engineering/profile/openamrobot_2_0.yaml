@@ -1,0 +1,2058 @@
+schema_version: 1
+kind: profile
+title: OpenAMRobot 2.0 robot engineering profile
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: profile/GT.yaml
+  sha256: bfadb7a936388710fd2664376bbc5ee8bea00ddca756cdc0892940538532bf3e
+robot: openamrobot-2-0
+variants:
+- all
+- option_a
+- option_b
+- lab_robot
+- simulation
+notes:
+- 'Approval and measurement are stored independently: approval_status and measurement_status.'
+- APPROVED needs a register entry or an issued document with revision in approval_ref.
+- 'DECIDED_NOT_SYNCED: a dated decision of the founder exists; the register or the issued documents do not carry it yet. The value shown is the decided one. No consumer is synced from it until the register is updated.'
+- 'DISPUTED: controlling sources disagree and no explicit decision settles it. Quarantined.'
+- Component ratings are ratings. No value in this file is a safety limit, a payload limit, a speed limit or a stability limit (use_as_limit is always false).
+- Nothing in this profile is proven on a moving 2.0 robot.
+count: 63
+records:
+- id: RP-GEO-001
+  group: geometry
+  name: Footprint envelope, depth x width
+  value:
+  - 800
+  - 600
+  unit: mm
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'ros2/src/openamrobot_upperbody_description/config/datums.yaml rev 2026-11-10.a: envelope_max_depth 0.8, envelope_max_width 0.6 (status provisional, source plan)'
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: null
+  owner: platform-lead
+  verification_method: Read the envelope from the issued P-03 or Use_Case_1 baseline, then check the STEP bounding box of the stowed robot
+  test_conditions: robot stowed, lift retracted, no payload
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: Deck 800x600 mm
+  notes: 'No register entry states 800 x 600. The value exists in code only as an envelope datum marked provisional. The word deck was not found with this value. Who confirms: platform lead (Use_Case_1 baseline rev18.6 was located on Drive but its envelope requirement was not read).'
+- id: RP-GEO-002
+  group: geometry
+  name: Base body plan size, length x width
+  value:
+  - 780
+  - 580
+  unit: mm
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro: base_link collision box 0.780 x 0.580 x 0.240 m'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'ros2/src/openamrobot_nav2/config/nav2_params.yaml: costmap footprint polygon x +0.415/-0.390, y +/-0.290 (0.805 x 0.580 m)'
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: null
+  owner: mechanical-owner
+  verification_method: Measure the base body bounding box in the full-robot STEP and compare with the URDF collision box and the Nav2 footprint
+  test_conditions: STEP revision named; panels fitted
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: base 582x780 mm
+  notes: 'Companion says 582 mm; the URDF collision box and the Nav2 footprint both use 580 mm. 582 was not found in any parsed model or register entry. Not a dispute between approved sources: the candidate is unverified. Who confirms: [mechanical-designer] (mechanical designer) from the STEP.'
+- id: RP-GEO-003
+  group: geometry
+  name: Maximum assembled height envelope
+  value: null
+  value_ref: decisions.yaml#MAX-ASSEMBLED-HEIGHT
+  unit: mm
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml MAX-ASSEMBLED-HEIGHT (P-03 rev18.7 item 8), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry MAX-ASSEMBLED-HEIGHT; source P-03-rev18.7 item 8
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'config/datums.yaml: envelope_max_height 1.7 (agrees)'
+  register_entry: MAX-ASSEMBLED-HEIGHT
+  owner: platform-lead
+  verification_method: STEP bounding box at full lift extension, then tape measurement on the built robot
+  test_conditions: lift fully extended, tablet and head camera fitted
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: envelope 1700 mm
+  notes: An envelope, not a shoulder height (register distinction). Code consumer agrees. Review date of the entry (18 Nov 2026) has passed.
+- id: RP-GEO-004
+  group: geometry
+  name: Configuration id mast_1350
+  value: null
+  value_ref: decisions.yaml#MAST-INSTALL-HEIGHT
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml MAST-INSTALL-HEIGHT superseded by LIFT; CONFIG-IDS (P-03 rev20.1), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry MAST-INSTALL-HEIGHT (status superseded) and CONFIG-IDS; source P-03-rev18.2; P-03-rev20.1: mast_id is gone'
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 10: F2S of 28 September at mast_1350 stands as a design proposal'
+  register_entry: CONFIG-IDS
+  owner: platform-lead
+  verification_method: check_decisions.py citation scan for mast_1350 presented as current
+  test_conditions: n/a
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: mast_1350
+  notes: The fixed mast was replaced by the lift. mast_1350 survives only as the label of the F2S stability run of 28 Sep 2026, whose result is superseded until the lift is in the rerun. The register scan of 13 Dec found 7 lines for MAST-POSITIONS still in repositories.
+- id: RP-GEO-005
+  group: geometry
+  name: Shoulder axis height range above the floor
+  value: null
+  value_ref: decisions.yaml#LIFT
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: mm
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry LIFT and ARM-MOUNT; source P-03-rev20.6 item 30; P-03-rev19.0 item 19: 304 + 530 or 880 + 166 mm'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry LIFT: the extended length, the shoulder stack and the supplier CAD figures are under review against the CAD (owner decision of 7 Dec 2026)'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: 'owner decision of 8 Dec 2026: arm axis 990 mm retracted to 1340 mm extended, no fixed stop points'
+  register_entry: LIFT
+  owner: mechanical-owner
+  verification_method: Measure openarm_{side}_base_link height in the full-robot STEP at both lift ends, then on the built robot
+  test_conditions: lift retracted and extended, 60 x 60 arm post, level floor
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Correct register entry LIFT and P-03 (1000 to 1350 mm) and the SRDF lift states; then sync consumers. Earlier state: Register and P-03 rev20.6 say 1000 to 1350 mm. The roadmap model follows an owner decision of 8 Dec 2026 with 990 to 1340 mm. Draft PR #105 marks the stack as under review and does not hold the 8 Dec decision.'
+    values:
+    - 1000 to 1350 mm (register, P-03 rev20.6)
+    - 990 to 1340 mm (docs conflicts.yaml, owner decision 8 Dec 2026)
+    who_confirms: '[founder] (platform lead) with [mechanical-designer] (STEP)'
+  companion_candidate: shoulder axis 1000 to 1350 mm
+  notes: 'Reach, MoveIt workspace and stability cases depend on it; do not use either range for a limit until the register is updated. Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: [1000, 1350]). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 8 Dec 2026 (owner decision, cited in openamrobot-docs conflicts.yaml; not in decisions.yaml)'
+- id: RP-GEO-006
+  group: geometry
+  name: Steel deck top height above the floor
+  value: null
+  value_ref: decisions.yaml#DATUM-HEIGHT-STACK
+  unit: mm
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml DATUM-HEIGHT-STACK (P-03 rev18.7 item 15), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry DATUM-HEIGHT-STACK; source P-03-rev18.7 item 15
+  register_entry: DATUM-HEIGHT-STACK
+  owner: mechanical-owner
+  verification_method: STEP measurement, then height gauge on the chassis
+  test_conditions: unloaded chassis on a level floor
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: deck height 294 mm
+  notes: Entry review date 17 Nov 2026 has passed. No code consumer was parsed for this value.
+- id: RP-GEO-007
+  group: geometry
+  name: Lift base plate top face height (height reference)
+  value: null
+  value_ref: decisions.yaml#DATUM-HEIGHT-STACK
+  unit: mm
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml DATUM-HEIGHT-STACK (P-03 rev18.7 item 15), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry DATUM-HEIGHT-STACK; source P-03-rev18.7 item 15: 10 mm plate on the 294 mm deck'
+  register_entry: DATUM-HEIGHT-STACK
+  owner: mechanical-owner
+  verification_method: STEP measurement, then height gauge on the built joint
+  test_conditions: plate MEC-019 fitted
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: lift base plate 304 mm
+  notes: 'Reference for lift and shoulder heights. The joint under the lift was redesigned after 9 Dec 2026 (local audit notes, not in any repository): NOT VERIFIED whether 304 mm still holds; [mechanical-designer] confirms.'
+- id: RP-GEO-008
+  group: geometry
+  name: base_link height above the floor (axle height)
+  value: null
+  value_ref: decisions.yaml#FRAMES-REP105
+  unit: mm
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml FRAMES-REP105 ([founder] decision 2 Nov 2026), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry FRAMES-REP105; source [founder] decision 2026-11-02; P-03 rev19.4 item 19 D3
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'urdf/robo_urdf.urdf.xacro: base_footprint_joint xyz 0 0 0.098 (agrees)'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'config/datums.yaml: base_link_height_above_floor 0.098, provisional (agrees)'
+  register_entry: FRAMES-REP105
+  owner: robot-description-owner
+  verification_method: Parse the expanded URDF joint base_footprint to base_link; measure axle height on the loaded robot
+  test_conditions: robot at operating mass on a level floor
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: base_link 98 mm
+  notes: 'Register: 0.098 m is intended with a 0.100 m wheel radius (2 mm tyre compression). Consumers agree.'
+- id: RP-GEO-009
+  group: geometry
+  name: Drive wheel track, 2.0 robot
+  value: null
+  value_ref: decisions.yaml#DRIVE-TRACK
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: mm
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  approval_ref: 6_RC2_Decision_Record.md, 7 Dec 2026, [founder], final, section 8
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 8: STEP of 6 Dec 2026 v173 is the single source; tyre centres +/-200.6 mm'
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry DRIVE-TRACK (status open); source [founder] decision 2026-10-12: placeholder 0.400 m'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'urdf/gazebo_control.xacro: wheel_separation 0.400; robo_urdf.urdf.xacro wheel joints y +/-0.200; openamrobot_sil/config/sil.yaml 0.400 (all disagree)'
+  register_entry: DRIVE-TRACK
+  owner: mechanical-owner
+  verification_method: Semantic parse of the wheel joint origins and DiffDrive wheel_separation against the profile; [mechanical-designer] confirms against the STEP; tape measurement after assembly
+  test_conditions: 2.0 wheel assembly per STEP; lab robot excluded
+  applicability:
+  - option_a
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: 'Decided, but not yet in the register (DRIVE-TRACK is still open, review date 23 Nov 2026 passed) and not in any consumer on 13 Dec: URDF, Gazebo and SIL all carry 0.400. Action: register PR, then description packages. The regex scan cannot see this difference (entry is open, so it is not scanned).'
+  conflict:
+    detail: 'Decided, not synced. Register entry DRIVE-TRACK is still open and URDF, Gazebo and SIL carry 0.400 m: register PR first, then the description packages. The lab robot keeps 0.46 m in its firmware profile until it is rebuilt to the STEP.'
+    values:
+    - 401.2 mm (decision of 7 Dec 2026, from the STEP)
+    - 0.400 m (URDF, Gazebo, SIL)
+    - 0.46 m (lab robot firmware profile)
+    who_confirms: '[mechanical-designer] confirms the STEP value; [founder] merges the register entry'
+- id: RP-GEO-010
+  group: geometry
+  name: Drive wheel track, existing lab robot
+  value: null
+  value_ref: decisions.yaml#DRIVE-TRACK
+  unit: m
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: 6_RC2_Decision_Record.md, 7 Dec 2026, section 8; decisions.yaml DRIVE-TRACK note
+  measurement_status: MEASURED
+  measured:
+    value: 0.46
+    date: '2026-06-19'
+    method: 'NOT VERIFIED: the register records the value and date, not the method'
+    ref: decisions.yaml DRIVE-TRACK
+  sources:
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 8: the existing lab robot keeps 0.46 m in its firmware profile until rebuilt'
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry DRIVE-TRACK; source Gate A unit measured 0.46 m (19 June 2026)
+  - ref: openAMRobot/openamr-platform-fw
+    revision: main 1bf2df3 (13 Dec 2026)
+    location: boards/teensy_4_0/linorobot2_overlay/config/lino_base_config.h:79 LR_WHEELS_DISTANCE 0.46 (agrees)
+  register_entry: DRIVE-TRACK
+  owner: electrical-owner
+  verification_method: Tape measurement between tyre centres; firmware constant parsed from the profile header
+  test_conditions: lab robot as built
+  applicability:
+  - lab_robot
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: 'One number per variant: 0.46 m belongs to the lab robot only and must never be written into the 2.0 model.'
+- id: RP-GEO-011
+  group: geometry
+  name: Drive wheel nominal diameter
+  value: null
+  value_ref: decisions.yaml#DRIVETRAIN
+  unit: mm
+  tolerance: '+/-2 mm (supplier drawing, per unmerged .github PR #99)'
+  approval_status: APPROVED
+  approval_ref: decisions.yaml DRIVETRAIN (P-03 rev20.6), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry DRIVETRAIN; source P-03-rev20.6: 200 mm wheels'
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'datasheets/ZLTech/wheel_ZLLG80ASM250/readme.md: drawing ZLLG80ASM250-L-B2 V1.01 of 9 Oct 2026'
+  register_entry: DRIVETRAIN
+  owner: mechanical-owner
+  verification_method: Caliper on the delivered wheel
+  test_conditions: unloaded wheel
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: wheel diameter 200 mm
+  notes: Nominal value. The STEP tyre diameter is 199.8 mm (RP-GEO-012).
+- id: RP-GEO-012
+  group: geometry
+  name: Tyre diameter from the STEP
+  value: null
+  value_withheld: 'approved value not copied: it is approved in the source named in approval_ref, which is not decisions.yaml; it enters decisions.yaml through a contract change request'
+  unit: mm
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: 6_RC2_Decision_Record.md, 7 Dec 2026, [founder], final, section 8
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 8: tyre diameter 199.8 mm, model radius 0.0999 m'
+  register_entry: null
+  owner: mechanical-owner
+  verification_method: '[mechanical-designer] confirms against the STEP; caliper on the delivered wheel'
+  test_conditions: STEP of 6 Dec 2026, v173
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: CAD-derived, not a physical measurement. See RP-DRV-011 for the radius the models actually use.
+- id: RP-LIFT-001
+  group: lift
+  name: Lift stroke
+  value: null
+  value_ref: decisions.yaml#LIFT
+  unit: mm
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml LIFT (P-03 rev20.6 item 30), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry LIFT; source P-03-rev20.6 item 30; DOLD Hexalift V4 350 mm, order code BS-HM240G350530-MFF24
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 16: lift selection, [founder], 8 Oct 2026'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'urdf/openamrobot_upperbody.xacro: lift_joint prismatic 0 to stroke; combined_robot.xacro comment 0..0.350 m'
+  register_entry: LIFT
+  owner: mechanical-owner
+  verification_method: Expand the xacro and read the lift_joint limits; measure travel on the delivered column
+  test_conditions: delivered column, unloaded, then loaded
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: lift 350 mm
+  notes: 'The xacro was not expanded in this review (no ROS installation): agreement is read from the limit expression and the file comment.'
+- id: RP-LIFT-002
+  group: lift
+  name: Lift column force rating, push
+  value: null
+  value_ref: decisions.yaml#LIFT
+  unit: N
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml LIFT (P-03 rev20.6), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry LIFT; source DOLD Hexalift V4 350 mm (800 N push, 18 mm/s)
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 16: 800 N push, 400 N pull, 24 V DC, max. 7 A'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'config/datums.yaml: lift_max_effort_dold_v4_350 800.0, provisional, supplier (agrees)'
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: LIFT
+  owner: mechanical-owner
+  verification_method: Supplier data sheet for the delivered order code; loaded bench test of the delivered unit (L4)
+  test_conditions: delivered unit, rated supply, load cases from the stability analysis
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: rating 3200 N
+  notes: 'COMPONENT RATING, NOT A ROBOT LIMIT: payload and lift load limits come from the load-case and stability analysis, never from this number. The companion value 3200 N has no source: it is not in the register, P-03 rev20.6, BOM 7.17-F or 7.17-G, any of the 15 repositories or the Steward package (searched 13 Dec). Who can confirm where 3200 N came from: the author of the companion file.'
+- id: RP-LIFT-003
+  group: lift
+  name: Lift speed without load
+  value: null
+  value_ref: decisions.yaml#LIFT
+  unit: mm/s
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml LIFT (P-03 rev20.6), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry LIFT; source 18 mm/s
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 16: 18 mm/s without load; stop to stop about 10 s'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'config/datums.yaml: lift_max_velocity_dold_v4_350 0.018 (agrees)'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'openamrobot_sil/vendor/can_sil/tests/test_ctl017.py:93: 9 mm/s homing speed (emulator test value only)'
+  register_entry: LIFT
+  owner: mechanical-owner
+  verification_method: Timed travel on the delivered column, unloaded and at the approved load
+  test_conditions: delivered unit, 25.6 V and 29.2 V supply
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: speed 9 mm/s
+  notes: COMPONENT RATING, NOT A ROBOT LIMIT. The companion value 9 mm/s appears only as a homing speed in one simulator test, not as the column speed.
+- id: RP-LIFT-004
+  group: lift
+  name: Lift retracted length
+  value: null
+  value_ref: decisions.yaml#LIFT
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: mm
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry LIFT; source column 530 mm retracted, 880 mm extended
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry LIFT: 530 mm is the retracted lift, 520 mm, plus the 10 mm plate that carries the arm post (owner decision of 7 Dec 2026)'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: Lift retracted length (CAD of 6 Dec 2026)
+  register_entry: LIFT
+  owner: mechanical-owner
+  verification_method: Measure the delivered column; compare the DOLD drawing with the STEP
+  test_conditions: delivered unit, fully retracted
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register entry LIFT reads 530 mm as the column: correct it through PR #105 or its successor. Earlier state: The register reads 530 mm as the column. The owner decision of 7 Dec 2026, recorded only in draft PR #105, reads 530 mm as 520 mm of column plus a 10 mm plate.'
+    values:
+    - 530 mm column (register main)
+    - '520 mm column plus 10 mm plate (draft PR #105)'
+    who_confirms: '[founder] (platform lead) with [mechanical-designer], against the DOLD drawing'
+  notes: 'Feeds the shoulder height stack (RP-GEO-005). Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: 530). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 4 Dec and 7 Dec 2026 (recorded in draft PR #105)'
+- id: RP-LIFT-005
+  group: lift
+  name: Lift stop positions and referencing
+  value: null
+  value_ref: decisions.yaml#LIFT
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry UPPERBODY-CONTROLLER, SAFETY-PROCUREMENT; source P-03-rev20.6: three stop sensors; heights at L1000, L1175, L1350'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry LIFT: no inductive stop sensors and no flag rod (owner decision 26 Nov 2026); referencing by the Hall sensors and limit switches (7 Dec 2026)'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: 'owner decision of 8 Dec 2026: no fixed stop points; procurement BOM of 7 Dec 2026 lists the stop-sensor set again'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'openamrobot_upperbody_moveit/config/openamrobot.srdf: group states L1000, L1175, L1350; config/datums.yaml: lift_stop_sensor_z_l1000/l1175/l1350'
+  register_entry: LIFT
+  owner: electrical-owner
+  verification_method: Review of the corrected schematic and the lift firmware; bench test of referencing and end limits on the delivered column
+  test_conditions: delivered column with CTL-017, de-energised checks first
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register, SRDF and datums still hold three sensed stops; the purchase list of 7 Dec 2026 lists the sensor set again: correct all three. Lift limits remain safety logic defined only by [electrical-owner] and the platform lead. Earlier state: Four states exist at once: the register and the software model keep three sensed stops; owner decisions of 26 Nov, 7 Dec and 8 Dec 2026 remove the sensors and the fixed stops; the procurement BOM of 7 Dec 2026 lists the sensor set again.'
+    values:
+    - three sensed stops (register main, SRDF, datums)
+    - 'Hall sensors and end limit switches, no fixed stops (owner decisions, draft PR #105 and docs)'
+    - stop-sensor set in the purchase list (procurement BOM 7 Dec 2026)
+    who_confirms: '[founder] (platform lead) and [electrical-owner] (electrical owner)'
+  notes: 'Lift limits are safety logic: only [electrical-owner] and the platform lead define them. Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: "three stops (1000, 1175, 1350 mm) with inductive stop sensors"). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 26 Nov, 7 Dec and 8 Dec 2026 (draft PR #105 and docs)'
+- id: RP-LIFT-006
+  group: lift
+  name: Lift holding force without power
+  value: null
+  value_ref: decisions.yaml#LIFT
+  unit: N
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml LIFT (P-03 rev20.2 item 26), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry LIFT; source DOLD confirmation of 14 Oct 2026; holding-test release gate per P-03-rev20.2 item 26
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: DOLD confirmed in writing on 14 October 2026; the gate closes when the delivered unit passes the holding test
+  register_entry: LIFT
+  owner: electrical-owner
+  verification_method: Holding test on the delivered unit after an E-stop during motion and after power loss (L4)
+  test_conditions: delivered unit, approved load, both events
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  notes: SUPPLIER STATEMENT, NOT A ROBOT LIMIT and not a test result. The release gate is open until the physical holding test.
+- id: RP-ARM-001
+  group: arms
+  name: 'Arms: make, count and degrees of freedom'
+  value: two OpenArm 2.0 arms, 7 joints each, plus one gripper joint each
+  unit: none
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'ARM-001: OpenArm 2.0 Full Option bimanual target, review baseline'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'openamrobot_upperbody_moveit/config/openamrobot.srdf: groups left_arm and right_arm with 7 joints each (agrees)'
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry ARM-MOUNT; source P-03-rev19.0 item 19: OpenArm arm mount frames'
+  register_entry: ARM-MOUNT
+  owner: manipulation-owner
+  verification_method: Parse the SRDF groups and the expanded URDF; compare with the delivered kit
+  test_conditions: delivered kit and pinned openarm_description revision
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: dual OpenArm 2.0 7-DoF
+  notes: 'No register entry states the arm model and joint count as a value; the BOM row is a review baseline in a design issue. Who confirms: Om (manipulation) and [founder].'
+- id: RP-DRV-001
+  group: drive
+  name: Hub motor part number, Option A
+  value: ZLLG80ASM250-L-B2 V1.01
+  unit: none
+  tolerance: null
+  approval_status: DISPUTED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry DRIVETRAIN; source P-03-rev20.6: ZLLG80ASM250-L-B'
+  - ref: 'openAMRobot/.github PR #99 (ready, not merged)'
+    revision: head 618edeb, opened 24 Nov 2026
+    location: 'DRIVETRAIN: ZLLG80ASM250-L-B2 V1.01'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry DRIVETRAIN: ZLLG80ASM250-L-B2'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'DRV-001: ZLLG80ASM250-L-B2 V1.01'
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'datasheets/ZLTech/wheel_ZLLG80ASM250/readme.md:5: selected 2.0 drivetrain part'
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: DRIVETRAIN
+  owner: platform-lead
+  verification_method: Compare the label of the delivered motor with the supplier drawing and the register
+  test_conditions: delivered motors
+  applicability:
+  - option_a
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    # decision-allow: DRIVETRAIN imported review evidence quoting a historical, disputed or proposed value; not a current value
+    detail: The register on main names ZLLG80ASM250-L-B; the supplier drawing, BOM 7.17-F and two open register PRs name ZLLG80ASM250-L-B2 V1.01; the companion file names ZLLG80ASM250-L.
+    values:
+    - ZLLG80ASM250-L-B (register main)
+    - 'ZLLG80ASM250-L-B2 V1.01 (supplier drawing 9 Oct 2026, BOM 7.17-F, PR #99, PR #105)'
+    # decision-allow: DRIVETRAIN imported review evidence quoting a historical, disputed or proposed value; not a current value
+    - ZLLG80ASM250-L (companion)
+    who_confirms: '[founder] (platform lead), by merging the register change'
+  # decision-allow: DRIVETRAIN imported review evidence quoting a historical, disputed or proposed value; not a current value
+  companion_candidate: ZLTech ZLLG80ASM250-L
+  notes: 'PR #99 has been open and ready since 24 Nov 2026.'
+- id: RP-DRV-002
+  group: drive
+  name: Hub motor rated voltage
+  value: 24
+  unit: V
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'datasheets/ZLTech/wheel_ZLLG80ASM250/readme.md:10: motor data on the drawing'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: DRV-001
+  register_entry: DRIVETRAIN
+  owner: electrical-owner
+  verification_method: Supplier drawing of the delivered revision
+  test_conditions: n/a
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: 24 V
+  notes: COMPONENT RATING. The pack reaches 29.2 V; the driver input range is a separate electrical check owned by [electrical-owner].
+- id: RP-DRV-003
+  group: drive
+  name: Hub motor rated torque
+  value: 5.5
+  unit: N m
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'datasheets/ZLTech/wheel_ZLLG80ASM250/readme.md:10: 5.5 Nm rated, 16 Nm peak, 6.5 A rated, 19 A peak'
+  - ref: 'openAMRobot/.github PR #99 (ready, not merged)'
+    revision: head 618edeb
+    location: 'DRIVETRAIN: rated 5.5 Nm / 6.5 A / 200 r/min'
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: DRIVETRAIN
+  owner: electrical-owner
+  verification_method: Supplier drawing; loaded bench test for any derived traction claim
+  test_conditions: n/a
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: 6.5 Nm
+  notes: 'COMPONENT RATING, NOT A ROBOT LIMIT. The companion value 6.5 Nm matches the rated current (6.5 A), not the torque: likely a unit mix-up. Not in the register on main.'
+- id: RP-DRV-004
+  group: drive
+  name: Hub motor rated speed
+  value: 200
+  unit: r/min
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'datasheets/ZLTech/wheel_ZLLG80ASM250/readme.md:10: 200 rpm rated, 260 rpm maximum'
+  register_entry: DRIVETRAIN
+  owner: electrical-owner
+  verification_method: Supplier drawing; no-load bench run
+  test_conditions: n/a
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: 200 rpm
+  notes: COMPONENT RATING. 200 r/min on a 0.2 m wheel is about 2.1 m/s; the approved speed ceiling is 0.5 m/s (RP-DRV-009). Never derive a speed limit from this rating.
+- id: RP-DRV-005
+  group: drive
+  name: Hub motor rated power
+  value: null
+  unit: W
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'datasheets/ZLTech/wheel_ZLLG80ASM250/readme.md:10: the listed drawing data holds no power value'
+  register_entry: null
+  owner: electrical-owner
+  verification_method: Supplier data sheet of the delivered revision
+  test_conditions: n/a
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: 150 W
+  notes: 'NOT VERIFIED. 150 W was not found in the register, the BOM export or the repositories. Who confirms: [electrical-owner] or [founder] from the ZLTECH data sheet.'
+- id: RP-DRV-006
+  group: drive
+  name: Hub motor encoder resolution
+  value: 1024
+  unit: lines per revolution
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'datasheets/ZLTech/wheel_ZLLG80ASM250/readme.md:5: 1024-line encoder'
+  - ref: 'openAMRobot/.github PR #99 (ready, not merged)'
+    revision: head 618edeb
+    location: 'DRIVETRAIN: 1024 lines'
+  register_entry: DRIVETRAIN
+  owner: electrical-owner
+  verification_method: Read the encoder object from the ZLAC8015D at boot; count over one measured wheel turn
+  test_conditions: Option A drive on the bench
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: 1024-line encoder
+  notes: Do not confuse with COUNTS_PER_REV 1024 in the lab robot firmware (openamr-platform-fw lino_base_config.h:74), which is the AS5040 convention of Option B (256 PPR x 4).
+- id: RP-DRV-007
+  group: drive
+  name: Traction driver, Option A
+  value: null
+  value_ref: decisions.yaml#DRIVETRAIN
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml DRIVETRAIN (P-03 rev20.6), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry DRIVETRAIN; source P-03-rev20.6
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: DRV-002
+  register_entry: DRIVETRAIN
+  owner: electrical-owner
+  verification_method: Boot read-back of the driver identity over CANopen
+  test_conditions: Option A bench
+  applicability:
+  - option_a
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: The V4.2 brake interface is not confirmed in writing (BOM 7.17-G close-out queue, P0).
+- id: RP-DRV-008
+  group: drive
+  name: Drive hardware, Option B and lab robot
+  value: two ZD ZBLD.C20-120L2R drivers, Z4BLD60-24GN-30S motors with 25:1 gearheads, AS5040 encoders (256 PPR x 4 = 1024 counts)
+  unit: none
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'B-DRV, B-MOT, B-ENC: HOLD / alternate'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry DRIVETRAIN: Option B, the M1-Legacy bench path'
+  - ref: openAMRobot/openamr-platform-fw
+    revision: main 1bf2df3 (13 Dec 2026)
+    location: 'boards/teensy_4_0/linorobot2_overlay/config/lino_base_config.h:69-79: MOTOR_MAX_RPM 80, COUNTS_PER_REV 1024, WHEEL_DIAMETER 0.2'
+  register_entry: null
+  owner: electrical-owner
+  verification_method: Physical inspection, signed pin map and bench record (BOM 7.17-G close-out queue)
+  test_conditions: lab robot, de-energised first
+  applicability:
+  - lab_robot
+  - option_b
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: All Option B rows are on hold. Driver input limit 28.8 V against a 29.2 V pack is an open electrical hold owned by [electrical-owner].
+- id: RP-DRV-009
+  group: drive
+  name: Base speed ceiling, Build 1
+  value: null
+  value_ref: decisions.yaml#SPEED-CEILING
+  unit: m/s
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml SPEED-CEILING (P-03 rev20.6 item 30), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry SPEED-CEILING; source P-03-rev20.6 item 30, ruling A5
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'openamrobot_nav2/config/nav2_params.yaml: velocity_smoother max_velocity [0.2, 0.0, 0.5], FollowPath max_vel_x 0.2 (below the ceiling)'
+  register_entry: SPEED-CEILING
+  owner: safety-approvers
+  verification_method: Parse every command layer limit (Nav2 controller, velocity smoother, drive profile) and compare with the ceiling; physical stop tests at 0.2, 0.3 and 0.5 m/s
+  test_conditions: robot at operating mass, level floor, full delay chain measured
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: A safety limit set by people. 1.5 m/s is an analytical command ceiling, not an operating speed. The ceiling holds until the measured stop acceptance (RP-SAF-009).
+- id: RP-DRV-010
+  group: drive
+  name: CARRY motion limits
+  value:
+    linear_mps: 0.1
+    linear_accel_mps2: 0.15
+    angular_radps: 0.25
+  unit: mixed (m/s, m/s2, rad/s)
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 6: initial profile values; take effect after [electrical-owner] and [founder] approve them as a SAFETY-PROPOSAL'
+  - ref: 'openAMRobot/openamrobot-interfaces PR #49 (DRAFT)'
+    revision: head 2fac760, 12 Dec 2026
+    location: 'ros2/openamrobot_manipulation_interfaces/CONTRACT.md lines 161-164: names only, none used in RC2'
+  register_entry: null
+  owner: safety-approvers
+  verification_method: Review of the SAFETY-PROPOSAL by [electrical-owner] and [founder]; stability analysis with payload; supervised physical test
+  test_conditions: payload cases of the decision record section 6
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: NOT APPROVED. No approval record was found on 13 Dec. Do not write these values into any configuration.
+- id: RP-DRV-011
+  group: drive
+  name: Drive wheel radius used by models and odometry
+  value: 0.1
+  unit: m
+  tolerance: null
+  approval_status: DISPUTED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry FRAMES-REP105; source [founder] decision 2026-11-02: wheel radius 0.100 m with base_link at 0.098 m'
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 8: model radius 0.0999 m'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'urdf/gazebo_control.xacro: wheel_radius 0.098; robo_urdf.urdf.xacro wheel collision radius 0.098; openamrobot_sil/config/sil.yaml:19 0.098 (loaded radius, [founder] decision 2026-11-15); urdf/robot.sdf:658 0.100'
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'config/datums.yaml: drive_wheel_radius 0.1'
+  register_entry: FRAMES-REP105
+  owner: robot-description-owner
+  verification_method: Rolling-distance test on the loaded robot (wheel turns against tape distance); then one value per use in the profile
+  test_conditions: robot at operating mass
+  applicability:
+  - option_a
+  safety_relevant: false
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Three values are in use for what the files call the wheel radius: 0.100 m (register, robot.sdf, datums), 0.098 m (URDF collision, DiffDrive and SIL, described as the loaded radius of an [founder] decision of 15 Nov 2026 that is not in the register) and 0.0999 m (decision record of 7 Dec 2026, from the STEP). They may be two different quantities, unloaded and loaded radius, that share one name.'
+    values:
+    - 0.1
+    - 0.098
+    - 0.0999
+    who_confirms: '[founder] (platform lead) with the robot-description owner'
+  notes: Odometry scale depends on it. Name the quantities apart (nominal, STEP, loaded rolling radius) before syncing.
+- id: RP-CMP-001
+  group: compute
+  name: Compute module
+  value: null
+  value_ref: decisions.yaml#COMPUTE
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml COMPUTE (P-03 rev20.5 item 29), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry COMPUTE; source P-03-rev20.5 item 29
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 29: supersedes any Orin NX 16 GB reference for build 1'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: CMP-001
+  register_entry: COMPUTE
+  owner: platform-lead
+  verification_method: Read the module part number on the delivered unit and with the system tools
+  test_conditions: delivered unit
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: Jetson Orin NX (8/16 GB variant verify)
+  notes: 8 GB is decided; 16 GB is superseded. The scan of 13 Dec found 29 repository lines that contradict COMPUTE.
+- id: RP-CMP-002
+  group: compute
+  name: Compute carrier
+  value: Seeed reComputer Robotics 104
+  unit: none
+  tolerance: null
+  approval_status: DISPUTED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry COMPUTE; source P-03-rev20.5: reComputer Robotics 104; exact carrier SKU is a verification gate'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'CMP-002: reComputer Robotics J4011, SKU 114110309 only, 19 to 54 V'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: Compute carrier name
+  register_entry: COMPUTE
+  owner: platform-lead
+  verification_method: Compare the delivered unit label and supplier page with the register
+  test_conditions: delivered unit
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: The register names the Robotics 104 carrier; BOM 7.17-F and 7.17-G name the complete system J4011 with one SKU. Whether these are one product is not verified.
+    values:
+    - reComputer Robotics 104 (register)
+    - reComputer Robotics J4011, SKU 114110309 (BOM 7.17-F, 7.17-G)
+    who_confirms: '[founder] with [ci-owner]'
+  notes: Input voltage range and JetPack support depend on the exact carrier.
+- id: RP-CMP-003
+  group: compute
+  name: Base controller
+  value: null
+  value_ref: decisions.yaml#BASE-CONTROLLER-IO
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml BASE-CONTROLLER-IO (P-03 rev20.6 item 30), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry BASE-CONTROLLER-IO; source P-03-rev20.6 item 30
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: CTL-001
+  register_entry: BASE-CONTROLLER-IO
+  owner: electrical-owner
+  verification_method: Board marking and firmware target
+  test_conditions: n/a
+  applicability:
+  - option_a
+  - option_b
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: STM32H723
+- id: RP-CMP-004
+  group: compute
+  name: Base controller CAN buses
+  value: CAN1 traction, CAN2 BMS, CAN3 upper-body controller (CANopen 500 kbit/s, node 0x10)
+  unit: none
+  tolerance: null
+  approval_status: DISPUTED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry BASE-CONTROLLER-IO, BMS-FAULTS; source P-03-rev20.6; P-03-rev19.2: Daly BMS on CAN2'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'CTL-001: isolated CAN2 not fitted; PWR-002: CAN telemetry not fitted; CTL-003, CTL-015: monitor-only, no TX queue'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: BMS data and bus-voltage monitor; CAN wording on the drawings
+  register_entry: BASE-CONTROLLER-IO
+  owner: electrical-owner
+  verification_method: Schematic review; bus capture on the bench with both ends fitted
+  test_conditions: Option A bench
+  applicability:
+  - option_a
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: The register defines three buses with BMS faults on CAN2. BOM 7.17-F and 7.17-G say CAN2 and BMS telemetry are not fitted this cycle, so no BMS fault reaches the firmware.
+    values:
+    - three buses, BMS on CAN2 (register)
+    - CAN2 not fitted this cycle (BOM 7.17-F, 7.17-G)
+    who_confirms: '[electrical-owner] (electrical owner)'
+  companion_candidate: three CAN
+  notes: The MCU has three FDCAN peripherals; how many are wired is the disputed part.
+- id: RP-SWS-001
+  group: software_stack
+  name: ROS 2 distribution
+  value: Jazzy on Ubuntu 24.04
+  unit: none
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: Steward package 12_quality_standards.md
+    revision: 6 Dec 2026
+    location: 'Q11-3: target is ROS 2 Jazzy on Ubuntu 24.04 unless a declaration or decision says otherwise'
+  - ref: openAMRobot/openamrobot-interfaces
+    revision: main 3e2bee2
+    location: compatibility/jazzy.json
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'README: ROS 2 Jazzy stack'
+  register_entry: null
+  owner: software-lead
+  verification_method: Read ROS_DISTRO in the CI image and on the robot; manifest job on a clean Jazzy workspace
+  test_conditions: CI image and robot image named by digest
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: ROS 2 Jazzy target
+  notes: 'Consumers agree on Jazzy, but decisions.yaml has no entry for the ROS distribution or the operating system. Who confirms: software lead by a register entry.'
+- id: RP-SWS-002
+  group: software_stack
+  name: JetPack and L4T release on the robot computer
+  value: null
+  unit: none
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: 15 repositories of openAMRobot, default branches
+    revision: 13 Dec 2026
+    location: no file names JetPack or L4T (grep over *.md, *.yaml, *.yml, Dockerfile*)
+  register_entry: null
+  owner: release-owner
+  verification_method: Read /etc/nv_tegra_release on the delivered unit; record it in the manifest
+  test_conditions: delivered compute unit
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: 'NOT VERIFIED. No source states the JetPack release, so JetPack, Ubuntu and ROS compatibility cannot be checked against a baseline. Who confirms: [ci-owner] (release owner) with the carrier vendor data.'
+- id: RP-PWR-001
+  group: power
+  name: Battery pack configuration
+  value: null
+  value_ref: decisions.yaml#BATTERY-PLACEMENT
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml BATTERY-PLACEMENT ([founder] decision 3 Nov 2026), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry BATTERY-PLACEMENT; source [founder] decision 2026-11-03
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'PWR-001: 8S1P EVE LF105 x 8'
+  register_entry: BATTERY-PLACEMENT
+  owner: electrical-owner
+  verification_method: Inspection of the assembled pack against the assembly drawing
+  test_conditions: pack assembled by the named assembler
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: 8S LiFePO4
+- id: RP-PWR-002
+  group: power
+  name: Battery nominal voltage
+  value: null
+  value_ref: decisions.yaml#BATTERY-PLACEMENT
+  unit: V
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml BATTERY-PLACEMENT, main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry BATTERY-PLACEMENT; source 8S, 25.6 V
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry POWER-RAILS; source 25.6 V battery bus
+  register_entry: BATTERY-PLACEMENT
+  owner: electrical-owner
+  verification_method: Multimeter at the pack terminals at rest
+  test_conditions: pack at rest, state of charge recorded
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: 25.6 V
+- id: RP-PWR-003
+  group: power
+  name: Battery rated capacity
+  value: null
+  value_ref: decisions.yaml#BATTERY-PLACEMENT
+  unit: Ah
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml BATTERY-PLACEMENT, main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry BATTERY-PLACEMENT; source 105 Ah
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: PWR-001
+  register_entry: BATTERY-PLACEMENT
+  owner: electrical-owner
+  verification_method: Capacity test of the assembled pack at a stated rate and temperature
+  test_conditions: stated discharge rate and temperature
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: 105 Ah candidate
+  notes: Cell rating, not measured pack capacity.
+- id: RP-PWR-004
+  group: power
+  name: Pack voltage at full charge
+  value: 29.2
+  unit: V
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'Start here and B-PWR: 29.2 V pack against a 28.8 V driver limit; PWR-005: charger 28.4 V / 20 A'
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: null
+  owner: electrical-owner
+  verification_method: BMS and charger settings read back; multimeter at end of charge
+  test_conditions: charger and BMS as delivered
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: 29.2 V full
+  notes: 29.2 V is 8 x 3.65 V and is used in the BOM as the worst case, but the selected charger profile is 28.4 V. No register entry states either. Charge limits are set by [electrical-owner].
+- id: RP-PWR-005
+  group: power
+  name: Pack low-voltage cutoff
+  value: null
+  unit: V
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: null
+  owner: electrical-owner
+  verification_method: BMS configuration read-back and a supervised discharge test
+  test_conditions: BMS as delivered
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: cutoff about 23 V verify
+  notes: 'NOT VERIFIED. No cutoff value was found in the register, the BOM 7.17-F export or the repositories. A cutoff is a protection setting: [electrical-owner] sets and approves it.'
+- id: RP-PWR-006
+  group: power
+  name: Pack nominal energy
+  value: 2.688
+  unit: kWh
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: candidate input, not authority
+  register_entry: null
+  owner: electrical-owner
+  verification_method: Measured discharge energy of the assembled pack
+  test_conditions: stated rate, temperature and cutoff
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  companion_candidate: theoretical 2.688 kWh
+  notes: 'Arithmetic only: 25.6 V x 105 Ah = 2688 Wh. Not usable energy and not a runtime claim.'
+- id: RP-PWR-007
+  group: power
+  name: Power rails
+  value: null
+  value_ref: decisions.yaml#POWER-RAILS
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry POWER-RAILS; source P-03-rev18.1
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry POWER-RAILS: external 24 V DC-DC converters removed (owner decision 28 Nov 2026); hub-motor brake supply from a 24 V DC-DC converter (owner decision 7 Dec 2026)'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'sheet 01: no external 24 V converter; PWR-007: RSD-60G-5 5 V'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: 24 V rails; Hub-motor brake supply
+  register_entry: POWER-RAILS
+  owner: electrical-owner
+  verification_method: Corrected power drawing reviewed by [electrical-owner]; rail measurements at first power-up
+  test_conditions: current-limited first power-up
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register entry POWER-RAILS keeps a regulated 24 V branch; the purchase list of 7 Dec 2026 has no brake supply row: correct both. Values of the brake supply stay with [electrical-owner]. Earlier state: The register keeps a regulated 24 V branch. BOM 7.17-F and the decision of 28 Nov 2026 remove the 24 V converters. The decision of 7 Dec 2026 adds a 24 V DC-DC converter for the brakes; the procurement BOM of 7 Dec 2026 has no such row. A later brake supply decision of 9 Dec 2026 is known only from local notes and is in no repository.'
+    values:
+    - regulated 24 V branch (register)
+    - no external 24 V converter (BOM 7.17-F)
+    - '24 V DC-DC converter for the brakes (owner decision 7 Dec 2026, draft PR #105)'
+    who_confirms: '[electrical-owner] (electrical owner) and [founder]'
+  approval_ref: '[founder], 28 Nov and 7 Dec 2026 (draft PR #105); 9 Dec 2026: brake supply follows the latest BOM from [electrical-owner]'
+  notes: 'Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: "25.6 V battery bus, regulated 24 V and 5 V branches, no 12 V rail"). The decision record was read from project records, not from the original message: the founder confirms.'
+- id: RP-SNS-001
+  group: sensors
+  name: Navigation LiDAR
+  value: null
+  value_ref: decisions.yaml#NAV-LIDAR
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml NAV-LIDAR (P-03 rev19.4 item 19), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry NAV-LIDAR; source P-03-rev19.4 item 19 D4; Hokuyo UST-10LX dropped per P-03-rev18.3 item 11
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'openamrobot_description/config/sensor_frames.yaml: lidar_link sensor RPLIDAR S3 (agrees)'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'NAV-001: RPLIDAR S3M1-R2'
+  register_entry: NAV-LIDAR
+  owner: robot-description-owner
+  verification_method: Device identification over the driver; label on the delivered unit
+  test_conditions: delivered unit
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: Hokuyo S3 LiDAR
+  notes: 'The companion wording mixes two sensors: S3 is the SLAMTEC RPLIDAR S3; the Hokuyo UST-10LX was dropped. Functional sensing, not a safety device (register).'
+- id: RP-SNS-002
+  group: sensors
+  name: lidar_link pose from base_link
+  value: null
+  value_ref: decisions.yaml#NAV-LIDAR
+  unit: mixed (m, rad, mm)
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml NAV-LIDAR, main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry NAV-LIDAR; source [founder] decision 16 Oct 2026
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'config/sensor_frames.yaml: lidar_link xyz [0.33, 0, 0.124], rpy [0, 0, pi] (agrees)'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: 'LiDAR x: lidar_link 0.330 against S3 body centre x 0.321 in the CAD, open'
+  register_entry: NAV-LIDAR
+  owner: robot-description-owner
+  verification_method: Parse sensor_frames.yaml and the expanded URDF; measure the mount on the robot; scan-to-wall calibration
+  test_conditions: robot on a level floor
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: 'Register and code agree. The CAD body centre is at x 0.321 m: an open CAD and register difference recorded in the docs conflict list. [mechanical-designer] or the robot-description owner confirms.'
+- id: RP-SNS-003
+  group: sensors
+  name: IMU part
+  value: null
+  value_ref: decisions.yaml#BASE-CONTROLLER-GATES
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml BASE-CONTROLLER-GATES (P-03 rev20.2 item 26), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry FRAMES-REP105, BASE-CONTROLLER-GATES; source P-03-rev20.2 item 26
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: IMU-001
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'config/sensor_frames.yaml: imu_link sensor ICM-42688-P (agrees)'
+  register_entry: FRAMES-REP105
+  owner: electrical-owner
+  verification_method: WHO_AM_I read at boot
+  test_conditions: Gate B controller
+  applicability:
+  - option_a
+  - option_b
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: IMU ICM-42688-P
+  notes: Chip-select and INT1 pins are open in the BOM drawings (Baseline of 4 Dec, Part C row 17).
+- id: RP-SNS-004
+  group: sensors
+  name: imu_link yaw relative to base_link
+  value: null
+  value_ref: decisions.yaml#FRAMES-REP105
+  unit: deg
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml FRAMES-REP105 ([founder] decision 2 Nov 2026; P-03 rev20.6 text), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry FRAMES-REP105; source imu_link (0.0544, 0, 0.1210) m, rpy (0, 0, -pi/2)
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'config/sensor_frames.yaml: imu_link rpy [0, 0, -1.5707963] (agrees)'
+  register_entry: FRAMES-REP105
+  owner: robot-description-owner
+  verification_method: 'Semantic parse of the frame; bench rotation test: yaw rate sign and axis against a known turn'
+  test_conditions: controller on the bracket, robot turned by hand on a level floor
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: IMU yaw -90 degrees (bench pending)
+  notes: 'Approved as the decision value and consistent in code. The bench test is not recorded anywhere: measurement NOT RUN.'
+- id: RP-SNS-005
+  group: sensors
+  name: Ultrasonic ranger part
+  value: null
+  value_ref: decisions.yaml#BASE-CONTROLLER-IO
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry BASE-CONTROLLER-IO, NEAR-FIELD-FRAMES; source P-03-rev20.6; [founder] decision 2026-10-20: MB7060'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'config/sensor_frames.yaml: us_* sensor MaxBotix MB7060'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'SNS-002: MB1240-000 x 4, ORDER; history: MB7060 superseded'
+  - ref: 'Drive: OpenAMRobot_AB_Hardware_BOM_7.17G_Engineering_Candidate.xlsx'
+    revision: 7.17-G, 7 Dec 2026, engineering candidate, not procurement-final
+    location: 'SNS-002: MB1240 x 4, selected for procurement'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: Ultrasonic rangers
+  register_entry: BASE-CONTROLLER-IO
+  owner: electrical-owner
+  verification_method: Label of the delivered sensors; mounting hole check; bench range test
+  test_conditions: delivered sensors in the panel
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register entry BASE-CONTROLLER-IO and sensor_frames.yaml still name the MB7060: correct them; mounting hole, serial format and beam pattern differ. Earlier state: Register and software description name the MB7060. BOM 7.17-F, 7.17-G and the procurement BOM of 7 Dec 2026 name the MB1240 and mark the MB7060 as superseded.'
+    values:
+    - MaxBotix MB7060 (register, sensor_frames.yaml)
+    - MaxBotix MB1240-000 (BOM 7.17-F, 7.17-G, procurement BOM 7 Dec)
+    who_confirms: '[electrical-owner] (firmware and part) and [mechanical-designer] (mounting hole)'
+  companion_candidate: ultrasonic
+  notes: 'Mounting hole, serial format and beam pattern differ between the two parts. Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: "MaxBotix MB7060 x 4"). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 4 Dec 2026 (final decisions: the MB1240 gets a driver port); BOM 7.17-F'
+- id: RP-SNS-006
+  group: sensors
+  name: ToF cliff sensor pitch (two TF-Luna)
+  value: null
+  value_ref: decisions.yaml#NEAR-FIELD-FRAMES
+  unit: deg down
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml NEAR-FIELD-FRAMES ([founder] decision 20 Oct 2026), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry NEAR-FIELD-FRAMES; source [founder] decision 2026-10-20
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'config/sensor_frames.yaml: tof_front and tof_rear rpy pitch 0.174533 rad (agrees)'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: 'TF-Luna pitch: closed in code since platform-sw #93 (13 Nov 2026); bench test open. TF-Luna x: 0.399 against 0.390, open'
+  register_entry: NEAR-FIELD-FRAMES
+  owner: robot-description-owner
+  verification_method: Semantic parse of the frame; bench test of the floor return distance at the mount
+  test_conditions: sensor in the panel, level floor, drop-off target
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: ToF pitch 10 degrees (bench pending)
+  notes: Bench test NOT RUN. The x position has an open difference (register 0.399 m, older documents 0.390 m). Cliff detection is functional sensing, not a safety function.
+- id: RP-SNS-007
+  group: sensors
+  name: Cameras
+  value: null
+  value_ref: decisions.yaml#CAMERAS
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml CAMERAS and HEAD-CAMERA-IDENTITY, main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry CAMERAS, HEAD-CAMERA-IDENTITY; source P-03-rev19.4 item 19 D3; P-03-rev20.4
+  - ref: openAMRobot/openamr-platform-hw
+    revision: main 54ebd60 (7 Dec 2026)
+    location: 'electrical/sensors/camera.md: Raspberry Pi camera, existing robot only'
+  register_entry: CAMERAS
+  owner: robot-description-owner
+  verification_method: Device identification; register scan
+  test_conditions: delivered units
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: RPi camera
+  notes: No Raspberry Pi camera is part of the 2.0 robot; it belongs to the legacy robot documentation. The scan of 13 Dec found 26 repository lines that contradict CAMERAS.
+- id: RP-SAF-001
+  group: safety
+  name: Number of installed E-stop buttons
+  value: null
+  value_ref: decisions.yaml#SAFETY-PROCUREMENT
+  unit: count
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml SAFETY-PROCUREMENT ([founder] decision 3 Nov 2026), main b3002a1
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry SAFETY-PROCUREMENT; source [founder] decision 2026-11-03: exactly two E-stops'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'SAF-001: robot E-stop operators'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry SAFETY-PROCUREMENT: two emergency-stop buttons'
+  register_entry: SAFETY-PROCUREMENT
+  owner: safety-approvers
+  verification_method: Inspection of the built robot; continuity test of both channels of both buttons
+  test_conditions: robot de-energised
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: two E-stops
+  notes: The count is undisputed. Make, size and position of the buttons are part of RP-SAF-002.
+- id: RP-SAF-002
+  group: safety
+  name: Stop chain architecture and parts
+  value: null
+  value_ref: decisions.yaml#SAFETY-PROCUREMENT
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry SAFETY-PROCUREMENT, SAFETY-CHAIN-IO, RESET-BUTTON; source [founder] decision 2026-11-03; P-03-rev20.5
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry SAFETY-PROCUREMENT: PNOZ and GX11CAC removed; two buttons and two normally open relays in series, hardwired coil control, precharge kept (owner decision 28 Nov 2026)'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'SAF-001 LANBOO 19.2 mm; SAF-003 Albright SW80A-182 candidates; history: SAF-002 removed in 7.16'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: Safety relay unit; K1 and K2; Stop buttons and the second position; RESET
+  register_entry: SAFETY-PROCUREMENT
+  owner: safety-approvers
+  verification_method: Corrected stop and power drawing issued by [electrical-owner]; two human approvals; de-energised then supervised tests
+  test_conditions: robot de-energised, then supervised power-up
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register entry SAFETY-PROCUREMENT holds the November chain with a safety relay unit; BOM 7.17-F and the purchase list of 7 Dec 2026 name different button makes: correct them. No performance level is established for the new chain; that assessment belongs to the safety approvers. Earlier state: The register holds the November chain with a safety relay unit. The owner decision of 28 Nov 2026 (draft PR #105) removes the relay unit and the contactors named there. BOM 7.17-F names one button make, the procurement BOM of 7 Dec 2026 another (22 mm). No performance level is established for the new chain.'
+    values:
+    - PNOZ s3 chain with GX11CAC (register main)
+    - 'two buttons and two relays in series, no safety relay unit (owner decision 28 Nov 2026, draft PR #105, BOM 7.17-F)'
+    who_confirms: '[founder] (platform lead) and [electrical-owner] (electrical owner)'
+  notes: 'Safety logic. Nothing here may be changed, completed or interpreted by an agent. Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: "two Schneider XB4BS8445 buttons into a Pilz PNOZ s3 with monitored reset; K1 and K2 Gigavac GX11CAC"). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 28 Nov 2026 (draft PR #105) and 9 Dec 2026'
+- id: RP-SAF-003
+  group: safety
+  name: What an E-stop removes power from
+  value: null
+  value_ref: decisions.yaml#ESTOP-SCOPE
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry ESTOP-SCOPE; source P-03-rev20.5 item 29, 8 Nov 2026
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'sheet 01: arms and lift remain powered, traction-only stop; row F-LIFT: traction-only E-stop'
+  - ref: 'Drive: OpenAMRobot_AB_Hardware_BOM_7.17G_Engineering_Candidate.xlsx'
+    revision: 7.17-G, 7 Dec 2026, engineering candidate, not procurement-final
+    location: 'Hardware BOM row 123 F-LIFT: traction-only E-stop'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry ESTOP-SCOPE: owner decision of 7 Dec 2026 confirms traction, both arms and lift; the BOM 7.17-F drawings are to be corrected; how the arms and the lift are switched is not defined'
+  - ref: Steward package 13_truth.md
+    revision: 5 Dec 2026
+    location: 'section 7 step 3: named as the example of two issued documents that disagree'
+  register_entry: ESTOP-SCOPE
+  owner: safety-approvers
+  verification_method: 'Corrected stop and power drawing; supervised test: press each E-stop and measure the supply at traction, each arm and the lift'
+  test_conditions: built robot, supervised, each button, both drive options
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Register and decision agree. Not synced: BOM 7.17-F and 7.17-G rows and drawings show a traction-only stop; how arms and lift are switched is not designed ([electrical-owner]). Earlier state: The register (8 Nov 2026) says an E-stop removes power from traction, both arms and the lift. BOM 7.17-F (3 Dec 2026) and BOM 7.17-G (7 Dec 2026) show a traction-only stop with arms and lift powered. Draft PR #105 cites an owner decision of 7 Dec 2026 that confirms the register scope, but that record is in no repository and the drawings are not corrected.'
+    values:
+    - 'traction, both arms and lift (register main; owner decision 7 Dec 2026 as cited in draft PR #105)'
+    - traction only (BOM 7.17-F and 7.17-G drawings and rows)
+    who_confirms: '[founder] (platform lead) and [electrical-owner] (electrical owner)'
+  notes: 'Quarantined. Arm and lift behaviour after an E-stop must be verified on hardware before any physical upper-body work. Lead integration edit, 13 Dec 2026: status changed from DISPUTED to APPROVED; kept quarantined for physical use until the drawings are corrected and the behaviour is verified on hardware.'
+  approval_ref: 'decisions.yaml ESTOP-SCOPE (8 Nov 2026); confirmed by [founder], 7 Dec 2026 (.github issue 104, draft PR #105)'
+- id: RP-SAF-004
+  group: safety
+  # decision-allow: DRIVETRAIN imported review evidence quoting a historical, disputed or proposed value; not a current value
+  name: Brake behaviour on a stop (fail-safe brake)
+  value: null
+  value_ref: decisions.yaml#ESTOP-SCOPE
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry DRIVETRAIN, ESTOP-SCOPE; source P-03-rev20.6; open question D-25: 5 Nm against 6 Nm'
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'SAF-007: no coil connections until written V4.2 interface confirmation; brake outputs pinout and voltage pending'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry ESTOP-SCOPE: what a stop does to the brakes in the new chain is not approved'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: Brakes on a stop; Hub-motor brake supply
+  register_entry: ESTOP-SCOPE
+  owner: safety-approvers
+  verification_method: Written supplier confirmation of the brake interface; supervised stop tests at 0.2, 0.3 and 0.5 m/s with the full delay chain measured
+  test_conditions: loaded robot, level floor, each stop cause
+  applicability:
+  - option_a
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register entry ESTOP-SCOPE states that an E-stop engages the brakes with 6 Nm holding: correct the text; the BOM has no brake supply row. Values stay with [electrical-owner]. Earlier state: The register states that an E-stop engages the brakes and gives 6 Nm holding, with 5 Nm against 6 Nm recorded as an open question. The BOM forbids wiring the brake coils until the driver interface is confirmed and [electrical-owner] objected to claiming that removing traction power engages the brakes. The brake supply was decided on 7 Dec 2026 and, per local notes only, again on 9 Dec 2026.'
+    values:
+    - E-stop engages the brakes, 6 Nm (register)
+    - 'not established: interface and supply pending (BOM 7.17-F, 7.17-G, draft PR #105)'
+    who_confirms: '[founder] (platform lead) and [electrical-owner] (electrical owner), with the written ZLTECH answer'
+  # decision-allow: DRIVETRAIN imported review evidence quoting a historical, disputed or proposed value; not a current value
+  companion_candidate: Fail-safe brake
+  notes: 'A holding torque is a component rating, not a stopping distance. Option B has no brakes (Baseline of 4 Dec, Part D row 10). Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: "spring-applied holding brakes, 24 V, 12.5 W, 6 Nm holding; an E-stop engages the brakes"). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 4 Dec, 7 Dec and 9 Dec 2026'
+- id: RP-SAF-005
+  group: safety
+  name: Collision monitor in the command chain
+  value: Nav2 collision_monitor is the only /cmd_vel publisher; polygon FootprintApproach, time_before_collision 0.8 s, source_timeout 1.0 s
+  unit: none
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github harness/CORE_RULES.md
+    revision: main b3002a1 (file last changed 7175860, 4 Nov 2026)
+    location: 'rule 6: sources into twist_mux, then velocity_smoother, then collision_monitor'
+  - ref: openAMRobot/openamr-platform-sw
+    revision: main 73c7242 (12 Dec 2026)
+    location: 'openamrobot_nav2/config/nav2_params.yaml: collision_monitor block'
+  register_entry: null
+  owner: software-lead
+  verification_method: Parse nav2_params.yaml; ROS graph check for a single /cmd_vel publisher; simulation stop scenario (development evidence only)
+  test_conditions: simulation and bench; never a safety acceptance
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: collision monitor
+  notes: 'Functional software layer, not a safety function. The parameter values are code state on 12 Dec 2026, not approved limits; no register entry holds them. Lead edit after independent verification: the chain rule is in harness/CORE_RULES.md rule 6, but the parameter values are code state without a register entry, so the status is UNVERIFIED.'
+- id: RP-SAF-006
+  group: safety
+  name: Resume after a stop
+  value: null
+  value_ref: decisions.yaml#STOP-RELEASE
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml STOP-RELEASE (P-03 rev20.6 item 30), main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry STOP-RELEASE; source P-03-rev20.6 item 30, ruling A1
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 6: after a stop, no automatic resume; accepted only when the arm state is fresh and valid'
+  register_entry: STOP-RELEASE
+  owner: safety-approvers
+  verification_method: Scenario tests scn07 cancel and resume in simulation; supervised test on the robot
+  test_conditions: each stop cause; stale and restarted producers
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  companion_candidate: no automatic resume after STOP
+- id: RP-SAF-007
+  group: safety
+  name: Arm state that permits base motion
+  value: null
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  approval_ref: 6_RC2_Decision_Record.md, 7 Dec 2026, [founder], final, section 6
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 6: ArmStatus, STOWED and CARRY'
+  - ref: 03_RC2_Baseline_2026-12-04.md (local project folder)
+    revision: 4 Dec 2026, evening update
+    location: 'decided, final ([founder], 4 Dec 2026): STOWED or CARRY; STOWED only is not the rule'
+  - ref: 'openAMRobot/openamrobot-interfaces PR #49 (DRAFT)'
+    revision: head 2fac760, 12 Dec 2026
+    location: 'CONTRACT.md lines 99-105: for RC2 the base may move only when both arms are STOWED; CARRY blocks until the CARRY limits are approved'
+  - ref: 'openAMRobot/openamr-upperbody-fw PR #22 (DRAFT)'
+    revision: head 176d0e1, 4 Dec 2026
+    location: 'README.md:38 and docs/ctl017_permit_contract.md:81: STOWED only, CARRY is no permitted pose'
+  - ref: Steward package 10_domain_rule_cards.md
+    revision: 5 Dec 2026
+    location: 'lines 54 and 516: STOWED or CARRY; a PR that states STOWED only fails review'
+  register_entry: null
+  owner: safety-approvers
+  verification_method: 'Contract tests of ArmStatus (tests/test_arm_status_contract.py in interfaces #49); interlock scenarios in simulation; supervised test on the robot'
+  test_conditions: start-up, stale, invalid, fault, payload change, both drive options
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: 'Decided. Texts that still differ: upperbody-fw PR #22 (STOWED only); [electrical-owner]''s reviews of platform-fw #85 and upperbody-fw #21 of 4 Dec (reported in the Baseline of 4 Dec, not re-read); the Steward rule card, which would fail the RC2 wording of interfaces #49; the SRDF, which has no stowed or carry group state. No default branch contains a STOWED-only statement and no code constant for the rule exists on any default branch. The register has no entry for this rule.'
+  conflict:
+    detail: 'Decided, not synced. No register entry and no arm-state gate on any default branch; upperbody-fw PR #22 and the platform-fw #84 state model still say STOWED only; the rule card lacks the payload condition: correct these texts. The CARRY limit values remain a proposal until [electrical-owner] and [founder] approve them.'
+    values:
+    - STOWED without payload, CARRY with payload (decision of 7 Dec 2026)
+    - STOWED only (texts of two draft firmware PRs)
+    who_confirms: '[electrical-owner] corrects the firmware texts; [electrical-owner] and [founder] approve the CARRY limits'
+- id: RP-SAF-008
+  group: safety
+  name: Stop distance acceptance at the speed ceiling
+  value: null
+  value_ref: decisions.yaml#SPEED-CEILING
+  unit: m
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: decisions.yaml SPEED-CEILING and ESTOP-SCOPE, main b3002a1
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry ESTOP-SCOPE, SPEED-CEILING; source P-03-rev20.5; P-03-rev20.6: stop distance at most 0.15 m is a physical acceptance test'
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 30 and 8 Nov text: calculated brake-only stop about 0.1 m at 0.5 m/s'
+  register_entry: SPEED-CEILING
+  owner: safety-approvers
+  verification_method: Physical stop tests at 0.2, 0.3 and 0.5 m/s, distance measured on the floor
+  test_conditions: loaded robot, level floor, E-stop and software stop
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: An acceptance criterion, NOT RUN. The 0.1 m figure is a calculation, not evidence.
+- id: RP-IFC-001
+  group: interfaces
+  name: Host link between the base controller and the computer
+  value: null
+  value_ref: decisions.yaml#BASE-CONTROLLER-IO
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: entry BASE-CONTROLLER-IO; source P-03-rev20.6
+  - ref: BOM 7.17-F workbook text export (local project folder)
+    revision: 7.17-F, 3 Dec 2026, design issue, not final (issued by [electrical-owner])
+    location: 'HOST-ETH and CTL-008: Ethernet micro-ROS UDP proposed, unimplemented'
+  - ref: openAMRobot/openamrobot-docs scripts/roadmap_model/conflicts.yaml
+    revision: main d7ac341 (13 Dec 2026)
+    location: 'Host link of the base controller: firmware under review uses micro-ROS over USART3 at 115200 baud, UDP profile switched off'
+  register_entry: BASE-CONTROLLER-IO
+  owner: electrical-owner
+  verification_method: Firmware build profile read; link test on the bench
+  test_conditions: Option A and Option B images
+  applicability:
+  - option_a
+  - option_b
+  safety_relevant: false
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register entry BASE-CONTROLLER-IO states Ethernet UDP without a variant: scope the entry by variant. Earlier state: The register states Ethernet UDP. The BOM marks it proposed and unimplemented, and the firmware under review uses a serial link.'
+    values:
+    - micro-ROS over UDP on Ethernet (register)
+    - 'micro-ROS over USART3 serial, 115200 baud (firmware under review per docs conflicts.yaml; BOM: UDP unimplemented)'
+    who_confirms: '[electrical-owner] (firmware owner)'
+  notes: 'The firmware branch was not read in this review; the serial statement is taken from the docs conflict list of 8 Dec 2026. Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: "micro-ROS over UDP on Ethernet; USB for the bench only"). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 4 Dec 2026 (final decisions)'
+- id: RP-IFC-002
+  group: interfaces
+  name: ArmStatus contract
+  value: per-arm mode STOWED, CARRY, MANIPULATION, UNKNOWN (0); validity and stamp per arm; proposed topic /manipulation/arm_status
+  unit: none
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: 'openAMRobot/openamrobot-interfaces PR #49 (DRAFT)'
+    revision: head 2fac760, 12 Dec 2026
+    location: ros2/openamrobot_manipulation_interfaces/msg/ArmState.msg and CONTRACT.md, status Proposed
+  - ref: 6_RC2_Decision_Record.md (Drive 01 RC2; local RC2_Package_2026-12-07)
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 6: frozen on 9 Dec, implemented by interfaces #49'
+  register_entry: null
+  owner: manipulation-owner
+  verification_method: bash tools/verify.sh in openamrobot-interfaces; contract tests
+  test_conditions: CI on the PR head
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: The decision record set the freeze for 9 Dec 2026; on 13 Dec the PR is still a draft (updated 12 Dec). STOWED band values in the contract are proposals from four simulation samples.
+- id: RP-MASS-001
+  group: mass_stability
+  name: Gross mass limit used by the models
+  value: 120
+  unit: kg
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'config/datums.yaml: gross_mass_limit 120.0, status verified, source plan'
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 1: the 120 kg motor-pair rating is not whole-robot acceptance'
+  register_entry: null
+  owner: mechanical-owner
+  verification_method: Weigh the robot on six contact points; stability analysis and physical validation
+  test_conditions: robot complete, each lift position, with and without payload
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  use_as_limit: false
+  notes: The only traced origin of 120 kg is the ZLTECH load rating per motor pair. P-03 says that this rating is not whole-robot acceptance. COMPONENT RATING, NOT A ROBOT LIMIT; the datum status verified is misleading.
+- id: RP-MASS-002
+  group: mass_stability
+  name: Vehicle mass estimate
+  value: 93
+  unit: kg
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: openAMRobot/openamr-upperbody-sw
+    revision: main 21a82d9 (12 Dec 2026)
+    location: 'config/datums.yaml: f2s_vehicle_mass_estimate 93.0, provisional'
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    location: 'item 10: F2S of 28 September at mast_1350, about 93 kg gross'
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry MASS-LEDGER; source P-03-rev20.6: every mass is an estimate under ledger review'
+  register_entry: MASS-LEDGER
+  owner: mechanical-owner
+  verification_method: Unique physical-instance mass ledger, then weighing
+  test_conditions: robot complete
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+  notes: Estimate from the fixed-mast configuration, superseded until the lift is in the stability rerun.
+- id: RP-ENV-001
+  group: environment
+  name: Controlling hardware BOM issue
+  value: null
+  value_ref: decisions.yaml#BOM-ISSUE-IN-FORCE
+  value_withheld: 'decided value not copied: decisions.yaml is the only register of approved values; the decision is cited in approval_ref and enters decisions.yaml through a contract change request'
+  unit: none
+  tolerance: null
+  approval_status: DECIDED_NOT_SYNCED
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: openAMRobot/.github decisions.yaml
+    revision: main b3002a1 (file last changed 87c8486, 10 Nov 2026)
+    location: 'entry BOM-ISSUE-IN-FORCE; source P-03-rev20.2 item 26: Issue 7.14, 27 Oct 2026 with the 1 Nov changes'
+  - ref: openAMRobot/.github harness/baseline.yaml
+    revision: main b3002a1 (file dated 1 Nov 2026)
+    location: 'bom: 7.14'
+  - ref: 'Drive: P-03 Decision Addendum rev20.6 (Google Doc [ID withheld, private source])'
+    revision: rev20.6, header 8 Nov 2026, file modified 29 Nov 2026
+    # decision-allow: BOM-ISSUE-IN-FORCE imported review evidence quoting a historical, disputed or proposed value; not a current value
+    location: 'lines 19 and 27: Issue 7.16 (28 November 2026) is the canonical hardware BOM'
+  - ref: 'openAMRobot/.github PR #105 decisions.yaml (DRAFT, not merged)'
+    revision: head 19a356d, 7 Dec 2026
+    location: 'entry BOM-ISSUE-IN-FORCE: 7.17-F, 3 Dec 2026, the reference issue, a design issue that is not final (owner plan of 5 Dec 2026)'
+  - ref: 'Drive: OpenAMRobot_AB_Hardware_BOM_7.17G_Engineering_Candidate.xlsx'
+    revision: 7.17-G, 7 Dec 2026, engineering candidate, not procurement-final
+    location: 'Start here: 7.17-G engineering candidate, 7 Dec 2026, not procurement-final'
+  - ref: Evans_update_2026-12-08/COMPARE_with_7.17-F.md (local)
+    revision: 8 Dec 2026
+    location: 'procurement BOM of 7 Dec 2026: issued by the electrical owner, no issue number, not reviewed or approved by the project lead'
+  register_entry: BOM-ISSUE-IN-FORCE
+  owner: platform-lead
+  verification_method: One issued BOM with issue number, date, issuer and hash recorded in the baseline index; register entry updated in the same change
+  test_conditions: n/a
+  applicability:
+  - all
+  safety_relevant: true
+  quarantined: true
+  registry_status: PROPOSED
+  enforcement: unarmed
+  conflict:
+    detail: 'Decided, not synced. Register and harness/baseline.yaml say 7.14 and the P-03 text says 7.16: correct them through PR #105 or its successor. 7.17-G and the purchase list of 7 Dec 2026 are candidates, not issued. Earlier state: Five BOM identities are live. Register and harness baseline: 7.14. The P-03 rev20.6 document on Drive, edited after its revision date: 7.16. Draft PR #105: 7.17-F as reference, not final. Drive: 7.17-G engineering candidate. Slack: a procurement BOM of 7 Dec 2026 without issue number, not approved by the project lead. No issue after 7.14 is recorded as approved in the register.'
+    values:
+    - 7.14 (register main, harness/baseline.yaml)
+    - 7.16 (P-03 rev20.6 text on Drive)
+    - '7.17-F (draft PR #105, owner plan 5 Dec 2026)'
+    - 7.17-G engineering candidate (Drive, 7 Dec 2026)
+    - procurement BOM of 7 Dec 2026, no issue number
+    who_confirms: '[founder] (issues the controlling BOM) with [electrical-owner] (BOM owner)'
+  notes: 'Every part value taken from a BOM is affected. Review date of the register entry is 13 Dec 2026. Lead integration edit, 13 Dec 2026: status changed from DISPUTED; the value now shows the decision (previous value field: "7.14"). The decision record was read from project records, not from the original message: the founder confirms.'
+  approval_ref: '[founder], 4 Dec 2026 (final decisions); successor of 7.17-F not named'

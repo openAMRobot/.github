@@ -1,0 +1,1294 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group GT
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/GT.yaml
+  sha256: 22d9828332c5228c385d9ab291e34413cf5fc2e884ac5e487d27ff8660250c22
+count: 15
+records:
+- id: ENG-GT-001
+  record_type: proposed
+  title: Every value names one controlling source, its revision and its approval state
+  statement: Each profile parameter and each register entry names exactly one controlling source with revision, date and issuer, and one approval state from APPROVED, PROPOSED, UNVERIFIED, DISPUTED. APPROVED requires a register entry on the pinned register SHA or a document listed as issued in the baseline index. A newer file name, a draft, a candidate workbook or an open pull request never changes the state.
+  domain: ground_truth
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: master prompt, Sources and precedence
+    revision: 13 Dec 2026
+    location: never infer approval from a newer filename
+  - ref: openAMRobot/.github harness/CORE_RULES.md
+    revision: main b3002a1
+    location: 'rule 1: never pick the newer-looking value'
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-01, F-GT-03, F-GT-08
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q03-4
+    - Q06-2
+    companion_refs:
+    - S3
+    - S4
+    - P3
+  scope:
+    repos:
+    - .github
+    paths:
+    - decisions.yaml
+    - harness/baseline.yaml
+    - harness/engineering/profile/*.yaml
+    artifacts:
+    - validation report of the profile and the register
+  exclusions:
+  - history sections that carry the marker decision-allow
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - document_issue
+    - release
+  measurement:
+    metric: null
+    formula: count of parameters and entries that fail the source and state check
+    denominator: all profile parameters plus all register entries
+    unit: count
+  verification:
+    method: static_check
+    tool: validate_package.py (profile schema) and tools/check_decisions.py --validate-only
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/validate_package.py profile <profile.yaml> && python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --validate-only
+    fixture: the profile fragment GT.yaml (63 parameters) and decisions.yaml at b3002a1
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: zero-tolerance correctness property of the data, no numeric engineering target
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: validator output attached to the PR check
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: The PR check fails and names the parameter. A person corrects the source or lowers the state; the Steward never upgrades a state.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the check from the workflow; the data files stay as they are.
+  notes: The schema check is deterministic today. The cross-check of approval_ref against the register and the baseline index is new code (IMP-GT-03).
+- id: ENG-GT-002
+  record_type: proposed
+  title: The harness baseline pointer agrees with the register and with the issued documents
+  statement: harness/baseline.yaml names, for P-03, E-01, M-01, the BOM and the Use_Case_1 baseline, the same revision as decisions.yaml in_force and its sources, and each revision resolves to one snapshot with a sha256 in the baseline index. Any difference is reported with both revisions and the owner; no value covered by the difference is changed by an agent.
+  domain: ground_truth
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github harness/CORE_RULES.md
+    revision: main b3002a1
+    location: rule 1
+  - ref: openAMRobot/.github harness/baseline.yaml
+    revision: main b3002a1
+    location: 'header comment: selector skips register issues while p03 differs from in_force.source'
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-01, F-GT-02
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-2
+    - K21
+    companion_refs:
+    - S3
+    - P3
+    note: 'Overlap with ENG-PROC-005, both kept: PROC-005 requires one BOM issue in force with number, date, status and hash; GT-002 checks that the harness baseline pointer names the same revisions as the register for P-03, E-01, M-01, the BOM and the Use_Case_1 baseline.'
+  scope:
+    repos:
+    - .github
+    - audits
+    paths:
+    - harness/baseline.yaml
+    - decisions.yaml
+    - baseline/INDEX.yaml
+    artifacts:
+    - baseline drift report
+  exclusions:
+  - documents listed under stale in baseline.yaml
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+    - document_issue
+    - release
+  measurement:
+    metric: K130
+    formula: number of baseline pointers that differ from the register or lack a hashed snapshot
+    denominator: 5 baseline pointers (p03, e01, m01, bom, use_case_1)
+    unit: count
+  verification:
+    method: static_check
+    tool: proposed tools/steward_truth.py baseline (extends the comparison in tools/harness_select.py)
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/steward_truth.py baseline --baseline harness/baseline.yaml --decisions decisions.yaml --index <audits>/baseline/INDEX.yaml
+    fixture: harness/baseline.yaml and decisions.yaml at b3002a1
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'measured 13 Dec 2026: 5 of 5 pointers stale or without snapshot'
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: baseline drift report in the digest
+  cadence: nightly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: C
+  failure_disposition: One needs-human:register issue stays open until the pointers agree; the selector keeps skipping issues that name a register entry, as today.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 14
+  rollback: Delete the report step; harness_select.py keeps its existing comparison.
+- id: ENG-GT-003
+  record_type: proposed
+  title: A controlling document revision is identified by its content hash
+  statement: Each issued revision of a controlling document has one plain-text snapshot with sha256 in the private audits repository. A document whose content changes while its revision label stays the same is reported as an unversioned edit, with the changed sections, and is not used for values until it is reissued under a new revision.
+  domain: ground_truth
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Steward package 13_truth.md
+    revision: 6 Dec 2026 (written 5 Dec, revision 3)
+    location: section 2 layout, section 9a rule 1
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-03: P-03 rev20.6 names BOM 7.16 of 28 Nov under a header dated 8 Nov'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S3
+    - P3
+    note: 'Overlap with ENG-PROC-005, both kept: PROC-005 is about the BOM issue; GT-003 identifies every controlling document revision by a content hash and reports unversioned edits. Overlap with ENG-MECH-001, both kept: MECH-001 names one CAD master per release by hash in the baseline manifest; GT-003 hashes plain-text snapshots of controlling documents.'
+  scope:
+    repos:
+    - audits
+    - .github
+    paths:
+    - baseline/current/*
+    - baseline/archive/**
+    - baseline/INDEX.yaml
+    artifacts:
+    - hash comparison per document
+  exclusions:
+  - documents never issued (drafts, candidates) are indexed as such and are out of scope
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+    - weekly
+  measurement:
+    metric: K139
+    formula: controlling documents with a hashed snapshot whose hash matches the index
+    denominator: controlling documents named in harness/baseline.yaml
+    unit: '%'
+  verification:
+    method: static_check
+    tool: sha256sum, proposed tools/steward_truth.py intake
+    tool_version: coreutils 9.x; Python 3.12
+    license: GPL-3.0 (coreutils); PSF-2.0
+    command: sha256sum -c baseline/SHA256SUMS && python3 tools/steward_truth.py intake --check-only
+    fixture: two exports of the same revision label with different text (fixture to be written)
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+    note: 'measured 13 Dec 2026: 0 of 5, the branch baseline does not exist; raise to hard_gate once snapshots exist'
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: intake log with hashes, private
+  cadence: per_document_issue
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: 'The document stays in incoming; an urgent line goes to the platform lead: same revision label, different content.'
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the intake check; snapshots stay as files.
+- id: ENG-GT-004
+  record_type: proposed
+  title: Every numeric or enumerated register entry declares a typed consumer binding
+  statement: 'A register entry or profile parameter with a number, a frame, a part identity or an enumerated configuration lists its consumers as typed bindings: repository, file, parser kind (yaml path, expanded URDF link or joint attribute, SRDF group state, rosidl constant or field, C macro or constant, Nav2 parameter path, BOM row and column, STEP measurement), unit and tolerance. The regular-expression patterns stay as a secondary text scan for prose.'
+  domain: ground_truth
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: openAMRobot/.github decisions.yaml header
+    revision: main b3002a1
+    location: a scan proves textual consistency only
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-05: 0 typed bindings, 109 regex patterns on 48 of 51 entries'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-1
+    - K20
+    - K21
+    companion_refs:
+    - S3
+    note: 'Overlap with ENG-ORG-004, both kept: GT-004 asks each register entry to declare its consumers as typed bindings; ORG-004 scans for the same named constant in several repositories whether or not it is a register entry. Overlap with ENG-ORG-008, both kept: GT-004 measures typed consumer bindings; ORG-008 checks that an entry has an owner, a source, a check and an existing applies_to target.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - decisions.yaml
+    - harness/engineering/profile/bindings.yaml
+    artifacts:
+    - binding coverage report
+  exclusions:
+  - entries of kind distinction or exclusion that have no machine-readable consumer
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K137
+    formula: entries with at least one typed binding / entries of kind value, limit or configuration
+    denominator: entries of kind value, limit or configuration (39 on 13 Dec 2026)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: proposed tools/truth_bindings.py
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/truth_bindings.py coverage --decisions decisions.yaml --bindings harness/engineering/profile/bindings.yaml
+    fixture: decisions.yaml at b3002a1
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'measure first: 0 % on 13 Dec 2026; set a target with the platform lead after the first 20 bindings'
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: coverage table
+  cadence: weekly
+  owner: robot-description-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Reported in the scorecard as coverage; an entry without a binding is listed, not failed.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 90
+  rollback: Delete bindings.yaml; the regex scan is untouched.
+- id: ENG-GT-005
+  record_type: proposed
+  title: Parsed consumer values equal the register or profile value within the stated tolerance
+  statement: For every typed binding the value is read by a parser of the file format, converted to the unit of the entry and compared within the tolerance of the entry. Xacro is expanded before parsing, with the argument set of each supported configuration. A disagreement names both values, both revisions and the variant. No tool rewrites either side when the parameter is safety relevant or disputed.
+  domain: ground_truth
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: Steward package 13_truth.md
+    revision: 6 Dec 2026 (written 5 Dec, revision 3)
+    location: T7 consumers
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-06: 13 of 20 hand-checked bindings agree; track 0.400 against 0.4012 is invisible to the regex scan'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-2
+    - Q11-4
+    - K21
+    - SIM-06
+    companion_refs:
+    - S3
+    - P3
+    note: 'Overlap with ENG-ELEC-004, both kept: GT-005 is the general comparison of every typed binding with the register; ELEC-004 is the four-way pin comparison (harness table, contract, CubeMX, firmware) with its own parser. Overlap with ENG-ELEC-005, both kept: GT-005 compares bound values with the register; ELEC-005 adds uniqueness of node IDs and COB-IDs per bus and equality across BOM, firmware, SIL and ledger. Overlap with ENG-FW-009, both kept: GT-005 compares bound values with the register; FW-009 compares object dictionary and PDO entries between firmware, emulator, EDS and documents, most of which are not register entries. Overlap with ENG-ROS-004, both kept: GT-005 checks equality within a tolerance; ROS-004 checks the direction for limits (configured value at or below the register ceiling) and exact equality for the command-chain values. Overlap with ENG-MAN-001, both kept: GT-005 compares a consumer with the register; MAN-001 compares joint limits between URDF, SRDF, MoveIt and ros2_control files, also where no register entry exists. Overlap with ENG-DOC-001, both kept: GT-005 checks parsed consumer values in code and models; DOC-001 makes documentation pages a bound consumer through markers or rendered values.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamrobot-interfaces
+    - openamrobot-manipulation
+    paths:
+    - '**/*.xacro'
+    - '**/*.urdf'
+    - '**/*.srdf'
+    - '**/config/*.yaml'
+    - '**/*.msg'
+    - '**/*.h'
+    artifacts:
+    - parity report (JSON) per repository and SHA
+  exclusions:
+  - vendored upstream packages
+  - test fixtures that state a wrong value on purpose and carry decision-allow
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - nightly
+  measurement:
+    metric: K133
+    formula: bindings whose parsed value agrees / bindings evaluated
+    denominator: typed bindings that could be evaluated (missing file or parser failure is NOT_MEASURED)
+    unit: '%'
+  verification:
+    method: static_check
+    tool: xacro, urdf_parser_py, PyYAML, rosidl_adapter, gcc -E -dM or pycparser
+    tool_version: ROS 2 Jazzy xacro 2.x; urdfdom_py 1.2; PyYAML 6.0; pycparser 2.22
+    license: BSD-3-Clause; BSD-3-Clause; MIT; Apache-2.0; BSD-3-Clause
+    command: xacro <file> <args> | python3 tools/truth_bindings.py check --bindings bindings.yaml --profile profile.yaml --json parity.json
+    fixture: the 20 bindings hand-checked on 13 Dec 2026 as the first fixture
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+    note: baseline 65 % (13 of 20) on 13 Dec 2026, hand parsed without xacro expansion; 100 % is a correctness target for approved, non-disputed parameters only
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: parity.json attached to the check
+  cadence: per_pr
+  owner: robot-description-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: B
+  failure_disposition: A new disagreement on a PR is a comment and a failed advisory check; it becomes blocking only after the owner approves the binding set.
+  exception:
+    allowed: true
+    approver: robot-description-owner
+    max_days: 30
+  rollback: Disable the job; bindings and profile remain.
+- id: ENG-GT-006
+  record_type: proposed
+  title: CAD, URDF and register agree at data level for frames, wheel geometry and envelope
+  statement: A table extracted from the full-robot STEP (file hash, revision, body name, measured value) is the CAD side of the comparison for wheel track, tyre diameter, sensor mounting frames, shoulder height and envelope. The same parameters are compared with the expanded URDF and with the register. The tolerance is set per parameter by the mechanical owner; the companion candidate of 0.5 mm applies only where the model fidelity supports it.
+  domain: ground_truth
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: 6_RC2_Decision_Record.md
+    revision: 7 Dec 2026, [founder], final
+    location: 'section 8: the STEP is the single source of truth for wheel geometry'
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: CAD/URDF interface discrepancy <=0.5 mm only where modeling fidelity supports it
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-06
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q03-4
+    - SIM-06
+    companion_refs:
+    - S3
+    - PT
+    note: 'Overlap with ENG-MECH-005, both kept: GT-006 is the three-way agreement of register-held parameters (track, tyre, sensor frames, shoulder height, envelope) between CAD, URDF and register, as a share; MECH-005 is the per-frame coordinate difference CAD minus URDF in mm for every frame of the parity table. The 0.5 mm candidate is held by K144 (MECH-005) only.'
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamr-platform-hw
+    paths:
+    - tools/cad/*.yaml
+    - '**/*.xacro'
+    artifacts:
+    - cad_extract.yaml with the STEP sha256
+    - three-way comparison table
+  exclusions:
+  - bodies without a named datum
+  - cosmetic meshes
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - document_issue
+  measurement:
+    metric: K133
+    formula: three-way agreeing parameters / parameters with a CAD datum
+    denominator: profile parameters of group geometry and sensors with a named STEP datum
+    unit: '%'
+  verification:
+    method: analysis
+    tool: cadquery-ocp (OpenCascade) and the existing tools/cad/step_to_description_meshes.py
+    tool_version: OCP 7.7; CadQuery 2.4
+    license: Apache-2.0; LGPL-2.1 (OpenCascade)
+    command: python3 tools/cad/step_to_description_meshes.py <options of the existing script, not read> && python3 tools/truth_bindings.py cad --extract cad_extract.yaml
+    fixture: 'STEP of 6 Dec 2026 v173: track 401.2 mm, tyre 199.8 mm'
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 0.5 mm is a candidate; not adopted until the mechanical owner sets per-parameter tolerances
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: three-way table, private if it names internal part numbers
+  cadence: weekly
+  owner: mechanical-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Differences are listed for the mechanical owner; nothing is changed.
+  exception:
+    allowed: true
+    approver: mechanical-owner
+    max_days: 60
+  rollback: Stop the weekly job; no product file changes.
+- id: ENG-GT-007
+  record_type: proposed
+  title: Every value is scoped to a variant; one number never serves two configurations by default
+  statement: 'Each profile parameter and each typed binding names the variant it belongs to: option_a, option_b, lab_robot or simulation. Where variants differ, each has its own parameter. A consumer file that serves one variant says so. An identical number found in two configurations is unproven for the second until the variant is named.'
+  domain: ground_truth
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: Steward package 13_truth.md
+    revision: 6 Dec 2026 (written 5 Dec, revision 3)
+    location: 'section 9a rule 1: an identical number in two configurations is unproven until the variant is named'
+  - ref: 6_RC2_Decision_Record.md
+    revision: 7 Dec 2026
+    location: 'section 4 open item 60: one track value per profile; section 8'
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-06
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q11-4
+    companion_refs:
+    - S3
+    - S4
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-platform-fw
+    paths:
+    - harness/engineering/profile/*.yaml
+    - '**/config/*.yaml'
+    - boards/**/config/*.h
+    artifacts:
+    - variant matrix
+  exclusions:
+  - parameters marked applicability all
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: null
+    formula: count of parameters or bindings without a variant
+    denominator: all profile parameters and bindings
+    unit: count
+  verification:
+    method: static_check
+    tool: validate_package.py (applicability is required by the profile schema)
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/validate_package.py profile <profile.yaml>
+    fixture: RP-GEO-009 (401.2 mm, option_a) and RP-GEO-010 (0.46 m, lab_robot)
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: schema property
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: validator output
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: The check names the parameter without a variant; a person adds it.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the check.
+- id: ENG-GT-008
+  record_type: proposed
+  title: A release traces every approved value from source to register entry to consumer
+  statement: A release manifest pins the commit of openAMRobot/.github that holds the register and names the hash of the baseline index. The release evidence lists, per register entry in scope, the source revision, the entry, each bound consumer with its parity result and the open disagreements. A value without the full chain is listed as not traced.
+  domain: ground_truth
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: openAMRobot/openamrobot-manifest releases/v2.0.0-rc.1.repos
+    revision: main 9681daf
+    location: 14 pinned repositories, .github is not among them
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-07
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-1
+    - Q12-5
+    - K20
+    - K34
+    - CI-08
+    companion_refs:
+    - S3
+    note: 'Overlap with ENG-ORG-006, both kept: ORG-006 traces a release from tag to manifest to pinned commits; GT-008 adds the register commit and the baseline index hash to the manifest and traces each approved value to its consumers.'
+  scope:
+    repos:
+    - openamrobot-manifest
+    - openamrobot-release
+    - .github
+    paths:
+    - releases/*.repos
+    - evidence/**
+    artifacts:
+    - trace matrix per release
+  exclusions:
+  - development manifest openamrobot.repos, which floats on main by design
+  applicability:
+    variants:
+    - all
+    stages:
+    - release
+  measurement:
+    metric: K138
+    formula: release manifests that pin the register commit and the baseline index hash / release manifests
+    denominator: release manifests under releases/
+    unit: '%'
+  verification:
+    method: static_check
+    tool: tools/check_release_manifest.py (existing) plus a register pin check
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/check_release_manifest.py releases/<tag>.repos --development openamrobot.repos --require-register-pin
+    fixture: releases/v2.0.0-rc.1.repos (fails the new check)
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+    note: 'measured 13 Dec 2026: 0 of 2 release manifests pin the register'
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: trace matrix in the release evidence pack
+  cadence: per_release
+  owner: release-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: The release checklist shows the gap; the release owner decides whether the release waits.
+  exception:
+    allowed: true
+    approver: release-owner
+    max_days: 30
+  rollback: Drop the flag from the manifest check.
+- id: ENG-GT-009
+  record_type: proposed
+  title: 'No orphan decision: each owner decision reaches the register or gets a named blocker'
+  statement: Every owner decision record and every issued document revision has, within the register lead-time target, a register change request that is merged, rejected with a reason, or blocked with a blocker code, an owner and a date. Every recorded register entry cites a source that can be retrieved by the audit. A decision that exists only in a chat, a local note or a draft pull request is listed as an orphan.
+  domain: ground_truth
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: zero orphan decisions
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-04, F-GT-09
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-1
+    companion_refs:
+    - S3
+    - S10
+    note: 'Overlap with ENG-ORG-008, both kept: Opposite directions: GT-009 follows an owner decision into the register; ORG-008 checks that a register entry has an owner, a source, a check and a live target.'
+  scope:
+    repos:
+    - .github
+    - audits
+    paths:
+    - decisions.yaml
+    - baseline/changes/*.yaml
+    artifacts:
+    - orphan list in the digest
+  exclusions:
+  - decisions marked private by the platform lead are counted, not quoted
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+  measurement:
+    metric: K135
+    formula: decision records without a merged register entry, a rejection or a named blocker
+    denominator: decision records and issued revisions dated in the last 90 days
+    unit: count
+  verification:
+    method: review
+    tool: proposed decision log baseline/changes plus tools/steward_truth.py orphans
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/steward_truth.py orphans --changes <audits>/baseline/changes --decisions decisions.yaml
+    fixture: the nine decision records of 26 Nov to 8 Dec 2026
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'measured 13 Dec 2026: 9 records not on main (8 in draft PR #105, 1 of 8 Dec in no PR)'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: orphan list
+  cadence: nightly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: C
+  failure_disposition: The digest lists each orphan with its age; nothing is entered by the Steward without a retrievable record.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 14
+  rollback: Stop the report.
+- id: ENG-GT-010
+  record_type: proposed
+  title: Disputed values are quarantined
+  statement: A parameter with two or more different values from sources of controlling grade, or with an approved value contradicted by a later owner decision that is not yet in the register, is DISPUTED and quarantined. While quarantined, no agent of any tier adds or changes a consumer of that parameter, no check uses either value as a threshold, and every report shows both sides with source, revision, date and the person who confirms. Only a merged register change lifts the quarantine.
+  domain: ground_truth
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: master prompt, Sources and precedence
+    revision: 13 Dec 2026
+    location: Quarantine disputed values
+  - ref: openAMRobot/.github harness/CORE_RULES.md
+    revision: main b3002a1
+    location: 'rule 1: change no value they cover'
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 14 disputed parameters in profile/GT.yaml
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q06-2
+    companion_refs:
+    - S3
+    - P3
+  scope:
+    repos:
+    - all enrolled repositories
+    paths:
+    - files named in the bindings of quarantined parameters
+    artifacts:
+    - quarantine list
+    - gate decision per PR
+  exclusions:
+  - a PR authored by the owner named in who_confirms
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - nightly
+  measurement:
+    metric: K134
+    formula: count of quarantined parameters and their age in days
+    denominator: all profile parameters
+    unit: count
+  verification:
+    method: static_check
+    tool: proposed deterministic gate step in tools/harness_merge_gate.py reading the profile
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/harness_merge_gate.py --profile profile.yaml --changed-files changed.txt --deny-quarantined
+    fixture: 'profile/GT.yaml: 14 quarantined parameters'
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: zero agent changes to consumers of quarantined parameters; the count of disputes itself is reported, not gated
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: gate log entry
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: The gate holds the PR and names the parameter, both values and who confirms. The Steward does not propose a resolution for a safety-relevant dispute.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the gate step; the profile keeps the quarantine flags.
+- id: ENG-GT-011
+  record_type: proposed
+  title: Register lead time is measured from the decision to the merged entry, with a blocker code when late
+  statement: 'For each issued document revision and each owner decision record the time from its date to the merge of the register change on the default branch of openAMRobot/.github is recorded. An item beyond the target carries exactly one current blocker code, an owner and a date. The target applies only to values that are proven from an issued document; safety-relevant entries and disputes stop the clock with their blocker code and are aged separately. Blocker codes: B1 source not issued (decision exists only as a record or message); B2 two controlling sources disagree; B3 value marked proposed, open or to be confirmed; B4 safety-relevant value waiting for two human approvals; B5 register PR waiting for code-owner review; B6 required checks red; B7 consumer on a safety path or in firmware or hardware (reserved); B8 contract change request needed; B9 hardware or supplier evidence missing; B10 snapshot or hash missing.'
+  domain: ground_truth
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'Ground truth: proposed 2h register and 24h consumer sync SLA with explicit blockers'
+  - ref: Steward package 13_truth.md
+    revision: 6 Dec 2026 (written 5 Dec, revision 3)
+    location: 'section 8: commit in incoming to merged register PR under 2 hours'
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-04: first manual sync, PR #105 open and draft for 132.8 h on 13 Dec 02:00 UTC, last update 7 Dec 13:16 UTC'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K21
+    companion_refs:
+    - S3
+    - PT
+  scope:
+    repos:
+    - .github
+    - audits
+    paths:
+    - decisions.yaml
+    - baseline/INDEX.yaml
+    - baseline/changes/*.yaml
+    artifacts:
+    - lead-time table per revision and decision record
+  exclusions:
+  - decisions the platform lead marks as not for the register
+  applicability:
+    variants:
+    - all
+    stages:
+    - document_issue
+    - nightly
+  measurement:
+    metric: K131
+    formula: merge time of the register change minus issue time of the document or decision record
+    denominator: issued revisions and decision records in the window
+    unit: h
+    window: rolling 90 days
+  verification:
+    method: analysis
+    tool: GitHub REST API (pulls, merged_at) and the baseline index
+    tool_version: GitHub REST API 2022-11-28
+    license: GitHub terms of service (no cost for public repositories)
+    command: gh api repos/openAMRobot/.github/pulls/<n> --jq .merged_at
+    fixture: 'PR #105 (opened 7 Dec 2026 13:14 UTC, not merged) and PR #90 (the last merged register change, 10 Nov 2026)'
+  thresholds:
+    minimum: null
+    target: 2
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '2 h is a candidate for the automated path only. Measured: the first manual sync is open after 132.8 h (5.5 days) and its oldest decision is 16 days old. Proposed until a baseline of 5 syncs exists: report only; then set a target for proven non-safety entries and a separate age limit for blocked ones.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: lead-time table in the digest section Truth
+  cadence: per_document_issue
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: C
+  failure_disposition: Late items are listed with their blocker code. No merge is forced to meet the time; a missing blocker code is the finding.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Stop the report; no product change.
+  notes: A 2 h target that covers safety entries would push toward merging without the two human approvals; that is why those entries are outside the target.
+- id: ENG-GT-012
+  record_type: proposed
+  title: Consumer lead time is measured from the register merge to the last non-reserved consumer
+  statement: 'For each merged register change the time until every bound, non-reserved consumer agrees on its default branch is recorded per repository. Consumers on safety paths, in firmware, in hardware files and behind a contract change request are reserved: they are excluded from the target, listed for the named people and aged daily. An overdue consumer carries one blocker code from ENG-GT-011.'
+  domain: ground_truth
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: Ground Truth paragraph
+  - ref: master prompt, Candidate numerical targets
+    revision: 13 Dec 2026
+    location: 'Ground truth: proposed 2h register and 24h consumer sync SLA with explicit blockers'
+  - ref: Steward package 13_truth.md
+    revision: 6 Dec 2026 (written 5 Dec, revision 3)
+    location: 'section 8: last consumer PR merged under 24 hours, reserved lines excluded; none older than 7 days'
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-05: 137 open textual contradictions against the register on main, 198 against the draft register of PR #105'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K21
+    - Q06-2
+    companion_refs:
+    - S3
+    - PT
+  scope:
+    repos:
+    - all enrolled repositories
+    paths:
+    - files named in bindings and check patterns
+    artifacts:
+    - 'consumer state table: verified, pending, superseded, reserved'
+  exclusions:
+  - archived repositories
+  - history files with decision-allow
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+  measurement:
+    metric: K132
+    formula: time from register merge to the last non-reserved consumer agreeing on its default branch
+    denominator: register changes merged in the window
+    unit: h
+    window: rolling 90 days
+  verification:
+    method: analysis
+    tool: tools/check_decisions.py (existing) and the parity check of ENG-GT-005
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/check_decisions.py --decisions decisions.yaml --root <clone> --repository <name> --json consumers-<name>.json
+    fixture: the 15 default-branch clones of 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: 24
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '24 h is a candidate. No register change has merged since 10 Nov 2026, so there is no measured lead time. Merging PR #105 as it stands would add 61 disagreeing lines in 6 repositories; with at most two new PRs a day outside the truth path and human review on each, 24 h is not credible without a measured run.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: consumer state table in the digest
+  cadence: nightly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: B
+  failure_disposition: Overdue consumers are listed per repository with blocker code and age; reserved lines go to the electrical owner and the platform lead as one issue per repository.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Stop the report.
+- id: ENG-GT-013
+  record_type: proposed
+  title: No register entry stays past its review date without a recorded disposition
+  statement: On its review_by date each register entry is confirmed, changed or retired by its owner, and the entry records which. An entry past its date without a disposition is listed with its age.
+  domain: ground_truth
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github decisions.yaml header
+    revision: main b3002a1
+    location: 'review_by: six weeks after date'
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-10: 26 of 51 entries past review_by on 13 Dec 2026, 5 more due that day'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-2
+    companion_refs:
+    - S3
+    - S10
+    note: 'Overlap with ENG-ORG-008, both kept: GT-013 (K136) is the rule for register entries past their review date; ORG-008 (K338) also counts open entries past review_by among orphans, so that part is counted twice until the platform lead removes it from one of the two. Overlap with ENG-KM-003, both kept: GT-013 covers register entries; KM-003 extends the same review-date rule to engineering memory records and adds the EXPIRED state. Overlap with ENG-DOC-006, both kept: DOC-006 marks a documentation page stale when its declared sources change; GT-013 makes the owner confirm a register entry on its review date.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - decisions.yaml
+    artifacts:
+    - review list
+  exclusions:
+  - entries with status superseded
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K136
+    formula: entries with review_by before today and no disposition / entries
+    denominator: register entries with status recorded or open
+    unit: '%'
+  verification:
+    method: static_check
+    tool: tools/check_decisions.py --validate-only (prints the warnings today)
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --validate-only
+    fixture: decisions.yaml at b3002a1
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 'measured 13 Dec 2026: 26 of 51 (51 %); the tool warns and exits 0'
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: warning list
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: C
+  failure_disposition: One issue per owner lists the entries to review; no entry is changed by the Steward.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 42
+  rollback: Stop the weekly list.
+- id: ENG-GT-014
+  record_type: proposed
+  title: Component ratings are never robot limits
+  statement: A profile parameter that is a supplier rating (force, torque, speed, current, load, capacity) carries use_as_limit false. Every motion, load, speed, acceleration or current limit in a configuration, model or firmware file cites a profile parameter whose approval reference is a decision of the people who own safety limits, not a rating. A limit whose only source is a rating is reported.
+  domain: ground_truth
+  class: warning
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S4
+    revision: 0.2 of 13 Dec 2026
+    location: Never infer payload, speed, braking or stability limits from component ratings
+  - ref: master prompt P3
+    revision: 13 Dec 2026
+    location: Never infer safety limits from these inputs
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-11: datums.yaml gross_mass_limit 120 kg marked verified; its only traced origin is a motor-pair rating'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q03-4
+    companion_refs:
+    - S4
+    - P3
+  scope:
+    repos:
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamr-platform-fw
+    - openamr-upperbody-fw
+    - openamrobot-manipulation
+    paths:
+    - '**/joint_limits.yaml'
+    - '**/nav2_params.yaml'
+    - '**/datums.yaml'
+    - '**/*.xacro'
+    - firmware/**/config/*.h
+    artifacts:
+    - limit provenance table
+  exclusions:
+  - simulation-only effort and velocity limits that are labelled as such
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: null
+    formula: limits whose cited source is a rating or is missing
+    denominator: limit-bearing bound parameters
+    unit: count
+  verification:
+    method: review
+    tool: profile schema (use_as_limit) plus the binding table; a person reviews each hit
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/truth_bindings.py limits --profile profile.yaml --bindings bindings.yaml
+    fixture: datums.yaml gross_mass_limit; lift_joint effort and velocity limits in the simulated profiles
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: count reported first; no gate until the owners of safety limits have reviewed the first list
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: limit provenance table
+  cadence: weekly
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The hit is reported to the electrical owner and the platform lead. The Steward proposes no limit value.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Stop the report.
+- id: ENG-GT-015
+  record_type: proposed
+  title: Safety-relevant truth is changed only by people
+  statement: A register entry or profile parameter marked safety relevant, and every consumer of it on a safety path, is changed only by a person with two human approvals including the platform lead. On the truth path the Steward reports the difference, the file, the line and both values; it writes no register value, no consumer line and no proposed limit for such a parameter, and it never merges such a change.
+  domain: ground_truth
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github harness/CORE_RULES.md
+    revision: main b3002a1
+    location: rule 7
+  - ref: Steward package 13_truth.md
+    revision: 6 Dec 2026 (written 5 Dec, revision 3)
+    location: T9 reserved consumers; section 5
+  - ref: COMMON BRIEF hard limits
+    revision: 13 Dec 2026
+    location: AI never defines safety logic or safety limits
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: 'F-GT-08: E-stop scope disputed between register and BOM drawings'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q08-5
+    companion_refs:
+    - S3
+    - S4
+    - P3
+    note: 'Overlap with ENG-STW-019, both kept: GT-015 keeps safety-relevant register entries and their consumers with people; STW-019 forbids any tier demotion by age for tier C and D items. Overlap with ENG-FW-010, both kept: GT-015 protects safety-relevant truth in the register and profile; FW-010 protects the inventoried safety constants and protected tests in firmware.'
+  scope:
+    repos:
+    - all enrolled repositories
+    paths:
+    - safety_paths of maintainers.yaml
+    - decisions.yaml entries with a safety value
+    artifacts:
+    - gate log
+  exclusions:
+  - review notes and test plans, which an agent may write
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: K134
+    formula: agent-authored changes to safety-relevant entries or their reserved consumers
+    denominator: PRs that touch such entries or paths
+    unit: count
+  verification:
+    method: static_check
+    tool: tools/harness_merge_gate.py and tools/check_pr_evidence.py (existing), with the profile safety_relevant flag as an added input
+    tool_version: Python 3.12, PyYAML 6.0, jsonschema 4.x
+    license: PSF-2.0, MIT, MIT
+    command: python3 tools/check_pr_evidence.py --maintainers maintainers.yaml --profile profile.yaml
+    fixture: 'tests/test_policy_v3_inactive.py of PR #106 and a new fixture: an agent PR that edits ESTOP-SCOPE'
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: zero tolerance; existing policy restated for the truth path
+  evidence:
+    level: L0
+    validation_layer: V1
+    artifact: gate log
+  cadence: per_pr
+  owner: safety-approvers
+  steward_actions:
+  - report
+  fix_tier: D
+  failure_disposition: The gate holds the change and opens one urgent issue per repository for the electrical owner and the platform lead.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Not applicable to the policy; the added profile input can be removed without changing the existing gate.
+  notes: 13_truth.md step T6 lets the Steward merge the register PR itself. This rule keeps that step for non-safety entries only.

@@ -1,0 +1,570 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "engineering_rule.schema.json",
+ "title": "OpenAMRobot engineering rule",
+ "type": "object",
+ "required": [
+  "id",
+  "record_type",
+  "title",
+  "statement",
+  "domain",
+  "class",
+  "severity",
+  "status",
+  "approval",
+  "source",
+  "crosswalk",
+  "registry_status",
+  "enforcement"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^(ENG-[A-Z]{2,5}-[0-9]{3}|Q[0-9]{2}-[0-9]{1,2}|(FW|NAV|HW|UI|SIM|CI)-[0-9]{2})$"
+  },
+  "record_type": {
+   "enum": [
+    "imported",
+    "proposed"
+   ]
+  },
+  "title": {
+   "type": "string",
+   "minLength": 5,
+   "maxLength": 140
+  },
+  "statement": {
+   "type": "string",
+   "minLength": 20
+  },
+  "domain": {
+   "enum": [
+    "steward",
+    "registry",
+    "ground_truth",
+    "mechanical",
+    "manufacturing",
+    "service",
+    "electrical",
+    "procurement",
+    "firmware",
+    "software",
+    "ros",
+    "navigation",
+    "manipulation",
+    "simulation",
+    "ai",
+    "ui",
+    "documentation",
+    "cicd",
+    "security",
+    "organization",
+    "standards"
+   ]
+  },
+  "class": {
+   "enum": [
+    "hard_gate",
+    "warning",
+    "research_target",
+    "baseline_only"
+   ]
+  },
+  "severity": {
+   "enum": [
+    "blocker",
+    "major",
+    "minor",
+    "info"
+   ]
+  },
+  "status": {
+   "enum": [
+    "EXISTING_ENFORCED",
+    "EXISTING_DEFINED",
+    "PROPOSED"
+   ]
+  },
+  "approval": {
+   "type": "object",
+   "required": [
+    "status",
+    "ref"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "enum": [
+      "APPROVED",
+      "PROPOSED"
+     ]
+    },
+    "ref": {
+     "type": "string"
+    },
+    "approver": {
+     "type": "string"
+    }
+   }
+  },
+  "source": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "ref",
+     "revision",
+     "location"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "ref": {
+      "type": "string",
+      "minLength": 3
+     },
+     "revision": {
+      "type": "string",
+      "minLength": 1
+     },
+     "location": {
+      "type": "string",
+      "minLength": 1
+     },
+     "url": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "crosswalk": {
+   "type": "object",
+   "required": [
+    "relation",
+    "existing_ids",
+    "companion_refs"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "relation": {
+     "enum": [
+      "existing",
+      "new",
+      "refines",
+      "extends",
+      "duplicates",
+      "supersedes"
+     ]
+    },
+    "existing_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "companion_refs": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^(S[0-9]{1,2}|P[0-9]|PT|none)$"
+     }
+    },
+    "note": {
+     "type": "string"
+    }
+   }
+  },
+  "enforced_by": {
+   "type": "string"
+  },
+  "scope": {
+   "type": "object",
+   "required": [
+    "repos"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "repos": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string"
+     }
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "artifacts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "exclusions": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "applicability": {
+   "type": "object",
+   "required": [
+    "variants",
+    "stages"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "variants": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "enum": [
+       "all",
+       "option_a",
+       "option_b",
+       "lab_robot",
+       "simulation"
+      ]
+     }
+    },
+    "stages": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "enum": [
+       "design",
+       "pr",
+       "nightly",
+       "weekly",
+       "release",
+       "bench",
+       "robot",
+       "document_issue"
+      ]
+     }
+    },
+    "condition": {
+     "type": "string"
+    }
+   }
+  },
+  "measurement": {
+   "type": "object",
+   "required": [
+    "metric",
+    "formula",
+    "denominator",
+    "unit"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "metric": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^K[0-9]{2,3}$"
+    },
+    "formula": {
+     "type": "string",
+     "minLength": 5
+    },
+    "denominator": {
+     "type": "string",
+     "minLength": 2
+    },
+    "unit": {
+     "type": "string",
+     "minLength": 1
+    },
+    "window": {
+     "type": "string"
+    }
+   }
+  },
+  "verification": {
+   "type": "object",
+   "required": [
+    "method",
+    "tool",
+    "tool_version",
+    "license",
+    "command",
+    "fixture"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "method": {
+     "enum": [
+      "static_check",
+      "test",
+      "analysis",
+      "inspection",
+      "review",
+      "simulation",
+      "bench_test",
+      "robot_test",
+      "demonstration"
+     ]
+    },
+    "tool": {
+     "type": "string",
+     "minLength": 2
+    },
+    "tool_version": {
+     "type": "string",
+     "minLength": 1
+    },
+    "license": {
+     "type": "string",
+     "minLength": 2
+    },
+    "command": {
+     "type": "string",
+     "minLength": 2
+    },
+    "fixture": {
+     "type": "string",
+     "minLength": 2
+    }
+   }
+  },
+  "thresholds": {
+   "type": "object",
+   "required": [
+    "minimum",
+    "target",
+    "advanced",
+    "basis",
+    "baseline_required"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "minimum": {
+     "type": [
+      "number",
+      "string",
+      "null"
+     ]
+    },
+    "target": {
+     "type": [
+      "number",
+      "string",
+      "null"
+     ]
+    },
+    "advanced": {
+     "type": [
+      "number",
+      "string",
+      "null"
+     ]
+    },
+    "basis": {
+     "enum": [
+      "approved_source",
+      "measured_baseline",
+      "upstream_practice",
+      "engineering_judgement",
+      "companion_candidate",
+      "none"
+     ]
+    },
+    "baseline_required": {
+     "type": "boolean"
+    },
+    "note": {
+     "type": "string"
+    }
+   }
+  },
+  "evidence": {
+   "type": "object",
+   "required": [
+    "level",
+    "validation_layer",
+    "artifact"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "level": {
+     "enum": [
+      "L0",
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5"
+     ]
+    },
+    "validation_layer": {
+     "enum": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "n/a"
+     ]
+    },
+    "artifact": {
+     "type": "string",
+     "minLength": 3
+    }
+   }
+  },
+  "cadence": {
+   "enum": [
+    "per_pr",
+    "nightly",
+    "weekly",
+    "monthly",
+    "per_release",
+    "per_document_issue",
+    "on_demand"
+   ]
+  },
+  "owner": {
+   "enum": [
+    "platform-lead",
+    "software-lead",
+    "ci-owner",
+    "release-owner",
+    "docs-owner",
+    "electrical-owner",
+    "robot-description-owner",
+    "steward-owner",
+    "mechanical-owner",
+    "manipulation-owner",
+    "ai-owner",
+    "ui-owner",
+    "procurement-owner",
+    "safety-approvers",
+    "founder"
+   ]
+  },
+  "steward_actions": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "enum": [
+     "measure",
+     "report",
+     "comment",
+     "open_issue",
+     "draft_pr",
+     "none"
+    ]
+   }
+  },
+  "fix_tier": {
+   "enum": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ]
+  },
+  "failure_disposition": {
+   "type": "string",
+   "minLength": 10
+  },
+  "exception": {
+   "type": "object",
+   "required": [
+    "allowed",
+    "approver",
+    "max_days"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "allowed": {
+     "type": "boolean"
+    },
+    "approver": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "max_days": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   }
+  },
+  "rollback": {
+   "type": "string",
+   "minLength": 5
+  },
+  "notes": {
+   "type": "string"
+  },
+  "registry_status": {
+   "const": "PROPOSED",
+   "description": "Every registry record is a proposal until its owner approves it."
+  },
+  "enforcement": {
+   "enum": [
+    "unarmed",
+    "armed"
+   ],
+   "description": "unarmed: nothing evaluates this record as a gate. armed is refused by tools/engineering_registry.py validate until the owner arms it in a reviewed PR."
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "record_type": {
+      "const": "proposed"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "scope",
+     "exclusions",
+     "applicability",
+     "measurement",
+     "verification",
+     "thresholds",
+     "evidence",
+     "cadence",
+     "owner",
+     "steward_actions",
+     "fix_tier",
+     "failure_disposition",
+     "exception",
+     "rollback"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "record_type": {
+      "const": "imported"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "enforced_by"
+    ]
+   }
+  }
+ ],
+ "$comment": "Imported from the Steward 2.0 review package (harness/engineering/SOURCE.md); patched by tools/engineering_registry.py import: registry_status and enforcement added"
+}

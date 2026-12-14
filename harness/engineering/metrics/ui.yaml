@@ -1,0 +1,715 @@
+schema_version: 1
+kind: metrics
+title: Proposed metrics, domain group UI
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: metrics/UI.yaml
+  sha256: a2e370a723fec153543821e68c78341aa1cd0538434434ae633428de44de5d9d
+count: 15
+records:
+- id: K290
+  record_type: proposed
+  name: UI unauthorized reachable commands
+  domain: ui
+  definition: Write-capable topic or service names that the web bundle or the UI backend can reach, or that the rosbridge allowlist admits, without an approval reference in the command-surface manifest.
+  formula: count(write-capable names in reachable set or allowlist) minus count(those with an approval reference)
+  numerator: unapproved write-capable names
+  denominator: write-capable names in the manifest, the allowlist and the reachable set
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: new_ui_launch.py (ast), web/src and web/public/ros (syntax tree), docs/command-surface.yaml
+  tool: scripts/audit_command_surface.py (to add)
+  tool_version: n/a
+  command: python3 scripts/audit_command_surface.py --json command-surface.json
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: zero is the companion candidate; it has a meaning only after the owners approve a manifest
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: safety-related gate input; never averaged into an index
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/launch/new_ui_launch.py lines 37 to 121
+  linked_rules:
+  - ENG-UI-003
+  companion_refs:
+  - S10
+  - PT
+- id: K291
+  record_type: proposed
+  name: Browser write surface of the rosbridge allowlist
+  domain: ui
+  definition: Number of publish topics plus write-class services that the rosbridge allowlist admits for any websocket client; reported with the subset of parameter_write and lifecycle_write services.
+  formula: count(topics_pub_glob) + count(services_glob entries of a write class)
+  numerator: publish topics and write-class services
+  denominator: not a ratio; absolute count
+  unit: count
+  direction: informational
+  aggregation: per_repo
+  data_source: ROSBRIDGE_ALLOWLIST in new_ui_launch.py
+  tool: Python ast
+  tool_version: Python standard library
+  command: python3 scripts/audit_command_surface.py --summary
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 28 (10 publish topics, 18 write-class services of 29 services; 9 of them parameter or lifecycle writes)
+    date: '2026-12-13'
+    revision: openamrobot-ui 185d6a2
+    method: read of new_ui_launch.py lines 37 to 114; classes assigned by the reviewer
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: informational; a change is reviewed, a number is not a goal
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: informational
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/launch/new_ui_launch.py lines 37 to 114
+  linked_rules:
+  - ENG-UI-004
+  - ENG-UI-003
+  companion_refs:
+  - S10
+- id: K292
+  record_type: proposed
+  name: Critical operator journey end-to-end coverage
+  domain: ui
+  definition: Share of the defined operator journeys (J01 to J12) that exist on main and have at least one passing Playwright test against a mock rosbridge at both viewports.
+  formula: journeys with a passing tagged Playwright test / applicable journeys * 100
+  numerator: journeys with a passing tagged test
+  denominator: journeys in web/e2e/journeys.yaml whose page exists on main
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: web/test-results/browser-junit.xml and web/e2e/journeys.yaml
+  tool: Playwright
+  tool_version: '@playwright/test 1.63.0'
+  command: cd web && CI=true npx playwright test --grep @journey
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: '18 (2 of 11: J10 Upper Body page, J11 camera and robot model; J12 reporting page is not on main)'
+    date: '2026-12-13'
+    revision: openamrobot-ui 185d6a2
+    method: read of test names in web/e2e/*.spec.js; tests NOT RUN by the reviewer; CI run 48993623401 on this commit is green
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: 100 percent is the companion candidate
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: coverage indicator for the UI domain score
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/e2e/*.spec.js
+  linked_rules:
+  - ENG-UI-006
+  companion_refs:
+  - S10
+  - PT
+- id: K293
+  record_type: proposed
+  name: UI server-side ROS process launch sites without approval
+  domain: ui
+  definition: Call sites in UI Python nodes that start a ROS process through subprocess or os.system (ros2 bag, ros2 launch, ros2 run, ros2 lifecycle) and are not on an approved list with their topic filter.
+  formula: count(subprocess and os.system call sites that run a ros2 command) minus count(approved sites)
+  numerator: unapproved call sites
+  denominator: all subprocess and os.system call sites in ros2/src/openamr_ui_*
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: Python sources of openamr_ui_package
+  tool: Python ast
+  tool_version: Python standard library
+  command: python3 -m pytest ros2/src/openamr_ui_package/test/test_no_ui_nav_stack.py (to add)
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: '10 (flask_app.py: bag record line 978, bag play line 1115; folders_handler.py: lifecycle set lines 228, 229, 230, 259, 260, map_saver line 247, ros2 launch lines 232 and 264); 3 of them can put motion-relevant publishers on the graph'
+    date: '2026-12-13'
+    revision: openamrobot-ui 185d6a2
+    method: grep and read of the two files; no approved list exists, so all 10 count
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: true
+    note: zero for unfiltered replay and for navigation or mapping launches is the correctness property of ENG-UI-001 and ENG-UI-002
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: gate input
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: ros2/src/openamr_ui_package/openamr_ui_package/flask_app.py; folders_handler.py
+  linked_rules:
+  - ENG-UI-001
+  - ENG-UI-002
+  companion_refs:
+  - S10
+  - PT
+- id: K294
+  record_type: proposed
+  name: Dropped-connection scenarios tested end to end
+  domain: ui
+  definition: Number of the five link-loss scenarios (idle close, close during manual drive, close during a goal, rosbridge restart, stale topic with open socket) that have a passing end-to-end test with a really closed socket.
+  formula: count(scenarios with a passing end-to-end test)
+  numerator: scenarios with a passing test
+  denominator: 5 scenarios
+  unit: count
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: browser JUnit
+  tool: Playwright
+  tool_version: '@playwright/test 1.63.0'
+  command: cd web && CI=true npx playwright test e2e/link-loss.spec.js
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 0 of 5
+    date: '2026-12-13'
+    revision: openamrobot-ui 185d6a2
+    method: no file under web/e2e mentions reconnect, close or offline; component-level tests exist (5 Jest files mention reconnect, 8 mention stale)
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: 5
+    advanced: 5
+    basis: engineering_judgement
+    baseline_required: true
+    note: target is all five; not a safety acceptance
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: coverage indicator
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/e2e; web/src/shared/motion/*.test.*
+  linked_rules:
+  - ENG-UI-007
+  companion_refs:
+  - S10
+  - P5
+- id: K295
+  record_type: proposed
+  name: Serious and critical accessibility violations on operator-critical routes
+  domain: ui
+  definition: axe violations with impact serious or critical, WCAG 2.0, 2.1 and 2.2 level A and AA tags, on the operator-critical views at both viewports; all routes reported next to it.
+  formula: sum over operator-critical views and viewports of violations with impact in (serious, critical)
+  numerator: violations
+  denominator: 5 views at 2 viewports
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: axe JSON results from the e2e job
+  tool: '@axe-core/playwright'
+  tool_version: 4.11.x (to add)
+  command: cd web && CI=true npx playwright test e2e/a11y.spec.js
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: zero is the existing Q15-2 target; WCAG 2.2 AA is a target, not a claim
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: usability indicator
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: UI, first two sentences
+  - ref: Steward package plan/12_quality_standards.md
+    revision: package of 6 Dec 2026
+    location: Q15-2, K52
+  linked_rules:
+  - ENG-UI-010
+  companion_refs:
+  - S10
+  - S11
+  notes: Refines K52, which counts routes; this counts violations on a named subset.
+- id: K296
+  record_type: proposed
+  name: Production bundle size of the operator UI
+  domain: ui
+  definition: Sum of gzip sizes of the production JavaScript and CSS files of the web build; the largest chunk is reported next to it.
+  formula: sum(gzip -9 size of build/static/js/*.js and build/static/css/*.css)
+  numerator: bytes
+  denominator: one build
+  unit: kB
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: frontend-build artifact of CI job web
+  tool: gzip, wc
+  tool_version: coreutils on ubuntu-latest
+  command: for f in build/static/js/*.js build/static/css/*.css; do gzip -9 -c $f | wc -c; done
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: budget after the first baseline, set by the owner
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no target yet
+  owner: software-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-ui
+    revision: 185d6a2
+    location: web/package.json; ci.yml job web
+  linked_rules:
+  - ENG-UI-014
+  companion_refs:
+  - none
+- id: K297
+  record_type: proposed
+  name: Register contradictions in documentation consumers
+  domain: documentation
+  definition: Statements in a consumer repository that contradict a recorded register entry, on the full checkout. Today counted by tools/check_decisions.py; later also by the structured-claim check.
+  formula: count(contradictions reported for the repository on the full checkout)
+  numerator: contradictions
+  denominator: files scanned (files not scanned are printed by the tool)
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: decisions.txt from check_decisions.py
+  tool: tools/check_decisions.py
+  tool_version: openAMRobot/.github b3002a1
+  command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --root <checkout> --repository <name>
+  cadence: nightly
+  baseline:
+    state: MEASURED
+    value: openamrobot-docs 35 (exit 1, 575 files not scanned); openamrobot-ui 1 (exit 1, 199 files not scanned)
+    date: '2026-12-13'
+    revision: openamrobot-docs d7ac341 (evidence/ folder removed from the working copy before the run); openamrobot-ui 185d6a2; .github b3002a1
+    method: the command in this record, run in the review sandbox
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: a clean result shows textual consistency only (the tool prints this itself)
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: consistency indicator for the documentation domain
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: tools/check_decisions.py; decisions.yaml
+  linked_rules:
+  - ENG-DOC-003
+  - ENG-DOC-002
+  companion_refs:
+  - S3
+  - S10
+- id: K298
+  record_type: proposed
+  name: Documentation stub ratio
+  domain: documentation
+  definition: Share of Markdown pages under docs/ that are template stubs (they carry the sentence published before full content is complete).
+  formula: pages with the stub sentence / all Markdown pages under docs * 100
+  numerator: stub pages
+  denominator: Markdown pages under docs/
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: docs tree
+  tool: grep; scripts/mark_stubs.py
+  tool_version: Python standard library
+  command: grep -rl 'published before full content is complete' docs --include=*.md | wc -l
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 61.3 (277 of 452)
+    date: '2026-12-13'
+    revision: openamrobot-docs d7ac341
+    method: grep count in the review sandbox; 232 of 450 on 30 Nov 2026 at 4b55ebf (project folder audit)
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: no target proposed; written pages are the real aim
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a stub count must not be improved by deleting pages
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: docs/**; scripts/mark_stubs.py
+  linked_rules:
+  - ENG-DOC-007
+  companion_refs:
+  - S5
+- id: K299
+  record_type: proposed
+  name: Assembly instruction coverage
+  domain: documentation
+  definition: Share of assembly-relevant BOM rows of the issue in force that a written and verified assembly instruction step references, per configuration.
+  formula: assembly-relevant BOM rows referenced by a verified step / assembly-relevant BOM rows * 100
+  numerator: referenced rows
+  denominator: assembly-relevant rows of the BOM issue in force
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: docs/build/assembly front matter and the BOM row export
+  tool: scripts/check_assembly_coverage.py (to add)
+  tool_version: n/a
+  command: python3 scripts/check_assembly_coverage.py --json assembly-coverage.json
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: '0 written steps: 12 of 12 pages under docs/build/assembly are template stubs; the ratio itself is NOT MEASURED because the BOM row list in force was not available to this reviewer'
+    date: '2026-12-13'
+    revision: openamrobot-docs d7ac341
+    method: grep of the stub sentence in docs/build/assembly/*.md
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: '100 percent applicable coverage is the companion candidate; needs the issued BOM Registry audit 13 Dec 2026: no threshold here; the 100 % candidate is held by K156 with the joints of the CAD master as denominator. This figure (BOM rows referenced by a verified step) is a second view of the same instructions.'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: needs the issued BOM first
+  owner: mechanical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S5
+    revision: 0.2 of 13 Dec 2026
+    location: assembly instructions 100 percent applicable coverage
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: docs/build/assembly
+  linked_rules:
+  - ENG-DOC-008
+  companion_refs:
+  - S5
+- id: K300
+  record_type: proposed
+  name: Register-bound statement coverage
+  domain: documentation
+  definition: Share of recorded register entries applicable to a repository that have at least one bound statement (rendered from the register or marked with the decision ID) in that repository.
+  formula: entries with a bound statement / applicable recorded entries * 100
+  numerator: entries with a bound statement
+  denominator: recorded entries whose applies_to names the repository
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: bound-values report of the documentation build
+  tool: hooks/decision_binding.py (to add)
+  tool_version: n/a
+  command: mkdocs build --strict
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: null
+    advanced: 100
+    basis: engineering_judgement
+    baseline_required: true
+    note: no mechanism exists yet; 49 of 51 entries apply to openamrobot-docs and 38 to openamrobot-ui at b3002a1
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github
+    revision: b3002a1
+    location: decisions.yaml applies_to
+  linked_rules:
+  - ENG-DOC-001
+  companion_refs:
+  - S3
+- id: K301
+  record_type: proposed
+  name: Broken external links on the built documentation
+  domain: documentation
+  definition: Unique external URLs in the built documentation site that answer 404 or 410, without edit links and hosts on the exclusion list.
+  formula: count(unique external URLs with status 404 or 410)
+  numerator: broken URLs
+  denominator: unique external URLs checked
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: lychee JSON report
+  tool: lychee
+  tool_version: 0.24.2
+  command: lychee --no-progress --max-retries 2 --timeout 20 --accept 200,206,429 <url list or site>
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: '14 of 76 non-GitHub external URLs (13 on docs.nav2.org, 1 on probabilistic-robotics.org; confirmed with a second request); 6 more answered 403 to the automated client; 1,455 github.com URLs not checked online; internal links: 0 errors of 19,202 checked offline'
+    date: '2026-12-13'
+    revision: openamrobot-docs d7ac341, site built with mkdocs 1.6.1
+    method: mkdocs build --strict, lychee --dump, lychee online on the non-GitHub list, curl recheck
+    measured_by: review agent UI, 13 Dec 2026
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: zero stale links is the companion candidate; external hosts are outside project control, so this warns
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: documentation indicator
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: zero stale links
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: built site
+  linked_rules:
+  - ENG-DOC-004
+  - ENG-DOC-005
+  companion_refs:
+  - S10
+  notes: Extends K49, which is measured offline.
+- id: K302
+  record_type: proposed
+  name: Stale documentation pages
+  domain: documentation
+  definition: Share of written pages with a verification record whose declared sources changed after the verification date; the share of written pages that carry a record is reported next to it.
+  formula: pages with a record and a newer source revision / pages with a record * 100
+  numerator: stale pages
+  denominator: written pages with a verification record
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: front matter, git history of source repositories, decisions.yaml
+  tool: scripts/check_page_freshness.py (to add)
+  tool_version: n/a
+  command: python3 scripts/check_page_freshness.py --json freshness.json
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: measure first; no page carries a record today
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openamrobot-docs
+    revision: d7ac341
+    location: hooks/page_context.py
+  - ref: Steward package plan/12_quality_standards.md
+    revision: package of 6 Dec 2026
+    location: K05
+  linked_rules:
+  - ENG-DOC-006
+  companion_refs:
+  - S10
+  - S13
+  notes: Refines the age part of K05 with declared sources instead of commit dates.
+- id: K303
+  record_type: proposed
+  name: Public API documentation coverage
+  domain: documentation
+  definition: Share of the declared public API items of a repository (interfaces, parameters, launch arguments, HTTP routes, protocol frames, exported symbols as declared per repository) that have a description.
+  formula: declared items with a description / declared items * 100
+  numerator: described items
+  denominator: declared public API items
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: api-inventory.json per repository
+  tool: interrogate; inventory script (to add)
+  tool_version: interrogate 1.7.x
+  command: interrogate -v --fail-under 0 <package>
+  cadence: weekly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: 90
+    target: 100
+    advanced: 100
+    basis: companion_candidate
+    baseline_required: true
+    note: companion candidates; the per-repository definition needs owner approval first
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: table row Public API docs
+  linked_rules:
+  - ENG-DOC-009
+  companion_refs:
+  - S8
+- id: K304
+  record_type: proposed
+  name: Duplicate documentation clusters without a canonical home
+  domain: documentation
+  definition: Clusters of near-duplicate text blocks across the active repositories and the documentation site that name no canonical source.
+  formula: count(clusters of blocks with 40 words or more and shingle similarity at or above 0.8 that lack a canonical declaration)
+  numerator: undeclared clusters
+  denominator: text blocks of 40 words or more
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: duplicates.json
+  tool: scripts/find_duplicate_docs.py (to add)
+  tool_version: n/a
+  command: python3 scripts/find_duplicate_docs.py --roots ../clones --json duplicates.json
+  cadence: monthly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: companion_candidate
+    baseline_required: true
+    note: zero unjustified duplicates is the companion candidate
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no baseline
+  owner: docs-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S10
+    revision: 0.2 of 13 Dec 2026
+    location: zero unjustified duplicate docs
+  linked_rules:
+  - ENG-DOC-010
+  companion_refs:
+  - S10
