@@ -112,7 +112,7 @@ Vision
 - Safety I/O
 
 ## Main Compute (OpenAMRobot 2.0)
-- NVIDIA Jetson Orin NX 8 GB on the reComputer Robotics 104 carrier
+- NVIDIA Jetson Orin on the J401 carrier, the default (variant A); option: NVIDIA Jetson AGX Thor Developer Kit (option B); the two are never fitted together (decisions of 13 Dec 2026)
 - Navigation
 - SLAM
 - ROS 2 System Management

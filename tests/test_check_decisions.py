@@ -368,6 +368,95 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("docs/a.md", "Maximum assembled height 1700 mm, not a shoulder height.\n",
                                   "openamrobot-docs"), [])
 
+    def test_colour_scheme_of_14_december(self):
+        # Product Owner decision of 14 Dec 2026: target look, not yet in the rev23 drawings and BOM, no paint code chosen.
+        (d,) = [d for d in self.decisions if d["id"] == "COLOUR-SCHEME"]
+        self.assertEqual(str(d["date"]), "2026-12-14")
+        self.assertTrue(any("enters the hardware package with the next hardware run" in v for v in d["values"]))
+        repo = "openamrobot-docs"
+        self.assertEqual(self.ids("docs/a.md", "The colour scheme is already in the drawings of rev23.\n", repo), ["COLOUR-SCHEME"])
+        self.assertEqual(self.ids("docs/a.md", "The colour scheme is not yet in the drawings and BOM.\n", repo), [])
+        self.assertEqual(self.ids("docs/a.md", "Colour scheme: side panels RAL 9005 matt.\n", repo), ["COLOUR-SCHEME"])
+        self.assertEqual(self.ids("docs/a.md", "Colour scheme: side panels black #2A2C2F, matt.\n", repo), [])
+        self.assertEqual(self.ids("docs/a.md", "Colour scheme: rev23 still carries RAL 9016 white.\n", repo), [])
+        self.assertEqual(self.ids("docs/a.md", "The colour scheme is already in the drawings.\n", "openamrobot-ui"), [])
+
+    def test_rev23_decisions_of_13_december_recorded(self):
+        # Product Owner decisions of 13 Dec 2026 (rev23 issue 2, data pack of 14 Dec 2026).
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        self.assertIn("rev23-issue2-2026-12-13", data["sources"])
+        by_id = {d["id"]: d for d in self.decisions}
+        recorded = ("COMPUTE", "COMPUTE-FUSE", "ELECTRONICS-BRIDGE", "LIDAR-MOUNT", "COMPUTE-OPTION-B-PANEL",
+                    "LIFT-BASE-JOINT", "HARNESS-PRELIMINARY", "REV23-BASELINE")
+        still_open = ("COMPUTE-FUSE-RATINGS", "STOP-CIRCUIT-REV23", "CONNECTOR-TYPES", "REAR-TOWER-TERMINALS",
+                      "BATTERY-RESTRAINT")
+        for did, status in [(x, "recorded") for x in recorded] + [(x, "open") for x in still_open]:
+            d = by_id[did]
+            self.assertEqual((d["status"], str(d["date"]), d["source"]["document"]),
+                             (status, "2026-12-13", "rev23-issue2-2026-12-13"), did)
+        compute = " ".join(by_id["COMPUTE"]["values"])
+        for phrase in ("Jetson Orin on the J401 carrier, on cartridge ELP-L", "Jetson AGX Thor Developer Kit",
+                       "DDR-240B-24", "LWP-01", "never fitted together"):
+            self.assertIn(phrase, compute)
+        self.assertIn("10 A for variant A, 15 A for option B, both proposed", " ".join(by_id["COMPUTE-FUSE"]["values"]))
+        self.assertIn("135 mm (rev22, rev J: 130.8 mm)", " ".join(by_id["ELECTRONICS-BRIDGE"]["values"]))
+        self.assertIn("4 x ISO 4762 M8 x 25", " ".join(by_id["LIFT-BASE-JOINT"]["values"]))
+        self.assertIn("18 Nm, proposed", " ".join(by_id["LIFT-BASE-JOINT"]["values"]))
+        self.assertIn("ELB-01 rev L", " ".join(by_id["NAV-LIDAR"]["values"]))
+        self.assertEqual(by_id["STOP-CIRCUIT-REV23"]["owner"], "electrical-owner")
+
+    def test_rev23_decisions_of_13_december_checks(self):
+        repo = "openamrobot-docs"
+        cases = [
+            # COMPUTE: both computers together; Robotics 104 as current
+            ("The Jetson Orin on the J401 and the AGX Thor are fitted together in the base.\n", ["COMPUTE"]),
+            ("Variant A (Orin on J401) and option B (AGX Thor) are never fitted together.\n", []),
+            ("Both computers are fitted in the base.\n", ["COMPUTE"]),
+            ("The compute is the Jetson Orin NX 8 GB on the reComputer Robotics 104.\n", ["COMPUTE"]),
+            ("D-01 named the Robotics 104 carrier; rev23 uses the J401.\n", []),
+            ('  "layout|Jetson Orin NX on Robotics 104 position (A2)": GI-119\n', []),  # issue-ID history key
+            ("Conflict a: decisions.yaml COMPUTE (8 Nov 2026): Jetson Orin NX 8 GB on the Seeed reComputer Robotics 104.\n", []),
+            ("Open: contract change for COMPUTE (J401 vs Robotics 104).\n", []),
+            ("| Compute | Seeed reComputer Robotics 104 carrier with Jetson Orin NX 8 GB, an NVMe SSD and a long note (D-01) |\n",
+             ["COMPUTE"]),
+            # COMPUTE-FUSE
+            ("F-CMP: 15 A for the Thor, approved by the electrical lead.\n", ["COMPUTE-FUSE"]),
+            ("F-CMP: variant A 10 A, option B 15 A, proposed until the electrical lead has approved them.\n", []),
+            ("The robot has two compute fuses in FB-A.\n", ["COMPUTE-FUSE"]),
+            ("One compute fuse position F-CMP serves both variants.\n", []),
+            # ELECTRONICS-BRIDGE
+            ("The bridge ELB-01 stands 130.8 mm clear.\n", ["ELECTRONICS-BRIDGE"]),
+            ("The bridge ELB-01 rev L stands 135 mm clear (was 130.8 mm).\n", []),
+            ("Bridge ELB-01 rev K with the stepped shelf.\n", ["ELECTRONICS-BRIDGE"]),
+            ("ELB-01 rev K was withdrawn on 13 Dec 2026.\n", []),
+            # LIDAR-MOUNT
+            ("The LiDAR sits on the spacer OAMR2-LDR-02 on support LDR-01.\n", ["LIDAR-MOUNT"]),
+            ("LDR-01, LDR-02 and LDR-03 are removed; LDR-04 sits on the tongue.\n", []),
+            # COMPUTE-OPTION-B-PANEL
+            ("Option B: the Thor sits in the cradle THB-01.\n", ["COMPUTE-OPTION-B-PANEL"]),
+            ("THB-01, THB-02 and DDH-01 were replaced by the lower panel LWP-01.\n", []),
+            ("The AGX Thor sits on cartridge ELP-L.\n", ["COMPUTE-OPTION-B-PANEL"]),
+            # LIFT-BASE-JOINT
+            ("The lift base is held by 4 x DIN 464 M8 x 25 knurled thumb screws.\n", ["LIFT-BASE-JOINT"]),
+            ("The DIN 464 M8 thumb screws of rev22 are replaced by ISO 4762 M8 x 25.\n", []),
+            ("Tighten to 18 Nm (confirmed).\n", ["LIFT-BASE-JOINT"]),
+            ("Tighten to 18 Nm, proposed until the joint test is confirmed.\n", []),
+            # HARNESS-PRELIMINARY
+            ("The rev23 harness is final and released for cutting.\n", ["HARNESS-PRELIMINARY"]),
+            ("The rev23 harness is preliminary, not final.\n", []),
+            ("The preliminary harness is on hold.\n", ["HARNESS-PRELIMINARY"]),
+            ("The preliminary harness is released without holds; it is no longer on hold.\n", []),
+            # REV23-BASELINE
+            ("rev23 is partially released; rev22 was withdrawn.\n", ["REV23-BASELINE"]),
+            ("rev22 is kept as the baseline and rev23 is released as a whole.\n", []),
+            ("The rev23 robot is assembled and powered.\n", ["REV23-BASELINE"]),
+            ("Nothing of rev23 is built, assembled or powered.\n", []),
+        ]
+        for text, want in cases:
+            self.assertEqual(self.ids("docs/a.md", text, repo), want, text)
+        # open entries are not scanned
+        self.assertEqual(self.ids("docs/a.md", "The stop circuit is approved.\n", repo), [])
+
     def test_superseded_mast_entries(self):
         cases = {
             "Shoulder-axis installation height 1350 mm.\n": ["MAST-INSTALL-HEIGHT"],
@@ -640,7 +729,7 @@ class RealRegister(unittest.TestCase):
             ("config/ekf.yaml", "    imu0: /imu/data\n", "openamr-platform-sw", ["IMU-TOPIC-OWNERSHIP"]),
             ("config/ekf.yaml", "    imu0: /imu/data_raw\n", "openamr-platform-sw", []),
             ("docs/a.md", "The 2.0 compute is the Jetson Orin NX 16 GB on a reComputer Robotics J401.\n", "x", ["COMPUTE"]),
-            ("docs/a.md", "Jetson Orin NX 8 GB on the Robotics 104 (was 16 GB on the Robotics J401).\n", "x", []),
+            ("docs/a.md", "Jetson Orin on the J401 carrier (was the Orin NX 16 GB, then the Robotics 104 of D-01).\n", "x", []),
             ("docs/a.md", "The foot is fixed with four screws on a 224 x 40 mm pattern.\n", "x", ["LIFT"]),
             ("docs/a.md", "The foot is fixed through the 260 x 30 mm tabs; 224 x 40 mm is DOLD-internal.\n", "x", []),
             ("docs/a.md", "Stop sensors IME12-04BNSZC0S, PNP 24 V.\n", "openamr-upperbody-fw", ["UPPERBODY-CONTROLLER"]),
@@ -674,8 +763,9 @@ class RealRegister(unittest.TestCase):
                        "425 x 100 x 10 mm, 6082-T6", "centre-frame arch", "260 x 30 mm", "DIN 7984 M8 x 14",
                        "224 x 40 mm pattern is DOLD-internal", "350 x 140 x 10 mm", "NPN, normally open"):
             self.assertIn(phrase, lift)
-        self.assertEqual(by_id["COMPUTE"]["source"]["document"], "P-03-rev20.5")
-        self.assertIn("Orin NX 8 GB", by_id["COMPUTE"]["value"])
+        # COMPUTE: D-01 (P-03 rev20.5 item 29) is kept in the supersedes history since the rev23 decisions of 13 Dec 2026.
+        self.assertTrue(any("Orin NX 8 GB" in s_["value"] and "P-03-rev20.5" in s_["source"]
+                            for s_ in by_id["COMPUTE"]["supersedes"]))
         self.assertIn("the EKF reads /imu/data_raw directly", " ".join(by_id["IMU-TOPIC-OWNERSHIP"]["values"]))
         for did in ("STOP-RELEASE", "UI-LINK-LOSS", "UPPERBODY-CONTROLLER", "MASS-LEDGER"):
             self.assertEqual(by_id[did]["source"]["document"], "P-03-rev20.6", did)
@@ -711,13 +801,14 @@ class RealRegister(unittest.TestCase):
         self.assertNotIn("four fixing screws on a 224 x 40 mm pattern", lift)
         self.assertTrue(any("224 x 40 mm" in s_["value"] for s_ in by_id["LIFT"]["supersedes"]))
         compute = by_id["COMPUTE"]
-        self.assertIn("Orin NX 8 GB", compute["value"])
-        self.assertIn("Robotics 104", compute["value"])
+        self.assertTrue(any("Robotics 104" in s_["value"] for s_ in compute["supersedes"]))
         self.assertTrue(any("Orin NX 16 GB" in s_["value"] for s_ in compute["supersedes"]))
-        # Review of #90: ROADMAP.md names the decided module, the 8 GB Orin NX on the Robotics 104, not the J401.
+        # ROADMAP.md follows COMPUTE: since the rev23 decisions of 13 Dec 2026, variant A on the J401 carrier
+        # is the default and the AGX Thor of option B is never fitted with it.
         roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
-        self.assertIn("Jetson Orin NX 8 GB on the reComputer Robotics 104", roadmap)
-        self.assertNotIn("J401", roadmap)
+        self.assertIn("NVIDIA Jetson Orin on the J401 carrier", roadmap)
+        self.assertIn("never fitted together", roadmap)
+        self.assertNotIn("Robotics 104", roadmap)
 
     def test_bms_run_ok_dropped(self):
         repo = "openamr-platform-fw"
