@@ -415,6 +415,10 @@ class RealRegister(unittest.TestCase):
             ("The compute is the Jetson Orin NX 8 GB on the reComputer Robotics 104.\n", ["COMPUTE"]),
             ("D-01 named the Robotics 104 carrier; rev23 uses the J401.\n", []),
             ('  "layout|Jetson Orin NX on Robotics 104 position (A2)": GI-119\n', []),  # issue-ID history key
+            ("Conflict a: decisions.yaml COMPUTE (8 Nov 2026): Jetson Orin NX 8 GB on the Seeed reComputer Robotics 104.\n", []),
+            ("Open: contract change for COMPUTE (J401 vs Robotics 104).\n", []),
+            ("| Compute | Seeed reComputer Robotics 104 carrier with Jetson Orin NX 8 GB, an NVMe SSD and a long note (D-01) |\n",
+             ["COMPUTE"]),
             # COMPUTE-FUSE
             ("F-CMP: 15 A for the Thor, approved by the electrical lead.\n", ["COMPUTE-FUSE"]),
             ("F-CMP: variant A 10 A, option B 15 A, proposed until the electrical lead has approved them.\n", []),

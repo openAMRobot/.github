@@ -1242,12 +1242,10 @@ decisions:
         unless: 'supersed|historical|\bwas\b|earlier|previous|replaced|legacy'
         message: the Orin NX 16 GB is superseded; variant A is the Jetson Orin on the J401 carrier (rev23, 13 Dec 2026)
       - pattern: '(?P<found>\bRobotics 104\b)'
-        unless: 'supersed|historical|\bwas\b|earlier|previous|replac|legacy|\bnot\b|D-01|rev ?20\.[56]|\bGI-\d{3}\b'
-        unless_scope: sentence
+        unless: '(?:supersed|replac|\bwas\b|\bwere\b|earlier|previous|historical|legacy|\bnot\b|D-01|rev ?20\.[56])[^\n]{0,40}Robotics 104|Robotics 104[^\n]{0,40}(?:supersed|replaced|histor|legacy|D-01|rev ?20\.[56])|(?:item 29|8 Nov 2026)[^\n]{0,60}Robotics 104|\b(?:vs|versus)\.? (?:the )?(?:reComputer )?Robotics 104|\bGI-\d{3}\b'
         message: variant A is the Jetson Orin on the J401 carrier; the Robotics 104 carrier of D-01 is superseded (rev23, 13 Dec 2026)
       - pattern: '(?P<found>\b(?:Orin|J401)\b[^\n]{0,60}\b(?:AGX )?Thor\b[^\n]{0,40}\b(?:fitted|installed|mounted|counted|shown) together\b|\bboth (?:computers|compute variants|compute units|Jetsons)\b[^\n]{0,30}\b(?:fitted|installed|mounted|on board|counted|shown)\b)'
         unless: '\bnever\b|\bnot\b|(?-i:\b[Nn]o\b)|only one'
-        unless_scope: sentence
         message: the compute variants A (Orin on J401) and B (AGX Thor) are never fitted, shown or counted together (rev23, 13 Dec 2026)
     verification:
       machine: Raspberry Pi 5 without a legacy label; Orin NX 16 GB or the Robotics 104 presented as current; both computers fitted together

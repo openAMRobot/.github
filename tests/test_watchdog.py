@@ -155,8 +155,7 @@ class Guide(unittest.TestCase):
         # Review of #90: WIRING-ROUTING reads its accepted words in the sentence of the finding only.
         row = next(line for line in self.text.splitlines() if line.startswith("| WIRING-ROUTING |"))
         self.assertIn("(in the same sentence as the finding)", row)
-        # NAV-LIDAR reads its words on the whole line (COMPUTE has sentence-scoped patterns since 13 Dec 2026).
-        row = next(line for line in self.text.splitlines() if line.startswith("| NAV-LIDAR |"))
+        row = next(line for line in self.text.splitlines() if line.startswith("| COMPUTE |"))
         self.assertNotIn("same sentence", row)
 
     def test_every_decision_is_listed(self):
