@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/openAMRobot/.github/harness/steward/verdict.schema.json",
+  "title": "Steward verdict",
+  "description": "The judge's decision on one pull request or issue. Evidence comes first, the class and the action last. Every object is closed and every property is required, so the same schema works as a Bedrock structured-output schema. Rules that a schema cannot express are in tools/steward_verdict.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "kind",
+    "number",
+    "head_sha",
+    "evidence",
+    "findings",
+    "disagreements",
+    "value_units",
+    "decisions_impact",
+    "register_entries",
+    "restores_removed_code",
+    "contradicts_decision",
+    "reverses_newer_work",
+    "depends_on",
+    "required_fixes",
+    "class",
+    "action",
+    "confidence",
+    "human_question",
+    "comment"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "repository": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "pr",
+        "issue"
+      ]
+    },
+    "number": {
+      "type": "integer"
+    },
+    "head_sha": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source",
+          "ref",
+          "quote"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "diff",
+              "file",
+              "ci",
+              "staleness",
+              "proof",
+              "register",
+              "thread",
+              "context"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "origin",
+          "status",
+          "evidence_ids",
+          "text",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "major",
+              "minor"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "reviewer",
+              "verifier",
+              "judge"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "rejected"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "text": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "disagreements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "topic",
+          "reviewer",
+          "verifier",
+          "resolution",
+          "resolved"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "resolved": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "value_units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "summary",
+          "destination",
+          "destination_ref",
+          "evidence_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fix",
+              "test",
+              "refactor",
+              "documentation",
+              "idea"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string",
+            "enum": [
+              "on-main",
+              "open-pr",
+              "steward-pr",
+              "issue-note",
+              "new-issue",
+              "retired"
+            ]
+          },
+          "destination_ref": {
+            "type": "string"
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "decisions_impact": {
+      "type": "string",
+      "enum": [
+        "none",
+        "consumer",
+        "change",
+        "unclear"
+      ]
+    },
+    "register_entries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "restores_removed_code": {
+      "type": "boolean"
+    },
+    "contradicts_decision": {
+      "type": "boolean"
+    },
+    "reverses_newer_work": {
+      "type": "boolean"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "required_fixes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "current",
+        "drifted-valuable",
+        "already-landed",
+        "harmful",
+        "dependent",
+        "solved-on-main",
+        "duplicate",
+        "obsolete-by-decision",
+        "actionable",
+        "keep-open"
+      ]
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "comment-only",
+        "merge",
+        "close",
+        "salvage-then-close",
+        "keep-open-dependent",
+        "issue-close",
+        "issue-to-pr",
+        "hand-to-human"
+      ]
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "human_question": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "comment": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "msg_fixture_refusal",
+  "type": "message",
+  "role": "assistant",
+  "model": "fixture",
+  "content": [],
+  "stop_reason": "refusal",
+  "stop_details": {},
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 5500,
+    "output_tokens": 0
+  }
+}

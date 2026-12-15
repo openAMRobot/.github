@@ -1,0 +1,82 @@
+# Synthetic robot profile for tests/test_engineering_registry.py. Invented values for an
+# invented two-wheel indoor robot; it describes no OpenAMRobot hardware and no decision.
+# It proves that tools/engineering_registry.py validate is robot-agnostic: robot name,
+# variants and values come from this file, not from the tool.
+schema_version: 1
+kind: profile
+title: Synthetic test robot profile
+status: PROPOSED. Data only, test fixture.
+source:
+  package: synthetic-fixture
+  file: tests/fixtures/engineering_registry/synthetic_robot_profile.yaml
+  sha256: '0000000000000000000000000000000000000000000000000000000000000000'
+robot: synthetic-diff-drive-1
+variants:
+- all
+- indoor_kit
+count: 3
+records:
+- id: RP-GEO-001
+  group: geometry
+  name: Footprint length and width
+  value:
+  - 400
+  - 300
+  unit: mm
+  tolerance: null
+  approval_status: PROPOSED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: synthetic fixture
+    revision: '1'
+    location: this file
+  owner: mechanical-owner
+  verification_method: Tape measurement on the built robot
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+- id: RP-DRV-001
+  group: drive
+  name: Wheel diameter
+  value: null
+  unit: mm
+  tolerance: null
+  approval_status: UNVERIFIED
+  measurement_status: NOT_MEASURED
+  sources:
+  - ref: synthetic fixture
+    revision: '1'
+    location: this file
+  owner: platform-lead
+  verification_method: Caliper on the delivered wheel
+  applicability:
+  - indoor_kit
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed
+- id: RP-CMP-001
+  group: compute
+  name: Main computer
+  value: null
+  value_withheld: approved in a synthetic source outside the register; not copied
+  unit: none
+  tolerance: null
+  approval_status: APPROVED
+  approval_ref: synthetic decision record
+  measurement_status: NOT_APPLICABLE
+  sources:
+  - ref: synthetic fixture
+    revision: '1'
+    location: this file
+  owner: software-lead
+  verification_method: Read the board label
+  applicability:
+  - all
+  safety_relevant: false
+  quarantined: false
+  registry_status: PROPOSED
+  enforcement: unarmed

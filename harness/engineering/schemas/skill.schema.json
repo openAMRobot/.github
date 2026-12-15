@@ -1,0 +1,85 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "skill.schema.json",
+ "title": "OpenAMRobot engineering skill",
+ "$comment": "Written by tools/engineering_registry.py import from SKILLS_AND_MISSIONS.md of the package",
+ "type": "object",
+ "required": [
+  "id",
+  "kind",
+  "name",
+  "discipline",
+  "index_entry",
+  "body",
+  "references",
+  "registry_status",
+  "enforcement",
+  "source"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^SK-[A-Z]{2,5}-[0-9]{2}$"
+  },
+  "kind": {
+   "const": "skill"
+  },
+  "name": {
+   "type": "string",
+   "minLength": 3
+  },
+  "discipline": {
+   "type": "string",
+   "pattern": "^[A-Z]{2,5}$"
+  },
+  "index_entry": {
+   "type": "string"
+  },
+  "body": {
+   "type": "string",
+   "minLength": 20
+  },
+  "references": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "uniqueItems": true
+  },
+  "registry_status": {
+   "const": "PROPOSED",
+   "description": "Every registry record is a proposal until its owner approves it."
+  },
+  "enforcement": {
+   "enum": [
+    "unarmed",
+    "armed"
+   ],
+   "description": "unarmed: nothing evaluates this record as a gate. armed is refused by tools/engineering_registry.py validate until the owner arms it in a reviewed PR."
+  },
+  "source": {
+   "type": "object",
+   "required": [
+    "ref",
+    "revision",
+    "location"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "ref": {
+     "type": "string",
+     "minLength": 3
+    },
+    "revision": {
+     "type": "string",
+     "minLength": 1
+    },
+    "location": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  }
+ }
+}

@@ -185,6 +185,12 @@ sources:
   DOCK-WP:
     title: 2.0 docking work package
     evidence: plan-set work package, not held in any repository
+  PO-decision-2026-12-14:
+    title: "Product Owner decision of 14 December 2026: colour scheme of the robot (target look, shown on the roadmap; not yet in the rev23 drawings and BOM)"
+    evidence: decision record, not held in any repository; provenance only, CI never reads it
+  rev23-issue2-2026-12-13:
+    title: "OpenAMRobot 2.0 rev23 issue 2, Product Owner decisions of 13 Dec 2026, data pack of 14 Dec 2026 (compute variants A and B, one compute fuse position, bridge ELB-01 rev L, LiDAR tongue, lower panel LWP-01, lift base joint, preliminary harness, rev22 kept as baseline)"
+    evidence: "change note rev22 to rev23, calculations, fuse schedule draft and CAD extracts of the data pack, not held in any repository; provenance only, CI never reads it; documents and CAD only: nothing cut, printed, assembled or powered"
 
 # Never scanned: this register, checker fixtures, change logs and the Watchdog guide
 # (WATCHDOG.md quotes findings and its accepted-words table is generated from this register).
@@ -1209,29 +1215,41 @@ decisions:
     owner: electrical-owner
 
   - id: COMPUTE
-    title: Reference compute
-    summary: "Reference compute: NVIDIA Jetson Orin NX 8 GB on a reComputer Robotics 104; Pi is legacy."
-    fix_hint: "Name the Jetson Orin NX 8 GB on the Robotics 104; label 16 GB, J401 or Raspberry Pi material as superseded or legacy."
-    kind: value
+    title: Reference compute, two variants never fitted together
+    summary: "Compute: variant A (default) Jetson Orin on the J401 carrier; option B Jetson AGX Thor Dev Kit; never both."
+    fix_hint: "Describe A (Orin on J401, cartridge ELP-L) as the default and B (AGX Thor) as an option; never both in one robot."
+    kind: configuration
     status: recorded
-    value: "NVIDIA Jetson Orin NX 8 GB (900-13767-0010-000) on the Seeed reComputer Robotics 104 carrier with NVMe; the exact carrier SKU, fit and power are a verification gate; Raspberry Pi removed from active support"
+    values:
+      - "variant A, the default build: NVIDIA Jetson Orin on the J401 carrier, on cartridge ELP-L; the exact module and carrier SKU are to be confirmed (decision D-01 named the Orin NX 8 GB)"
+      - "variant B, an option: NVIDIA Jetson AGX Thor Developer Kit with a Mean Well DDR-240B-24 DC-DC converter on the printed lower panel LWP-01 under the bridge ELB-01 (see COMPUTE-OPTION-B-PANEL); the J401 carrier is not fitted in B"
+      - "the two computers are never fitted together, never shown together and never counted together (mass, power, BOM)"
+      - "one compute fuse position for both variants (see COMPUTE-FUSE)"
+      - Raspberry Pi removed from active support
     unit: none
-    date: 2026-11-08
-    review_by: 2026-12-20
-    source: {document: P-03-rev20.5, item: "item 29 (decision D-01, restated in P-03-rev20.6 item 30); Raspberry Pi removal per P-00-rev18.1 txt 14, 90 and 278"}
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: compute variants A and B (change note rev22 to rev23); Raspberry Pi removal per P-00-rev18.1 txt 14, 90 and 278"}
     supersedes:
+      - {value: "NVIDIA Jetson Orin NX 8 GB (900-13767-0010-000) on the Seeed reComputer Robotics 104 carrier with NVMe", source: "P-03-rev20.5 item 29 (decision D-01, restated in P-03-rev20.6 item 30); replaced by rev23-issue2-2026-12-13 (variant A on the J401 carrier)"}
       - {value: "NVIDIA Jetson Orin NX 16 GB on a reComputer Robotics J401 carrier with NVMe", source: "P-00-rev18.1 txt 14, 90 and 278; replaced by P-03-rev20.5 item 29"}
     applies_to: {repositories: ["*"], files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]}
     check:
       - pattern: '(?P<found>Raspberry Pi 5)'
         unless: 'legacy|historical|removed|supersed|Gate A|previous|earlier'
-        message: Jetson Orin NX is the 2.0 reference compute; label Raspberry Pi material as legacy
-      - pattern: '(?P<found>\bOrin NX 16 ?GB\b|\bRobotics J401\b)'
+        message: Jetson Orin is the 2.0 compute (variant A); label Raspberry Pi material as legacy
+      - pattern: '(?P<found>\bOrin NX 16 ?GB\b)'
         unless: 'supersed|historical|\bwas\b|earlier|previous|replaced|legacy'
-        message: the 2.0 compute is the Jetson Orin NX 8 GB on the reComputer Robotics 104 (P-03 rev20.5 item 29, D-01)
+        message: the Orin NX 16 GB is superseded; variant A is the Jetson Orin on the J401 carrier (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\bRobotics 104\b)'
+        unless: '(?:supersed|replac|\bwas\b|\bwere\b|earlier|previous|historical|legacy|\bnot\b|D-01|rev ?20\.[56])[^\n]{0,40}Robotics 104|Robotics 104[^\n]{0,40}(?:supersed|replaced|histor|legacy|D-01|rev ?20\.[56])|(?:item 29|8 Nov 2026)[^\n]{0,60}Robotics 104|\b(?:vs|versus)\.? (?:the )?(?:reComputer )?Robotics 104|\bGI-\d{3}\b'
+        message: variant A is the Jetson Orin on the J401 carrier; the Robotics 104 carrier of D-01 is superseded (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\b(?:Orin|J401)\b[^\n]{0,60}\b(?:AGX )?Thor\b[^\n]{0,40}\b(?:fitted|installed|mounted|counted|shown) together\b|\bboth (?:computers|compute variants|compute units|Jetsons)\b[^\n]{0,30}\b(?:fitted|installed|mounted|on board|counted|shown)\b)'
+        unless: '\bnever\b|\bnot\b|(?-i:\b[Nn]o\b)|only one'
+        message: the compute variants A (Orin on J401) and B (AGX Thor) are never fitted, shown or counted together (rev23, 13 Dec 2026)
     verification:
-      machine: Raspberry Pi 5 without a legacy label; Orin NX 16 GB or the Robotics J401 presented as current
-      human: {reviewer: software-lead, evidence: "bring-up documentation on the Jetson; the Robotics 104 SKU, its drawing and the compute power budget; the 8 GB benchmark under the full stack"}
+      machine: Raspberry Pi 5 without a legacy label; Orin NX 16 GB or the Robotics 104 presented as current; both computers fitted together
+      human: {reviewer: software-lead, evidence: "bring-up documentation on the variant A Jetson; the confirmed module and carrier SKUs; per-variant power budget, mass and BOM; the option B bring-up record"}
     owner: platform-lead
 
   - id: NAV-LIDAR
@@ -1242,7 +1260,7 @@ decisions:
     status: recorded
     values:
       - SLAMTEC RPLIDAR S3 (S3M1-R2), connected over USB, powered from the regulated 5 V rail (functional sensing, not a safety device)
-      - mounted on the existing MMP.07 bracket with a 17.5 mm printed spacer MMP.07.00.00.002 and no standoffs; scan plane 222.05 mm above the floor; lidar_link (0.330, 0, 0.124) from base_link, yaw pi
+      - "rev23 (13 Dec 2026): on the LiDAR plate OAMR2-LDR-04 on the flat tongue of the bridge ELB-01 rev L, 0.7 mm higher than rev22 at the same x and y (see LIDAR-MOUNT); the lidar_link pose and the scan plane height are under review against the Slamtec drawing"
       - "body filter: openamrobot_perception scan_body_filter with scan_body_filter_real.yaml from v0.0.1, unchanged (side posts at 82.9 to 89.5 degrees in the LiDAR frame lie inside its close-mask sectors)"
     unit: none
     backup: RPLIDAR S2E, only if the S3 is unavailable
@@ -1250,6 +1268,7 @@ decisions:
     review_by: 2026-11-27
     source: {document: P-03-rev19.4, item: "item 19 D4 update (Alex decision 16 Oct 2026)"}
     supersedes:
+      - {value: "mounted on the existing MMP.07 bracket with a 17.5 mm printed spacer MMP.07.00.00.002 and no standoffs; scan plane 222.05 mm above the floor; lidar_link (0.330, 0, 0.124) from base_link, yaw pi", source: "Alex decision 16 Oct 2026 (P-03-rev19.4 item 19 D4); mount replaced by rev23-issue2-2026-12-13 (LiDAR on the ELB-01 tongue, LDR-01 to LDR-03 removed); pose under review"}
       - {value: "MMP.07 bracket and 10 mm standoffs with a 7.1 mm spacer plate; scan plane 222.0 mm above the floor", source: "Alex decision 12 Oct 2026, superseded by Alex decision 16 Oct 2026 (CAD Rev B, platform-hw #20)"}
       - {value: Hokuyo UST-10LX, source: P-03-rev18.3 item 11 (dropped on cost)}
       - {value: RPLIDAR A1, source: existing robot (Gate A)}
@@ -1838,4 +1857,380 @@ decisions:
     verification:
       machine: a mass presented as verified, final or released
       human: {reviewer: robot-description-owner, evidence: "the unique physical-instance mass ledger signed by the mechanical owner, the regenerated mass export, a double-count regression test and the weighed robot"}
+    owner: platform-lead
+
+  - id: COLOUR-SCHEME
+    title: Colour scheme of the robot (target look)
+    summary: "Target look: side panels black, cover and panels satin aluminium, inside brand orange; not yet in rev23 drawings/BOM."
+    fix_hint: "Show the 14 Dec 2026 scheme as the target look, not as the hardware package; one orange (#FF9500); no RAL codes."
+    kind: configuration
+    status: recorded
+    values:
+      - "state: decided 14 Dec 2026; enters the hardware package with the next hardware run. The drawings and the BOM of rev23 still carry the old finishes"
+      - "outside: side panels black #2A2C2F, matt; cover COV-01 with its two flanges, front panel and rear panel satin, the colour of the anodised aluminium profile of the lift, #C9CDD1"
+      - "outside printed parts (lift foot cover, upper body parts, tablet and camera parts): black #2A2C2F as today, with the existing orange latches and accents"
+      - "arms, lift profiles, wheels and buttons: unchanged"
+      - "logo on the chest: orange, from the logo file the repository already holds, not redrawn or restyled"
+      - "inside (under the cover): every sheet metal part mounted on the base plate (arch, electronics bridge ELB-01, wheel brackets, rear tower wall, corner supports, battery holder parts, every other steel bracket inside) and every 3D printed part (cartridges, sensor holders, cable guides, clamps, the lower panel of option B, every other printed part) is orange; the base plate keeps its finish"
+      - "purchased components keep their own colour"
+      - "one orange everywhere: the brand orange of the site stylesheet (openamrobot-docs docs/stylesheets/brand.css --botshare-orange, #FF9500)"
+      - "no RAL or other paint code is chosen yet; none is printed"
+      - "consumers: openamrobot-docs roadmap model (model/finish.json, one rule per part class: outside sheet, inside sheet, inside printed, outside printed), visual mesh materials of openamr-platform-sw and openamr-upperbody-sw; collision geometry is not affected"
+    unit: none
+    date: 2026-12-14
+    review_by: 2027-01-25
+    source: {document: PO-decision-2026-12-14, item: "colour scheme (outside, inside, colours, where it goes)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.json", "**/*.urdf", "**/*.xacro"]
+    check:
+      - pattern: '(?P<found>\bcolou?r scheme\b[^\n]{0,80}\b(?:is|are) (?:already )?(?:in|part of) the (?:hardware package|drawings|BOM)\b)'
+        unless: '\bnot\b|\bnext\b|\bnever\b'
+        message: the colour scheme of 14 Dec 2026 is the target look; it enters the drawings and the BOM with the next hardware run (COLOUR-SCHEME)
+      - pattern: '(?P<found>\bcolou?r scheme\b[^\n]{0,80}\bRAL ?\d{4}\b|\bRAL ?\d{4}\b[^\n]{0,80}\bcolou?r scheme\b)'
+        unless: 'supersed|historical|\bold\b|earlier|previous|\bwas\b|\bnot\b|rev23'
+        message: no paint code is chosen for the colour scheme of 14 Dec 2026; give sRGB values only (COLOUR-SCHEME)
+    verification:
+      machine: the colour scheme presented as already in the hardware package, or given with a RAL code
+      human: {reviewer: platform-lead, evidence: "the drawings and the BOM of the next hardware run with the finishes of the scheme, and the chosen paint codes"}
+    owner: platform-lead
+
+  - id: COMPUTE-FUSE
+    title: One compute fuse position in FB-A for both compute variants
+    summary: "One compute fuse position F-CMP (was F-J401) in FB-A for both variants; 10 A (A) and 15 A (B) are proposed only."
+    fix_hint: "Name one position F-CMP in FB-A; call 10 A (variant A) and 15 A (option B) proposed until the electrical owner confirms."
+    kind: configuration
+    status: recorded
+    values:
+      - "one compute fuse position in FB-A, F-CMP (was F-J401), feeding connector J-CMP over C14 for both variants; no position is added"
+      - "ratings: 10 A for variant A, 15 A for option B, both proposed; the ratings are an open decision (see COMPUTE-FUSE-RATINGS)"
+    unit: A
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: one compute fuse position (fuse schedule draft, FB-A)"}
+    supersedes:
+      - {value: "F-J401 10 A, direct supply of the Jetson on the J401 carrier", source: "BOM-7.17-F state as modelled in openamrobot-docs; replaced by rev23-issue2-2026-12-13 (position F-CMP for both variants)"}
+    applies_to:
+      repositories: ["openamr-platform-*", "openamr-upperbody-*", "openamrobot-docs"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.csv"]
+    check:
+      - pattern: '(?P<found>\b(?:F-CMP|F-J401|compute fuse)\b[^\n]{0,60}\b(?:approved|final|confirmed|released|decided)\b|\b1[05] ?A\b[^\n]{0,30}\b(?:compute|Jetson|Orin|Thor)\b[^\n]{0,30}\b(?:approved|final|confirmed|released|decided)\b)'
+        unless: '\bnot\b|(?-i:\b[Nn]o\b)|proposed|\bopen\b|pending|until|to be|to confirm|unconfirmed'
+        unless_scope: sentence
+        message: the compute fuse ratings (10 A variant A, 15 A option B) are proposed; the electrical owner confirms them (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\b(?:two|2|separate) compute fuse(?:s| positions)\b)'
+        unless: '\bnot\b|\bnever\b|(?-i:\b[Nn]o\b)|instead of|was|earlier|previous'
+        message: one compute fuse position F-CMP serves both variants (rev23, 13 Dec 2026)
+    verification:
+      machine: a compute fuse rating presented as approved, final or confirmed; two compute fuse positions
+      human: {reviewer: electrical-owner, evidence: "released fuse schedule with the confirmed F-CMP ratings, holder rating and the DDR-240B-24 inrush check"}
+    owner: electrical-owner
+
+  - id: COMPUTE-FUSE-RATINGS
+    title: "Open: compute fuse ratings"
+    summary: "Open: F-CMP ratings 10 A (variant A) and 15 A (option B) are proposed; the electrical owner confirms them."
+    fix_hint: "Not scanned while open; give 10 A and 15 A only as proposed ratings."
+    kind: value
+    status: open
+    values:
+      - "proposed: 10 A for variant A, 15 A for option B; to confirm: time-current curve and holder rating at the bay temperature, 2 x 2.5 mm2 conductor over 0.7 m, DDR-240B-24 inrush"
+    unit: A
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: fuse ratings open (fuse schedule draft for the electrical lead)"}
+    applies_to:
+      repositories: ["openamr-platform-*", "openamrobot-docs"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+    check:
+      - pattern: '(?P<found>\bF-CMP\b[^\n]{0,40}\b(?:approved|final)\b)'
+        unless: '\bnot\b|proposed'
+        message: the compute fuse ratings are open (rev23, 13 Dec 2026)
+    verification:
+      machine: none while open
+      human: {reviewer: electrical-owner, evidence: "released fuse schedule"}
+    owner: electrical-owner
+
+  - id: ELECTRONICS-BRIDGE
+    title: Electronics bridge ELB-01 rev L
+    summary: "Bridge ELB-01 rev L: 135 mm clear under the deck (was 130.8 mm), two extra front legs; rev K withdrawn."
+    fix_hint: "Give ELB-01 rev L with 135 mm clear and two front legs; label 130.8 mm and rev J as rev22 history."
+    kind: value
+    status: recorded
+    values:
+      - "ELB-01 rev L: clear height under the deck 135 mm (rev22, rev J: 130.8 mm); deck top 136.2 mm above the base; flat 827.8 x 340.9 mm, 7 bends, 10 rivet nuts"
+      - "two extra front legs, 40 mm wide, at y +/-144 mm, each with a foot and a rivet nut M5; straight front edge with the LiDAR tongue (see LIDAR-MOUNT)"
+      - "everything on the deck (cartridges, boards, IMU, base controller, carrier) sits 4.2 mm higher than in rev22"
+      - "rev K (stepped LiDAR shelf, 13 Dec 2026) was never published and is withdrawn"
+    unit: mm
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: bridge ELB-01 rev L (change note section 1, calculations section 1)"}
+    supersedes:
+      - {value: "ELB-01 rev J, 130.8 mm clear under the deck, notch in the front edge", source: "rev22 baseline; replaced by rev23-issue2-2026-12-13"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.json", "**/*.urdf", "**/*.xacro"]
+    check:
+      - pattern: '(?P<found>\b130\.8 ?mm\b)'
+        unless: '\bwas\b|rev ?22|rev ?J\b|supersed|earlier|previous|historical|replac|\bold\b|\bfrom 130\.8|130\.8 ?mm (?:to|->|→)'
+        unless_scope: sentence
+        message: the bridge ELB-01 rev L stands 135 mm clear; 130.8 mm is rev22 (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\bELB-01 rev ?[JK]\b)'
+        unless: '\bwas\b|rev ?22|supersed|earlier|previous|historical|replac|withdrawn|never published|\bold\b'
+        unless_scope: sentence
+        message: the bridge is ELB-01 rev L; rev J is rev22 and rev K was withdrawn (rev23, 13 Dec 2026)
+    verification:
+      machine: 130.8 mm or ELB-01 rev J or rev K presented as current
+      human: {reviewer: platform-lead, evidence: "ELB-01 rev L drawing and flat pattern; first-build fit check of the deck and legs"}
+    owner: platform-lead
+
+  - id: LIDAR-MOUNT
+    title: LiDAR on the flat tongue of the bridge ELB-01
+    summary: "LiDAR on a flat trapezoidal tongue of ELB-01 in the deck plane; support, spacer, shims LDR-01 to LDR-03 removed."
+    fix_hint: "Mount the LiDAR plate LDR-04 on the ELB-01 tongue; label LDR-01, LDR-02 and LDR-03 as removed (rev22)."
+    kind: configuration
+    status: recorded
+    values:
+      - "the LiDAR sits on a plain flat trapezoidal tongue of ELB-01 rev L in the plane of the deck (148 mm wide at the edge, 84 mm at the tip, 61 mm long, no flanges or slots)"
+      - "the LiDAR plate OAMR2-LDR-04 (unchanged part) sits directly on the tongue; the LiDAR is 0.7 mm higher than in rev22 at the same x and y; it can only be raised, by printed 2 mm shims under LDR-04"
+      - "removed: LiDAR support OAMR2-LDR-01, spacer OAMR2-LDR-02, shims OAMR2-LDR-03 and their fasteners; LiDAR junction J-LDR moves to the deck behind the LiDAR"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: LiDAR tongue (change note sections 1 and 3, calculations sections 2 and 3)"}
+    supersedes:
+      - {value: "LiDAR on support OAMR2-LDR-01 with spacer OAMR2-LDR-02 and shims OAMR2-LDR-03", source: "rev22 baseline; replaced by rev23-issue2-2026-12-13"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.json", "**/*.urdf", "**/*.xacro"]
+    check:
+      - pattern: '(?P<found>\b(?:OAMR2-)?LDR-0[123]\b)'
+        unless: 'removed|supersed|dropped|no longer|historical|earlier|previous|replac|\bwas\b|\bwere\b|\bnot\b|(?-i:\b[Nn]o\b)|without|rev ?2[0-2]\b|\bgone\b'
+        unless_scope: sentence
+        message: the LiDAR support LDR-01, spacer LDR-02 and shims LDR-03 are removed; LDR-04 sits on the ELB-01 tongue (rev23, 13 Dec 2026)
+    verification:
+      machine: LDR-01, LDR-02 or LDR-03 presented as fitted
+      human: {reviewer: robot-description-owner, evidence: "rev23 frames with the lidar_link pose from the Slamtec drawing; scan of the first robot without vibration"}
+    owner: platform-lead
+
+  - id: COMPUTE-OPTION-B-PANEL
+    title: Option B on the printed lower panel LWP-01
+    summary: "Option B: AGX Thor and DDR-240B-24 on the printed lower panel LWP-01 under the bridge; cradle THB-01/02, DDH-01 removed."
+    fix_hint: "Place option B (Thor and DDR-240B-24) on LWP-01 under the bridge; label THB-01, THB-02 and DDH-01 as removed."
+    kind: configuration
+    status: recorded
+    values:
+      - "option B only: lower panel LWP-01 in two printed halves (LWP-01-L, LWP-01-R) with a dovetail, on the base under the bridge; Thor seat with fences, two printed clamps LWP-02, two DIN rails (converter and reserve), 12 heat-set inserts M4"
+      - "the Thor lies flat, I/O to the front, 20 mm left of the centre line; the DDR-240B-24 stands upright on the right DIN rail, 44 mm from the Thor; the Thor is fitted before the bridge"
+      - "removed: Thor cradle THB-01, clamp bars THB-02 and converter holder DDH-01"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: option B on the printed lower panel LWP-01 (change note sections 2, 3 and 5)"}
+    supersedes:
+      - {value: "Thor cradle THB-01 with clamp bars THB-02 and converter holder DDH-01", source: "rev22 baseline; replaced by rev23-issue2-2026-12-13"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.json"]
+    check:
+      - pattern: '(?P<found>\b(?:THB-0[12]|DDH-01)\b)'
+        unless: 'removed|supersed|dropped|no longer|historical|earlier|previous|replac|\bwas\b|\bwere\b|\bnot\b|(?-i:\b[Nn]o\b)|without|rev ?2[0-2]\b'
+        unless_scope: sentence
+        message: option B sits on the printed lower panel LWP-01; THB-01, THB-02 and DDH-01 are removed (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\b(?:AGX )?Thor\b[^\n]{0,40}\bon (?:the )?(?:cartridge )?ELP-L\b)'
+        unless: '\bnot\b|\bnever\b|instead'
+        message: the Thor of option B sits on the lower panel LWP-01; cartridge ELP-L carries variant A (rev23, 13 Dec 2026)
+    verification:
+      machine: THB-01, THB-02 or DDH-01 presented as fitted; the Thor placed on cartridge ELP-L
+      human: {reviewer: platform-lead, evidence: "LWP-01 print files and the option B fit check (converter terminal clearance, Thor I/O space)"}
+    owner: platform-lead
+
+  - id: LIFT-BASE-JOINT
+    title: Lift base joint, four M8 screws with wedge-locking washers
+    summary: "Lift base joint: 4 x ISO 4762 M8 x 25 8.8 with Nord-Lock NL8, 6 mm hex key in the lift foot cover; 18 Nm proposed."
+    fix_hint: "Give 4 x ISO 4762 M8 x 25 with wedge-locking washers and 18 Nm as proposed; label DIN 464 thumb screws as rev22."
+    kind: configuration
+    status: recorded
+    values:
+      - "4 x ISO 4762 M8 x 25, class 8.8, with wedge-locking washers (Nord-Lock NL8 pairs) through MEC-019 into MEC-022, hole pattern 120 x 100 mm"
+      - "a 6 mm hex key is stored in each lift foot cover shell LFS-01-A rev B (two snap seats)"
+      - "tightening torque 18 Nm, proposed until the joint test (thread strength of the insert not calculated)"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: lift base joint (change note sections 1 to 3, calculations section 5)"}
+    supersedes:
+      - {value: "4 x knurled thumb screws DIN 464 M8 x 25 at the lift base", source: "rev22 baseline; replaced by rev23-issue2-2026-12-13"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.json", "**/*.csv"]
+    check:
+      - pattern: '(?P<found>\bDIN 464 M8\b|\bknurled thumb screws?\b[^\n]{0,40}\blift\b|\blift\b[^\n]{0,40}\bknurled thumb screws?\b)'
+        unless: 'removed|supersed|no longer|historical|earlier|previous|replac|\bwas\b|\bwere\b|\bnot\b|(?-i:\b[Nn]o\b)|rev ?22\b'
+        unless_scope: sentence
+        message: the lift base joint uses 4 x ISO 4762 M8 x 25 with wedge-locking washers (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\b18 ?N ?m\b[^\n]{0,40}\b(?:final|confirmed|verified|tested|approved)\b)'
+        unless: '\bnot\b|proposed|until|pending|to be'
+        unless_scope: sentence
+        message: 18 Nm on the lift base joint is a proposed torque until the joint test (rev23, 13 Dec 2026)
+    verification:
+      machine: DIN 464 thumb screws at the lift base presented as current; 18 Nm presented as confirmed
+      human: {reviewer: platform-lead, evidence: "joint test record with the insert thread strength and the confirmed torque"}
+    owner: platform-lead
+
+  - id: HARNESS-PRELIMINARY
+    title: Preliminary harness per variant, released without holds
+    summary: "Preliminary harness per variant released without holds, rev22 cable numbers; not confirmed by the electrical owner."
+    fix_hint: "Call the rev23 harness preliminary, per variant, with rev22 cable numbers; not on hold, not final."
+    kind: configuration
+    status: recorded
+    values:
+      - "the preliminary harness (cable list and loom segments per variant, rev22 cable numbers) is released without holds"
+      - "variant A: compute lead C14a to J-PWR-L; option B: C43 to the converter, C44 to the Thor; 72 bodies in A, 75 in B"
+      - "preliminary: not confirmed by the electrical owner; no harness is cut from it"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: preliminary harness (change note section 6)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+    check:
+      - pattern: '(?P<found>\brev ?23 (?:harness|cable list)\b[^\n]{0,40}\b(?:is |are )?(?:final|confirmed|released for (?:cutting|manufacture|production))\b)'
+        unless: '\bnot\b|(?-i:\b[Nn]o\b)|preliminary|until'
+        unless_scope: sentence
+        message: the rev23 harness is preliminary (rev22 cable numbers, per variant), not confirmed by the electrical owner (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\b(?:rev ?23|preliminary) (?:harness|cable list)\b[^\n]{0,40}\bon hold\b)'
+        unless: '\bnot\b|no longer|without|\bwas\b'
+        message: the preliminary harness is released without holds (rev23, 13 Dec 2026)
+    verification:
+      machine: the rev23 harness presented as final or confirmed, or as on hold
+      human: {reviewer: electrical-owner, evidence: "harness drawing released by the electrical owner with connector types and cut lengths"}
+    owner: electrical-owner
+
+  - id: REV23-BASELINE
+    title: rev22 kept as baseline, rev23 released as a whole
+    summary: "rev22 stays as the unchanged baseline; rev23 (variants A and B) is released as a whole, documents and CAD only."
+    fix_hint: "Keep rev22 as the baseline; describe rev23 as one release of documents and CAD, nothing built or powered."
+    kind: configuration
+    status: recorded
+    values:
+      - "rev22 (MMP_00_00_00_000_full_assembly_rev22, 3 240 bodies) is kept unchanged as the baseline"
+      - "rev23 (models A, 3 203 bodies, and B, 3 158 bodies, from one source) is released as a whole, not part by part"
+      - "release of documents and CAD only: nothing is cut, printed, assembled or powered; fuse ratings and torques are proposed values"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: rev22 baseline, rev23 release (change note and data pack README)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+    check:
+      - pattern: '(?P<found>\brev ?23\b[^\n]{0,40}\b(?:partially|partly) released\b|\brev ?23\b[^\n]{0,30}\bpartial release\b|\brev ?22\b[^\n]{0,30}\b(?:withdrawn|deleted|discarded)\b)'
+        unless: '\bnot\b|\bnever\b|(?-i:\b[Nn]o\b)'
+        unless_scope: sentence
+        message: rev22 stays as the baseline and rev23 is released as a whole (rev23, 13 Dec 2026)
+      - pattern: '(?P<found>\brev ?23\b[^\n]{0,60}\b(?:built|assembled|powered|tested on the robot|physically verified)\b)'
+        unless: '\bnot\b|\bnever\b|(?-i:\b[Nn]o\b)|nothing|before|until|once|when|\bto be\b'
+        unless_scope: sentence
+        message: rev23 is documents and CAD only; nothing is built, assembled or powered (rev23, 13 Dec 2026)
+    verification:
+      machine: rev23 described as partially released, rev22 as withdrawn, or rev23 as built or powered
+      human: {reviewer: platform-lead, evidence: "the rev23 release record and, later, the build record of the first rev23 robot"}
+    owner: platform-lead
+
+  - id: STOP-CIRCUIT-REV23
+    title: "Open: stop circuit of rev23 (not approved by the electrical owner; no powered work)"
+    summary: "Open: the rev23 stop circuit is not approved by the electrical owner; no powered work until it is."
+    fix_hint: "Not scanned while open; describe the stop circuit as not approved and do no powered work."
+    kind: configuration
+    status: open
+    values:
+      - "the stop circuit is not approved by the electrical owner; no powered work on rev23 until it is; this register entry defines no stop sequence or wiring"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: open decisions (stop circuit)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*", "openamr-upperbody-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+    check:
+      - pattern: '(?P<found>\bstop circuit\b[^\n]{0,40}\bapproved\b)'
+        unless: '\bnot\b'
+        message: the rev23 stop circuit is not approved (open)
+    verification:
+      machine: none while open
+      human: {reviewer: platform-lead, evidence: "stop circuit approved by the electrical owner, with the hardwired safety-chain test record"}
+    owner: electrical-owner
+
+  - id: CONNECTOR-TYPES
+    title: "Open: connector types of the rev23 harness"
+    summary: "Open: connector types (J-CMP and others) are not chosen; the harness gives envelopes only."
+    fix_hint: "Not scanned while open; name no connector part for J-CMP or the harness until the electrical owner chooses."
+    kind: configuration
+    status: open
+    values:
+      - "connector types are open; J-CMP needs 20 A or more and keying so that the variant A and option B leads cannot be mixed up (fuse schedule draft)"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: open decisions (connector types)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+    check:
+      - pattern: '(?P<found>\bJ-CMP\b[^\n]{0,40}\bapproved\b)'
+        unless: '\bnot\b'
+        message: the connector types are open (rev23, 13 Dec 2026)
+    verification:
+      machine: none while open
+      human: {reviewer: electrical-owner, evidence: "connector selection in the released harness drawing"}
+    owner: electrical-owner
+
+  - id: REAR-TOWER-TERMINALS
+    title: "Open: terminal layout of the rear tower"
+    summary: "Open: the terminal layout of the rear tower is not decided."
+    fix_hint: "Not scanned while open; show the rear tower terminals as not decided."
+    kind: configuration
+    status: open
+    values:
+      - "the terminal layout of the rear tower is open"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: open decisions (rear tower terminal layout)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+    check:
+      - pattern: '(?P<found>\brear tower terminal layout\b[^\n]{0,30}\bapproved\b)'
+        unless: '\bnot\b'
+        message: the rear tower terminal layout is open (rev23, 13 Dec 2026)
+    verification:
+      machine: none while open
+      human: {reviewer: platform-lead, evidence: "rear tower terminal layout drawing released by the electrical owner"}
+    owner: electrical-owner
+
+  - id: BATTERY-RESTRAINT
+    title: "Open: battery restraint"
+    summary: "Open: the battery restraint is not decided."
+    fix_hint: "Not scanned while open; show the battery restraint as not decided."
+    kind: configuration
+    status: open
+    values:
+      - "the battery restraint is open"
+    unit: none
+    date: 2026-12-13
+    review_by: 2027-01-25
+    source: {document: rev23-issue2-2026-12-13, item: "Product Owner decisions of 13 Dec 2026: open decisions (battery restraint)"}
+    applies_to:
+      repositories: ["openamrobot-docs", "openamr-platform-*"]
+      files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
+    check:
+      - pattern: '(?P<found>\bbattery restraint\b[^\n]{0,30}\bapproved\b)'
+        unless: '\bnot\b'
+        message: the battery restraint is open (rev23, 13 Dec 2026)
+    verification:
+      machine: none while open
+      human: {reviewer: platform-lead, evidence: "battery restraint drawing and its test record"}
     owner: platform-lead

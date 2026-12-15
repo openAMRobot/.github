@@ -1,0 +1,27 @@
+{
+  "checked": [
+    {
+      "id": "K1",
+      "status": "confirmed",
+      "quote": "(ROOT / \"docs\" / \"quickstart.md\").read_text()",
+      "reason": "The call in the evidence has no encoding argument."
+    }
+  ],
+  "units_checked": [
+    {
+      "id": "U1",
+      "status": "confirmed",
+      "reason": "The added line is in the evidence."
+    },
+    {
+      "id": "U2",
+      "status": "confirmed",
+      "reason": "The test function is in the evidence."
+    }
+  ],
+  "missed": [],
+  "missed_units": [],
+  "class_recommendation": "current",
+  "action_recommendation": "merge",
+  "disagreement_with_reviewer": ""
+}

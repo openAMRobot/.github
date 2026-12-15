@@ -1,0 +1,480 @@
+schema_version: 1
+kind: metrics
+title: Proposed metrics, domain group GT
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: metrics/GT.yaml
+  sha256: 2a0c34f3a00bf8ccabad66d16d2b8118b7f5320296bc53e999c7d09cf0d24831
+count: 10
+records:
+- id: K130
+  record_type: proposed
+  name: Baseline pointer drift
+  domain: ground_truth
+  definition: Number of the five revision pointers in harness/baseline.yaml (P-03, E-01, M-01, BOM, Use_Case_1) that differ from decisions.yaml in_force and sources or from the latest document found, or that have no hashed snapshot.
+  formula: count(pointer differs or has no snapshot)
+  numerator: pointers that differ or lack a snapshot
+  denominator: 5 baseline pointers
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: harness/baseline.yaml, decisions.yaml, audits baseline/INDEX.yaml, Drive document titles
+  tool: proposed tools/steward_truth.py baseline
+  tool_version: n/a (not built)
+  command: python3 tools/steward_truth.py baseline --baseline harness/baseline.yaml --decisions decisions.yaml --index baseline/INDEX.yaml
+  cadence: nightly
+  baseline:
+    state: MEASURED
+    value: 5
+    date: '2026-12-13'
+    revision: .github main b3002a1; Drive name search 13 Dec 2026
+    method: 'By hand: p03 rev20.2 against in_force rev20.6; e01 rev1.6 against Drive rev1.8 and rev1.9; m01 rev19.7 against Drive rev19.10; bom 7.14 against P-03 text 7.16 and draft 7.17-F; use_case_1 rev18.5 against Drive rev18.6. snapshots.files is empty.'
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+    note: 0 is a correctness target; the approval state of the newer Drive documents is not established
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-01, F-GT-02
+  linked_rules:
+  - ENG-GT-002
+  companion_refs:
+  - S3.40
+  - P3.10
+- id: K131
+  record_type: proposed
+  name: Register lead time
+  domain: ground_truth
+  definition: Hours from the date of an issued document revision or owner decision record to the merge of the matching register change on the default branch of openAMRobot/.github. Open items are reported as censored, with their age and blocker code.
+  formula: merged_at(register PR) - issued_at(document or decision record)
+  numerator: sum of lead times of closed items; age of open items listed separately
+  denominator: issued revisions and decision records in a rolling 90 days
+  unit: h
+  direction: lower_is_better
+  aggregation: org
+  data_source: GitHub pulls API; baseline index; decision records
+  tool: gh api
+  tool_version: GitHub REST API 2022-11-28
+  command: gh api repos/openAMRobot/.github/pulls/105 --jq '.created_at,.merged_at,.draft'
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: open, more than 132.8
+    date: '2026-12-13'
+    revision: '.github PR #105 head 19a356d'
+    method: 'PR #105 created 2026-12-07T13:14:23Z, draft, not merged, last update 2026-12-07T13:16:36Z; read 13 Dec about 02:00 UTC. Oldest decision in it: 26 Nov 2026. Last merged register change: 87c8486, 10 Nov 2026 (PR #90), 33 days earlier.'
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: 2
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 2 h is the candidate for proven, non-safety entries on an automated path that does not exist; no target is proposed before 5 measured syncs
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-04
+  linked_rules:
+  - ENG-GT-011
+  companion_refs:
+  - S3.43
+  - PT.70
+  - PT.72
+- id: K132
+  record_type: proposed
+  name: Consumer lead time
+  domain: ground_truth
+  definition: Hours from the merge of a register change to the moment the last bound, non-reserved consumer agrees on its default branch. Reserved consumers are counted and aged separately.
+  formula: agree_at(last non-reserved consumer) - merged_at(register change)
+  numerator: sum of lead times
+  denominator: register changes merged in a rolling 90 days
+  unit: h
+  direction: lower_is_better
+  aggregation: org
+  data_source: check_decisions.py JSON per repository; parity report
+  tool: tools/check_decisions.py
+  tool_version: main b3002a1
+  command: python3 tools/check_decisions.py --decisions decisions.yaml --root <clone> --repository <name> --json out.json
+  cadence: nightly
+  baseline:
+    state: NOT_MEASURED
+  thresholds:
+    minimum: null
+    target: 24
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 'no register change merged since 10 Nov 2026; related measured fact: 137 open textual contradictions against the register on main (K21 definition) on 13 Dec 2026'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: steward-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-05
+  linked_rules:
+  - ENG-GT-012
+  companion_refs:
+  - S3.43
+  - PT.71
+  - PT.72
+- id: K133
+  record_type: proposed
+  name: Semantic parity of bound consumers
+  domain: ground_truth
+  definition: Share of typed bindings whose parsed value agrees with the register or profile value within the tolerance of the parameter. A binding that cannot be evaluated is NOT_MEASURED and is not counted as agreeing.
+  formula: agreeing bindings / evaluated bindings * 100
+  numerator: bindings that agree
+  denominator: typed bindings evaluated
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: expanded URDF and xacro, SRDF, YAML parameters, rosidl files, firmware headers
+  tool: proposed tools/truth_bindings.py; xacro; urdf_parser_py
+  tool_version: n/a (not built); ROS 2 Jazzy
+  command: xacro <file> | python3 tools/truth_bindings.py check --bindings bindings.yaml --profile profile.yaml
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 65
+    date: '2026-12-13'
+    revision: platform-sw 73c7242, upperbody-sw 21a82d9, platform-fw 1bf2df3
+    method: '20 bindings parsed by hand with xml.etree and PyYAML, xacro not expanded: 13 agree, 7 disagree (wheel track, wheel radius, lift stops, ultrasonic part, stowed and carry group states missing, host link, base width).'
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+    note: target applies to approved, non-disputed parameters only
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: true
+    reason: coverage and score are shown per repository; a disputed parameter is excluded from the score and shown apart
+  owner: robot-description-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-06
+  linked_rules:
+  - ENG-GT-005
+  - ENG-GT-006
+  companion_refs:
+  - S3.41
+  - S3.45
+- id: K134
+  record_type: proposed
+  name: Quarantined parameters
+  domain: ground_truth
+  definition: Number of profile parameters with approval_status DISPUTED, and the age in days of the oldest dispute.
+  formula: count(approval_status = DISPUTED)
+  numerator: disputed parameters
+  denominator: profile parameters
+  unit: count
+  direction: lower_is_better
+  aggregation: per_robot
+  data_source: robot engineering profile
+  tool: validate_package.py; yq
+  tool_version: as pinned
+  command: yq '[.parameters[] | select(.quarantined == true)] | length' ROBOT_ENGINEERING_PROFILE.yaml
+  cadence: nightly
+  baseline:
+    state: MEASURED
+    value: 16
+    date: '2026-12-13'
+    revision: profile/GT.yaml of 13 Dec 2026 (63 parameters)
+    method: count of profile parameters with quarantined true, after the lead integration edits of 13 Dec 2026 (4 DISPUTED, the decided values that are not yet synced, and one approved value kept quarantined for physical use)
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: a count of honest disputes is information; a target of zero would reward hiding them
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: profile/GT.yaml
+  linked_rules:
+  - ENG-GT-010
+  - ENG-GT-015
+  companion_refs:
+  - S3.45
+  - P3.16
+- id: K135
+  record_type: proposed
+  name: Orphan decisions
+  domain: ground_truth
+  definition: Owner decision records and issued revisions that have no merged register entry, no recorded rejection and no named blocker.
+  formula: count(decision records without merged entry, rejection or blocker)
+  numerator: orphan decision records
+  denominator: decision records and issued revisions of the last 90 days
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: decision log in audits baseline/changes; decisions.yaml sources
+  tool: proposed tools/steward_truth.py orphans
+  tool_version: n/a (not built)
+  command: python3 tools/steward_truth.py orphans --changes baseline/changes --decisions decisions.yaml
+  cadence: nightly
+  baseline:
+    state: MEASURED
+    value: 9
+    date: '2026-12-13'
+    revision: '.github main b3002a1 and PR #105 head 19a356d; docs d7ac341'
+    method: 'By hand: 8 source keys in draft PR #105 that are not on main (owner decisions of 26 Nov, 28 Nov, 2, 3, 4 and 7 Dec, owner plan of 5 Dec, BOM 7.17-F) plus the owner decision of 8 Dec 2026, which is in no register PR. Decisions of 9 Dec 2026 are known from local notes only and are not counted.'
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-04, F-GT-09
+  linked_rules:
+  - ENG-GT-009
+  companion_refs:
+  - S3.44
+- id: K136
+  record_type: proposed
+  name: Register entries past their review date
+  domain: ground_truth
+  definition: Share of register entries with status recorded or open whose review_by date is before today and that have no recorded disposition.
+  formula: entries past review_by / entries * 100
+  numerator: entries past review_by
+  denominator: entries with status recorded or open
+  unit: '%'
+  direction: lower_is_better
+  aggregation: org
+  data_source: decisions.yaml
+  tool: tools/check_decisions.py --validate-only
+  tool_version: main b3002a1
+  command: python3 tools/check_decisions.py --decisions decisions.yaml --maintainers maintainers.yaml --validate-only | grep -c 'past due'
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 51
+    date: '2026-12-13'
+    revision: .github main b3002a1
+    method: 'PyYAML over decisions.yaml fetched at b3002a1: 26 of 51 entries have review_by before 13 Dec 2026; 5 more are due on 13 Dec. The existing tool printed the same kind of warning and exit code 0. On 4 Dec the count was 21 (Baseline of 4 Dec).'
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: 0
+    basis: measured_baseline
+    baseline_required: true
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-10
+  linked_rules:
+  - ENG-GT-013
+  companion_refs:
+  - S3.44
+- id: K137
+  record_type: proposed
+  name: Typed binding coverage
+  domain: ground_truth
+  definition: Share of register entries of kind value, limit or configuration that have at least one typed consumer binding, so that a parser and not only a text pattern checks them.
+  formula: entries with a typed binding / entries of kind value, limit or configuration * 100
+  numerator: entries with a typed binding
+  denominator: entries of kind value, limit or configuration
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: decisions.yaml; bindings.yaml
+  tool: proposed tools/truth_bindings.py
+  tool_version: n/a (not built)
+  command: python3 tools/truth_bindings.py coverage --decisions decisions.yaml --bindings bindings.yaml
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: .github main b3002a1
+    method: decisions.yaml schema has no binding key; 48 of 51 entries carry 109 regular-expression patterns; 39 entries are of kind value, limit or configuration.
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: set after the first 20 bindings exist
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: robot-description-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-05
+  linked_rules:
+  - ENG-GT-004
+  companion_refs:
+  - S3.41
+- id: K138
+  record_type: proposed
+  name: Release trace completeness
+  domain: ground_truth
+  definition: Share of release manifests that pin the commit of the register repository and name the hash of the baseline index.
+  formula: manifests with register pin and index hash / release manifests * 100
+  numerator: manifests with both
+  denominator: release manifests under releases/ of openamrobot-manifest
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: openamrobot-manifest releases/*.repos
+  tool: tools/check_release_manifest.py with a proposed flag
+  tool_version: main 9681daf
+  command: python3 tools/check_release_manifest.py releases/<tag>.repos --require-register-pin
+  cadence: per_release
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: openamrobot-manifest main 9681daf
+    method: 'Parsed both release manifests with PyYAML: v2.0.0-rc.1.repos (14 repositories) and v2.0.0-rc.1-digital-twin.repos (6); neither lists openAMRobot/.github. The rc.2 working pins are draft PR #30 (head c1c7be4), not read.'
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: release-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-07
+  linked_rules:
+  - ENG-GT-008
+  companion_refs:
+  - S3.42
+- id: K139
+  record_type: proposed
+  name: Snapshot coverage of controlling documents
+  domain: ground_truth
+  definition: Share of controlling documents named in harness/baseline.yaml that have a plain-text snapshot with a matching sha256 in the audits repository.
+  formula: documents with matching snapshot / controlling documents * 100
+  numerator: documents with a matching snapshot
+  denominator: controlling documents in harness/baseline.yaml
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: harness/baseline.yaml snapshots; audits branch baseline
+  tool: sha256sum; GitHub API
+  tool_version: coreutils 9.x
+  command: gh api repos/openAMRobot/audits/branches --paginate --jq '.[].name' | grep -x baseline
+  cadence: per_document_issue
+  baseline:
+    state: MEASURED
+    value: 0
+    date: '2026-12-13'
+    revision: audits (private), 40 branches listed 13 Dec 2026; .github main b3002a1
+    method: 'GET /repos/openAMRobot/audits/branches: no branch named baseline; GET contents/baseline?ref=baseline: 404 No commit found. harness/baseline.yaml snapshots.files is []. A branch ground-truth/2026-10-19 holds plan-set exports of 19 Oct 2026.'
+    measured_by: agent GT, read-only review
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: 100
+    basis: measured_baseline
+    baseline_required: true
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: a ground-truth indicator is a precondition for other scores, not a quality score to average
+  owner: platform-lead
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: GT evidence report
+    revision: 13 Dec 2026
+    location: F-GT-02
+  linked_rules:
+  - ENG-GT-003
+  companion_refs:
+  - S3.40

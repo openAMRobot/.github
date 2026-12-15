@@ -1,0 +1,1799 @@
+schema_version: 1
+kind: rules
+title: Proposed rules, domain group REG
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: rules/REG.yaml
+  sha256: 21972b18e3f09f949ed46d89c304c4f3dc9a60d67d080382732f5afde8e8e9ec
+count: 22
+records:
+- id: ENG-REG-001
+  record_type: proposed
+  title: Registry files validate against their schemas and every ID is unique
+  statement: Every file of the engineering registry (rules, metrics, robot profile, exceptions, memory records) validates against its JSON Schema, and no ID occurs twice across files. A file that does not parse or validate fails the check; it is never skipped.
+  domain: registry
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: Machine-readable schemas and deterministic evaluators'
+  - ref: master prompt P4
+    revision: 13 Dec 2026
+    location: Review procedure item 4, first sentence
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S3
+    - P4
+    note: No existing Q, K or card check covers registry files; the pattern follows tests/test_org_scan.py, which validates rollout/repositories.yaml.
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/**/*.yaml
+    - harness/engineering/schemas/*.json
+    artifacts:
+    - validation log of the quality/test job
+  exclusions:
+  - files outside harness/engineering
+  - the generated crosswalk CSV (checked by ENG-REG-003)
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: null
+    formula: count of schema errors plus count of duplicate IDs
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: validate_package.py (Python 3, PyYAML, jsonschema Draft 2020-12)
+    tool_version: PyYAML 6.0.3, jsonschema 4.26.0 (versions in the review sandbox; pin in CI)
+    license: MIT (PyYAML), MIT (jsonschema)
+    command: python3 tools/validate_package.py all harness/engineering
+    fixture: the registry tree of the PR head plus one deliberately invalid fixture per schema under tests/fixtures
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'Zero-tolerance correctness property; baseline on this package: 85 + 96 imported rules and 60 imported metrics validate with 0 errors (13 Dec 2026).'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: validator output with item counts per file
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The PR check fails and the registry change does not merge; the evaluator refuses to run on an invalid registry.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Revert the registry PR; the previous registry version stays valid because every ID is kept.
+- id: ENG-REG-002
+  record_type: proposed
+  title: Existing requirements, indicators and checks are generated from their source, never retyped
+  statement: The registry records of the existing IDs (Q01-1 to Q18-4, K01 to K60, card checks FW, NAV, HW, UI, SIM, CI) are produced by the import tool from the quality standard and the rule cards. Running the import again on the same source revision produces no difference. A hand edit of a generated file fails the check.
+  domain: registry
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P2
+    revision: 13 Dec 2026
+    location: 'Review procedure item 2: retain stable IDs, eliminate duplicates'
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d
+    location: 'Part A requirement Q14-3: One fact has one home'
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q14-3
+    companion_refs:
+    - S3
+    - P2
+    note: 'Applies the one-home rule of Q14-3 to the standard itself: the Markdown standard and the card YAML stay the home, the registry copy is derived.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/rules/existing_*.yaml
+    - harness/engineering/metrics/existing_indicators.yaml
+    artifacts:
+    - import report with the verified counts
+  exclusions:
+  - proposed rules and metrics, which have no Markdown source
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: bytes of difference between committed generated files and a fresh import
+    denominator: none (absolute)
+    unit: bytes
+  verification:
+    method: static_check
+    tool: import_existing.py, git
+    tool_version: import_existing.py of this package (13 Dec 2026); git 2.x
+    license: project licence (tool); GPL-2.0 (git)
+    command: python3 tools/import_existing.py && git diff --exit-code harness/engineering
+    fixture: source files at the revision named in each record (md5 checked by the tool)
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'Zero-tolerance; verified counts on 13 Dec 2026: 18 areas, 85 requirements, 60 indicators, 96 checks, 171 heat cells, mean level 1.000.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: import report (counts, md5 of the sources, PROBLEM lines)
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The PR check fails; the author changes the source document or the parser, not the generated file.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Regenerate from the last source revision; no product repository is touched.
+- id: ENG-REG-003
+  record_type: proposed
+  title: Every proposed rule and metric is crosswalked to the existing IDs
+  statement: Each proposed rule or metric states its relation to the existing IDs (new, refines, extends, supersedes) and names them. A proposed record whose statement repeats an existing requirement, indicator or card check without adding scope, measurement or threshold is reported as a duplicate and is not merged.
+  domain: registry
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: Preserve existing IDs and crosswalk all additions'
+  - ref: master prompt P2
+    revision: 13 Dec 2026
+    location: 'Review procedure item 2: eliminate duplicates, document supersession'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S3
+    - P2
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/rules/*.yaml
+    - harness/engineering/metrics/*.yaml
+    - harness/engineering/crosswalk.csv
+    artifacts:
+    - crosswalk report
+  exclusions:
+  - imported records (relation existing)
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: proposed records with an unknown existing ID, plus pairs (proposed, existing) with token-set similarity of the statements at or above the review limit
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: crosswalk check in the registry tool (to add); Python difflib or rapidfuzz
+    tool_version: Python 3 standard library; rapidfuzz 3.x if used
+    license: PSF-2.0 (difflib), MIT (rapidfuzz)
+    command: python3 tools/engineering_registry.py crosswalk harness/engineering (to add)
+    fixture: existing_ids_seed.csv (241 IDs) and all proposed fragments
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Unknown IDs: 0 is exact. The similarity limit (0.6 proposed) is a screening value to calibrate on the integrated package; a hit is a question for a reviewer, not a verdict.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: list of unknown IDs and of similar pairs with both statements
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  - comment
+  fix_tier: D
+  failure_disposition: Unknown IDs fail the check; similar pairs are listed in the PR comment for the reviewer, who merges, rewords or records the supersession.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 30
+  rollback: Remove the crosswalk step from the test job; rules and metrics are unchanged.
+- id: ENG-REG-004
+  record_type: proposed
+  title: Missing data is NOT_MEASURED and can never become PASS, zero or a default
+  statement: 'Every evaluator result has exactly one state: PASS, FAIL, NOT_MEASURED, NOT_APPLICABLE or WAIVED. A value that was not measured (no run, SKIP, BLOCKED, NOT RUN, tool error, missing artifact, incomplete scan) is NOT_MEASURED with a reason. An aggregate that contains FAIL is FAIL; otherwise one that contains NOT_MEASURED is NOT_MEASURED. NOT_MEASURED never counts as PASS, as 0, or as the last known value.'
+  domain: registry
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: Missing data NOT_MEASURED, never PASS'
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: Review procedure item 6
+  - ref: openAMRobot/.github WATCHDOG.md
+    revision: b3002a1
+    location: 'section Incomplete scans: a missing repository is never treated as clean'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q18-1
+    - Q05-3
+    - K58
+    companion_refs:
+    - S3
+    - P6
+    note: 'Q18-1 already asks for ''whether it was measured'' and Part B says a value not measured is null, never 0; this rule adds the aggregation law and the state vocabulary for every domain. Overlap with ENG-AI-010, both kept: REG-004 is the evaluator law for every rule (missing data is NOT_MEASURED); AI-010 closes one concrete skip path in the Gym test job.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - tools/steward_scorecard.py (planned)
+    - tools/engineering_eval.py (to add)
+    - scorecard/*.json
+    artifacts:
+    - scorecard files
+    - evaluator result JSON
+  exclusions:
+  - free-text reports written by people
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - nightly
+    - weekly
+    - release
+  measurement:
+    metric: K120
+    formula: count of evaluator unit tests failing on the missing-data fixtures
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: test
+    tool: pytest or unittest on the evaluator
+    tool_version: Python 3 unittest (as used by tests/ in .github)
+    license: PSF-2.0
+    command: python3 -m unittest tests.test_engineering_eval -v (to add)
+    fixture: 'scorecard fixtures with null values, skipped suites, a blocked repository and an expired waiver; property test: replacing any measured value by null never raises a level, a score or a gate result'
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance correctness property of the evaluator.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: unit-test log with the executed test count
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The evaluator change does not merge; a scorecard produced by a failing evaluator version is not published.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Revert the evaluator PR; published scorecards carry the tool version, so affected files can be found and withdrawn.
+- id: ENG-REG-005
+  record_type: proposed
+  title: A rule acts as a hard gate only when it is armed
+  statement: 'A rule of class hard_gate blocks a merge or a release only when all of these hold: its approval is APPROVED with a reference; its verification is a deterministic command; its threshold comes from an approved source or a measured baseline, or it is a zero-tolerance correctness property; the check runs in the repository and is a required status check there. Otherwise the evaluator reports it as advisory and names the missing condition. No tool may treat an unarmed rule as a gate.'
+  domain: registry
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P4
+    revision: 13 Dec 2026
+    location: 'Review procedure item 4, last sentence: no generic numerical targets mandatory without baseline and owner approval'
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: Separate hard gates, warnings, research targets and baseline-only metrics'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q13-2
+    - K46
+    companion_refs:
+    - S3
+    - P4
+    note: Q13-2 and K46 cover required checks in rulesets; this rule ties the class of a registry rule to them.
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/rules/*.yaml
+    - tools/engineering_eval.py (to add)
+    artifacts:
+    - arming report per rule and repository
+  exclusions:
+  - rules of class warning, research_target and baseline_only
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K122
+    formula: hard_gate rules reported as gating while one arming condition is false
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: test
+    tool: evaluator unit tests plus the registry validator
+    tool_version: Python 3 unittest; validate_package.py of this package
+    license: PSF-2.0; project licence
+    command: python3 -m unittest tests.test_engineering_eval.TestArming -v (to add)
+    fixture: one fixture rule per missing condition (no approval, review-only verification, candidate threshold, check not required)
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'Zero-tolerance. Baseline 13 Dec 2026: 0 of 70 imported hard gates are armed, because the standard and the cards are not approved (K122).'
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: 'arming report: rule, repository, armed yes or no, missing condition'
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The evaluator change or registry change does not merge. An unarmed rule is shown as advisory with its reason.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Set the rule class back to warning in one registry PR; no product repository changes.
+- id: ENG-REG-006
+  record_type: proposed
+  title: Every exception has an approver, a scope and an expiry date, and expires to FAIL
+  statement: An exception to a rule is one record with rule ID, repository and path scope, reason, compensating measure, approver role and person, date granted and expiry date. The expiry is at most the max_days of the rule. A valid exception gives the state WAIVED, which is shown and counted apart. After the expiry date the result is FAIL. Rules that do not allow exceptions cannot be waived.
+  domain: registry
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P4
+    revision: 13 Dec 2026
+    location: 'Review procedure item 4: exception expiry'
+  - ref: openAMRobot/.github ENGINEERING_QUALITY_STANDARD.md
+    revision: b3002a1, Status Adopted, Version 0.2
+    location: 'section 8: waiver recorded in quality.yaml; checks are never waived, for anyone'
+  - ref: openAMRobot/.github decisions.yaml
+    revision: b3002a1
+    location: field review_by on all 51 entries; WATCHDOG.md check Decision freshness
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S3
+    - P4
+    note: Reuses the review_by pattern of the register. The existing standard has one waiver (single-maintainer review) and no expiry for it.
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/exceptions.yaml
+    artifacts:
+    - exception report in the scorecard and the dashboard
+  exclusions:
+  - allow-lists that already exist with their own review (public-extract-allowlist.yaml, hw-check-allow.txt)
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+    - release
+  measurement:
+    metric: K125
+    formula: exceptions past their expiry date that are still counted as WAIVED, plus exceptions without approver, scope or expiry
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: registry validator (exception schema) and evaluator date comparison
+    tool_version: validate_package.py of this package extended by exception.schema.json (to add)
+    license: project licence
+    command: python3 tools/engineering_registry.py exceptions --today $(date -u +%F) (to add)
+    fixture: exceptions.yaml with one valid, one expiring in 7 days and one expired record
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance for expired or incomplete exceptions. The default length (30 days) and the number of renewals are owner decisions (OQ-REG-06).
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: 'exception table: id, rule, scope, approver, expires, state'
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: The expired exception turns the rule result to FAIL; the dashboard lists it under expired exceptions and the approver role is named.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Delete the exception record; the rule result returns to what the measurement says.
+- id: ENG-REG-007
+  record_type: proposed
+  title: Every measured value records commit, command, tool version, date and evidence level
+  statement: A value is MEASURED only when its record names the repository and full commit SHA, the exact command, the tool and its version, the UTC date, the evidence level (L0 to L5) and the validation layer (V1 to V6). A value without these fields is stored as NOT_MEASURED with the reason incomplete record.
+  domain: registry
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: source/revision, tool/version/command, fixture, evidence'
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d
+    location: 'Part B, scorecard file example (default_branch_sha, source, measured, reason_if_not); Part C.1: a cell becomes a measurement when it points to a commit, a check, a dated result and an owner'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-3
+    - Q18-1
+    - K22
+    companion_refs:
+    - S3
+    - P6
+    note: 'Q06-3 asks this of PR bodies and Q18-1 of the scorecard source; the scorecard example has no tool version and no evidence level. Overlap with ENG-FW-021, both kept: REG-007 requires commit, command, tool version, date and level for every measured value; FW-021 adds the firmware-specific identity of L2 evidence (ELF hash, machine description, emulator revision).'
+  scope:
+    repos:
+    - .github
+    paths:
+    - scorecard/*.json
+    artifacts:
+    - scorecard files
+  exclusions:
+  - human records of V5 and V6 tests, which follow Q06-5
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+    - weekly
+    - release
+  measurement:
+    metric: K120
+    formula: values marked measured whose record lacks one of the required fields
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: JSON Schema of the scorecard file (schema_version 2, to add)
+    tool_version: jsonschema 4.26.0
+    license: MIT
+    command: python3 tools/engineering_registry.py check-scorecard scorecard/ (to add)
+    fixture: scorecard fixtures with one field removed at a time
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance record-completeness property.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: schema validation log of each scorecard file
+  cadence: nightly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The incomplete value is downgraded to NOT_MEASURED and coverage falls; the file is still published.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Return to scorecard schema_version 1; the added fields are optional for readers.
+- id: ENG-REG-008
+  record_type: proposed
+  title: Measurement coverage is published with every aggregate
+  statement: 'Every published level, score or index is accompanied by its measurement coverage: the share of applicable indicator cells that are MEASURED, per repository, per domain and for the organization. Coverage is first recorded as a baseline; no target is set before the first four weekly values exist.'
+  domain: registry
+  class: baseline_only
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: 'Review procedure item 6: coverage of measurements'
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: show coverage and domain scores, not invented baselines'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K58
+    - Q18-1
+    companion_refs:
+    - S3
+    - P6
+    note: K58 counts repositories with a scorecard file; the scorecard example already carries indicators_measured and indicators_applicable. This rule makes the ratio a published figure per domain.
+  scope:
+    repos:
+    - .github
+    paths:
+    - scorecard/*.json
+    artifacts:
+    - coverage table in the weekly report and on the dashboard
+  exclusions:
+  - cells that are NOT_APPLICABLE by the repository type or variant
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+    - weekly
+    - release
+  measurement:
+    metric: K120
+    formula: sum of weights of MEASURED applicable cells / sum of weights of applicable cells
+    denominator: applicable (indicator, repository) cells, weighted by the indicator weight W
+    unit: '%'
+  verification:
+    method: analysis
+    tool: scorecard tool (tools/steward_scorecard.py, planned, owner [steward-owner])
+    tool_version: 'NOT VERIFIED: the tool exists on no branch and not in the Drive snapshot'
+    license: project licence
+    command: python3 tools/steward_scorecard.py --all --out scorecard/ (planned interface, to confirm with the owner)
+    fixture: default branches of the 15 enrolled repositories
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: 'Baseline first. Proxy known today: Part C gives an organization number for 6 of 60 indicators; 41 of 60 are computable today from a clone or the API.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: coverage per repository, domain and organization in each scorecard run
+  cadence: weekly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Not a pass or fail rule. A fall of coverage against the previous run is listed as measurement lost, with the cells.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Stop publishing the coverage table; no gate depends on it.
+- id: ENG-REG-009
+  record_type: proposed
+  title: The engineering quality index never offsets a blocker and is never a gate input
+  statement: 'The engineering quality index (EQI) is published only as a triple: value, coverage and open blockers. It is null when coverage is below the stated floor. Safety-relevant rules, release gates and rules of severity blocker are not averaged into it; they are listed apart. No merge gate, release gate, readiness level or maturity level reads the EQI.'
+  domain: registry
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: EQI must never offset safety or release blockers'
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: Review procedure item 6, last sentence
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S3
+    - P6
+    note: The existing scorecard has mean_level and no index; maturity levels are conjunctive and stay the normative signal (Part A section 4).
+  scope:
+    repos:
+    - .github
+    paths:
+    - tools/steward_scorecard.py (planned)
+    - tools/harness_merge_gate.py
+    - tools/steward_gate.py (Drive snapshot only)
+    artifacts:
+    - scorecard files
+    - dashboard
+  exclusions:
+  - none
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+    - release
+  measurement:
+    metric: K124
+    formula: 'count of failing property tests: (a) EQI is null below the floor, (b) adding a failing blocker never raises any published headline, (c) no gate module imports or reads the EQI field'
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: test
+    tool: unit and property tests of the scorecard tool; import scan of the gate modules
+    tool_version: Python 3 unittest; Hypothesis 6.x if property tests are adopted
+    license: PSF-2.0; MPL-2.0 (Hypothesis)
+    command: python3 -m unittest tests.test_engineering_eqi -v (to add)
+    fixture: 'synthetic scorecards: full coverage with one blocker, low coverage with perfect scores, removal of a failing metric'
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance on the three properties. The coverage floor itself (60 % weighted, proposed) is an owner decision (OQ-REG-04), not part of this gate.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: test log; the published triple in each scorecard
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The scorecard tool change does not merge. If a published EQI violates a property, the index is withdrawn from the dashboard until fixed; levels and blockers stay.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the EQI field; maturity levels, coverage and the blocker list are unaffected.
+- id: ENG-REG-010
+  record_type: proposed
+  title: A result never satisfies a rule above its own evidence level
+  statement: Each rule names the evidence level and validation layer it needs. A result measured at a lower level (for example host tests, SIL, Renode or simulation for a rule that needs a bench or the robot) gives NOT_MEASURED for that rule, never PASS. Every result names the scale it uses; the registry uses L0 to L5 and V1 to V6 and maps any other scale explicitly.
+  domain: registry
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github harness/CORE_RULES.md
+    revision: b3002a1
+    location: rule 8, Evidence levels
+  - ref: openAMRobot/.github ENGINEERING_QUALITY_STANDARD.md
+    revision: b3002a1
+    location: section 7, validation ladder (six numbered layers)
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60
+    location: Rules common to all six cards, Evidence levels; Not verified B.6
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q04-4
+    - Q05-5
+    - Q06-5
+    - K18
+    companion_refs:
+    - S3
+    - P4
+    note: 'The existing requirements state the principle for reports; this rule makes the evaluator enforce it per rule. Overlap with ENG-AI-007, both kept: REG-010 is the evaluator law (a result never satisfies a rule above its evidence level); AI-007 applies it to the wording of AI evaluation reports and documents. Overlap with ENG-STW-021, both kept: REG-010 acts on rule results in the evaluator; STW-021 acts on what the Steward writes and closes. Overlap with ENG-FW-022, both kept: REG-010 stops a lower-level result from passing a rule; FW-022 checks that an L3 or higher firmware claim has a bench record whose image hash equals the CI artifact. Overlap with ENG-ELEC-010, both kept: REG-010 is the general law; ELEC-010 names the six transient classes that need a signed bench record before a release claims powered operation.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/rules/*.yaml
+    - tools/engineering_eval.py (to add)
+    artifacts:
+    - evaluator result with required and reached level per rule
+  exclusions:
+  - rules that need no physical evidence (documents, CI, repository contract)
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+    - bench
+    - robot
+  measurement:
+    metric: null
+    formula: rule results with state PASS whose reached level is below the required level
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: test
+    tool: evaluator unit tests
+    tool_version: Python 3 unittest
+    license: PSF-2.0
+    command: python3 -m unittest tests.test_engineering_eval.TestEvidenceLevel -v (to add)
+    fixture: one rule needing L4 with results at L1, L2 and L4; one result on the documentation scale L1 to L6 without a mapping
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance. The rule defines no safety limit; it only stops simulated or host evidence from closing a physical claim.
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: unit-test log
+  cadence: per_pr
+  owner: safety-approvers
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The evaluator change does not merge. In a report, the claim is shown as not proven at the required level and goes to the owner role.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Revert the evaluator change; reports keep naming the level by hand as today.
+- id: ENG-REG-011
+  record_type: proposed
+  title: Rule and metric IDs are never reused; change, supersession and retirement are recorded
+  statement: An ID, once merged, stays in the registry for ever. A change of statement, scope, formula or threshold raises the revision of the record in a reviewed PR with a reason. A replaced record keeps its ID with the state SUPERSEDED and names its successor; a withdrawn record keeps its ID with the state RETIRED, a date and a reason. No ID is deleted or given a new meaning.
+  domain: registry
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S3
+    revision: 0.2 of 13 Dec 2026
+    location: 'Architecture paragraph: Stable rule IDs; Preserve existing IDs'
+  - ref: master prompt P2
+    revision: 13 Dec 2026
+    location: 'Review procedure item 2: retain stable IDs, document supersession'
+  - ref: openAMRobot/.github decisions.yaml
+    revision: b3002a1
+    location: fields status (recorded 46, superseded 3, open 2) and supersedes
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S3
+    - P2
+    - P4
+    note: Follows the supersedes practice of the decisions register. The package schema has no SUPERSEDED or RETIRED state and no revision field yet (F-REG-12).
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/rules/*.yaml
+    - harness/engineering/metrics/*.yaml
+    artifacts:
+    - registry diff report
+  exclusions:
+  - editorial fixes that change neither meaning nor numbers (spelling, links)
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: IDs present on the base branch and absent on the PR head, plus records whose statement, formula or threshold changed without a higher revision
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: registry diff (to add)
+    tool_version: Python 3, PyYAML 6.0.3, git
+    license: MIT; GPL-2.0 (git)
+    command: python3 tools/engineering_registry.py diff --base origin/main --head HEAD (to add)
+    fixture: 'two registry trees: deleted ID, reused ID, changed threshold without revision'
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: 'diff report: added, changed, superseded, retired IDs'
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The registry PR does not merge until the ID is restored or the supersession is recorded.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Revert the registry PR.
+- id: ENG-REG-012
+  record_type: proposed
+  title: Each quality scale has one definition on a default branch and one name
+  statement: Readiness R0 to R3, maturity M0 to M3, validation layers V1 to V6, evidence levels L0 to L5 and autonomy tiers A to D are each defined in exactly one file on the default branch of openAMRobot/.github. Every other file links to that definition. A second scale with the same letters and another meaning is renamed or mapped.
+  domain: registry
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/openamrobot-docs docs/reference/openamrobot-2/digital-twin/index.md
+    revision: d7ac341
+    location: section Evidence levels L1 to L6 (L5 bench, L6 assembled robot)
+  - ref: openAMRobot/.github harness/skills/harness-evidence-and-pr/SKILL.md
+    revision: b3002a1
+    location: 'line 15: V1 static to V6 supervised physical'
+  - ref: STEWARD/plan/10_domain_rule_cards.md
+    revision: 6 Dec 2026 package, md5 723cd88f2d5c6737bdc9f3d45ae18c60
+    location: Not verified B.6, Evidence scale
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q14-3
+    - Q15-5
+    companion_refs:
+    - S3
+    note: One fact has one home (Q14-3) and one vocabulary (Q15-5), applied to the scales the registry depends on.
+  scope:
+    repos:
+    - .github
+    - openamrobot-docs
+    paths:
+    - ENGINEERING_QUALITY_STANDARD.md
+    - harness/**
+    - docs/reference/**
+    artifacts:
+    - scale definition report
+  exclusions:
+  - historical documents under evidence/ and audits
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: null
+    formula: scales with no definition on a default branch plus scales with two definitions that differ
+    denominator: 5 scales (R, M, V, L, tiers)
+    unit: count
+  verification:
+    method: static_check
+    tool: check_decisions.py pattern entry or a small scan (to add)
+    tool_version: tools/check_decisions.py at .github b3002a1
+    license: project licence
+    command: git grep -nE 'L[0-6] .*(bench|robot|merged|host)' -- '*.md' in each enrolled repository; python3 tools/check_decisions.py --decisions decisions.yaml --root <repo> once a register entry EVIDENCE-SCALE exists
+    fixture: default branches of .github and openamrobot-docs
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: measured_baseline
+    baseline_required: false
+    note: 'Baseline 13 Dec 2026: 3 findings. L0 to L5 is on no default branch (Drive only); M0 to M3 is on no default branch; openamrobot-docs defines L1 to L6 with other meanings. The label V1 to V6 is defined only in a skill file; the standard numbers the layers 1 to 6 without the letter.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: list of definitions with repository, commit, path and line
+  cadence: weekly
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: Reported to the platform lead and the docs owner; which scale is kept is a human decision (OQ-REG-02).
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 60
+  rollback: Drop the scan; the scales stay as they are.
+- id: ENG-REG-013
+  record_type: proposed
+  title: One measurement tool and one output path serve the scorecard, the registry and the dashboard
+  statement: Indicator values are computed by one tool (the planned tools/steward_scorecard.py) that reads the metric definitions from the registry and writes one file per repository (scorecard/<repository>.json). The dashboard, the weekly report, the mission selector and the EQI read these files. No second tool computes the same indicator and no second data path feeds a dashboard.
+  domain: registry
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt
+    revision: 13 Dec 2026
+    location: 'Deliverables, last paragraph: prefer extending existing harness paths over creating parallel infrastructure'
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d
+    location: Part B (file written each day) and Part D verdict (one new tool)
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q18-1
+    - K58
+    companion_refs:
+    - S3
+    - P6
+  scope:
+    repos:
+    - .github
+    paths:
+    - tools/*.py
+    - scorecard/*.json
+    - .github/workflows/*.yml
+    artifacts:
+    - list of writers of scorecard files
+  exclusions:
+  - CI jobs in product repositories that produce the raw results the tool reads (JUnit, coverage, size reports)
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: modules that write under scorecard/ or compute a K indicator, minus one
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: import and path scan in the .github test suite (to add)
+    tool_version: Python 3 unittest
+    license: PSF-2.0
+    command: python3 -m unittest tests.test_scorecard_single_writer -v (to add)
+    fixture: tools/ and workflows of the PR head
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'Today the count of writers is zero: the tool exists on none of the 131 refs of .github and not in the Drive snapshot of 6 Dec.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: scan output
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: Listed for the Steward owner; the second writer is merged into the first or removed before the PR merges.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 30
+  rollback: Remove the scan.
+- id: ENG-REG-014
+  record_type: proposed
+  title: Backlog items carry evidence and a duplicate check; blockers are listed apart; nothing counts volume
+  statement: Every improvement item names its evidence (repository, commit, path or measurement), expected impact, risk, effort, cost, dependencies and the duplicate check that was run against open issues, open PRs and harness/backlog.csv. Critical blockers are kept in a separate list ordered by release gate and age and are never ranked by the improvement score. No target, report headline or agent instruction rewards the number of issues or PRs opened or closed.
+  domain: registry
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P7
+    revision: 13 Dec 2026
+    location: Review procedure item 7
+  - ref: companion file S12
+    revision: 0.2 of 13 Dec 2026
+    location: Prioritize critical blockers separately; ordinary improvement score; no PR volume incentives
+  - ref: openAMRobot/.github harness/missions/triage.md
+    revision: b3002a1
+    location: 'step 3: Never duplicate: search titles and bodies first'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q13-4
+    - Q18-2
+    - Q18-4
+    - K47
+    - K60
+    companion_refs:
+    - S12
+    - P7
+    note: 'Q18-2 and D.4 already cap missions; this adds the item fields, the separate blocker list and the ban on volume targets. K47 can be improved by closing valid items, so reopened closes are reported with it. Overlap with ENG-ORG-005, both kept: ORG-005 defines the disposition marker for open items older than 30 days (K47) and forbids closing to improve the count; REG-014 sets the fields of improvement backlog items and bans volume targets. Overlap with ENG-STW-022, both kept: Both ban volume incentives: REG-014 for backlog items, STW-022 for the cost report; K110 serves both.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/backlog.csv
+    - harness/engineering/backlog/*.yaml (proposed)
+    artifacts:
+    - backlog validation report
+  exclusions:
+  - issues opened by people outside the improvement loop
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K129
+    formula: items without evidence or duplicate check, plus items closed as duplicate after publication
+    denominator: items proposed in the window
+    unit: '%'
+  verification:
+    method: static_check
+    tool: validate_package.py backlog; GitHub search API (GET)
+    tool_version: validate_package.py of this package; REST API version 2022-11-28
+    license: project licence
+    command: python3 tools/validate_package.py backlog harness/engineering/backlog/*.yaml
+    fixture: backlog fragments of this package; open issues and PRs of the organization
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Baseline first; the duplicate rate has never been measured.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: validation log; duplicate-check strings stored in each item
+  cadence: weekly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: An incomplete item stays out of the queue and is listed in the weekly report.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 14
+  rollback: Keep harness/backlog.csv as the only list, as today.
+- id: ENG-REG-015
+  record_type: proposed
+  title: A change of a metric definition starts a new baseline and is marked in the trend
+  statement: When the formula, denominator, scope, tool or tool major version of a metric changes, its revision rises, the old series ends and a new baseline is recorded. Trends and deltas are computed only between runs of the same metric revision and on cells measured in both runs.
+  domain: registry
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: 'Review procedure item 6: trend'
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d
+    location: Part D.7 Never improved by a metric (shrink what is measured; inflate a count)
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q18-1
+    - Q18-3
+    - K59
+    companion_refs:
+    - P6
+    note: D.7 stops a mission diff from shrinking what is measured; this rule does the same for the metric definition itself.
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/metrics/*.yaml
+    - scorecard/*.json
+    artifacts:
+    - trend table with series breaks
+  exclusions:
+  - editorial changes of name or notes
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - weekly
+  measurement:
+    metric: null
+    formula: metric records whose formula, denominator, scope or tool changed while the revision did not
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: registry diff (same tool as ENG-REG-011)
+    tool_version: Python 3, PyYAML 6.0.3
+    license: MIT
+    command: python3 tools/engineering_registry.py diff --base origin/main --head HEAD --metrics (to add)
+    fixture: two metric files that differ in the denominator
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Needs a revision field in the metric schema (F-REG-13).
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: diff report
+  cadence: per_pr
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The reviewer asks for the revision bump; the trend shows a break at the date of the change.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 30
+  rollback: Remove the check; trends are then read with care by hand.
+- id: ENG-REG-016
+  record_type: proposed
+  title: A measurement older than its validity window counts as NOT_MEASURED
+  statement: Each metric has a validity window derived from its cadence. A value older than the window is shown as stale and is treated as NOT_MEASURED in levels, coverage and the EQI. The last known value stays visible with its date.
+  domain: registry
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github WATCHDOG.md
+    revision: b3002a1
+    location: 'section Incomplete scans: findings from an earlier run stay as last known'
+  - ref: master prompt P6
+    revision: 13 Dec 2026
+    location: 'Review procedure item 6: Missing data is NOT_MEASURED'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K58
+    companion_refs:
+    - P6
+    note: K58 checks that a scorecard file of the day exists; it does not age single values.
+  scope:
+    repos:
+    - .github
+    paths:
+    - scorecard/*.json
+    artifacts:
+    - stale-value list
+  exclusions:
+  - human records of bench and robot tests, whose validity is set by the release owner per release
+  applicability:
+    variants:
+    - all
+    stages:
+    - nightly
+    - weekly
+    - release
+  measurement:
+    metric: K120
+    formula: values older than the window that are still counted as MEASURED
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: test
+    tool: evaluator unit tests
+    tool_version: Python 3 unittest
+    license: PSF-2.0
+    command: python3 -m unittest tests.test_engineering_eval.TestStaleness -v (to add)
+    fixture: scorecard with one value dated beyond the window
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'Proposed window: two cadence periods (per_pr and nightly 2 days, weekly 14 days, monthly 62 days). Calibrate after the first month of scorecards; owner approval needed.'
+  evidence:
+    level: L1
+    validation_layer: V2
+    artifact: unit-test log; stale list in the scorecard
+  cadence: nightly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The value is shown as stale and coverage falls; nothing is blocked by this rule alone.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 30
+  rollback: Set the window to unlimited in the tool configuration.
+- id: ENG-REG-017
+  record_type: proposed
+  title: APPROVED is never inferred; it needs a reference on a default branch or an issued document revision
+  statement: A registry record has approval status APPROVED only when its reference names a file and commit on a default branch, a register entry in decisions.yaml, or an issued controlling document with its revision. A draft on Drive, a file on a PR head, a newer file name or a chat message is PROPOSED. Imported records keep the approval state of their source document.
+  domain: registry
+  class: hard_gate
+  severity: blocker
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: master prompt
+    revision: 13 Dec 2026
+    location: 'Sources and precedence: never infer approval from a newer filename'
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d
+    location: 'Part A header: proposal for the owner''s approval, not yet in force; section 2 Precedence'
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S3
+    - P4
+    note: The register precedence (owner decision, controlling documents, decisions.yaml, standard, repository documentation) is kept; this rule applies it to the registry's own approval field.
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/**/*.yaml
+    artifacts:
+    - approval report
+  exclusions:
+  - none
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+    - release
+  measurement:
+    metric: K122
+    formula: records with approval APPROVED whose reference does not resolve to a default-branch file at a commit, a decisions.yaml ID or a document revision named in harness/baseline.yaml
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: registry validator, git
+    tool_version: validate_package.py of this package (extended); git 2.x
+    license: project licence; GPL-2.0 (git)
+    command: python3 tools/engineering_registry.py approvals --decisions decisions.yaml --baseline harness/baseline.yaml (to add)
+    fixture: records with a Drive link, a PR number and a valid register ID as reference
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'Zero-tolerance. Baseline 13 Dec 2026: all 181 imported rules and 60 imported metrics are PROPOSED, because both source documents are drafts on Drive.'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: 'approval report: record, reference, resolves yes or no'
+  cadence: per_pr
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The registry PR does not merge; the record is set to PROPOSED or the approving decision is recorded first.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Revert the registry PR.
+- id: ENG-KM-001
+  record_type: proposed
+  title: Engineering memory records follow one schema with evidence, revision, applicability and review date
+  statement: Every engineering memory record (architecture decision, pattern, anti-pattern, failure mode, root-cause analysis, lesson, validated or rejected solution, experiment, upstream research, benchmark) has a stable ID, a type, a status, an owner role, links to evidence with a revision (commit SHA or document revision), the repositories, paths and variants it applies to, and a review_by date. A record that fails the schema does not merge.
+  domain: documentation
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S13
+    revision: 0.2 of 13 Dec 2026
+    location: Engineering memory and handover, first two sentences
+  - ref: openAMRobot/.github decisions.yaml
+    revision: b3002a1
+    location: entry fields id, status, date, review_by, source, supersedes, applies_to, owner (51 entries)
+  crosswalk:
+    relation: new
+    existing_ids: []
+    companion_refs:
+    - S13
+    note: 'Area 14 (Documentation & Knowledge Management) has no requirement on decisions, lessons or root-cause records; the decisions register is the only structured memory today and stays unchanged. Overlap with ENG-STD-006, both kept: STD-006 defines the benchmark record (repository, path, revision, quote, date); KM-001 defines the common schema of all memory records, of which the benchmark record is one type.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/memory/**/*.md
+    - harness/engineering/schemas/memory_record.schema.json
+    artifacts:
+    - memory index
+  exclusions:
+  - decisions.yaml entries (own schema and checker)
+  - free notes in STATE.md and CHANGELOG.md
+  - private evidence in the audits repository
+  applicability:
+    variants:
+    - all
+    stages:
+    - pr
+  measurement:
+    metric: null
+    formula: memory records failing the schema
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: front-matter validation against memory_record.schema.json (to add)
+    tool_version: PyYAML 6.0.3, jsonschema 4.26.0
+    license: MIT
+    command: python3 tools/engineering_registry.py memory harness/engineering/memory (to add)
+    fixture: one valid record per type and one record without evidence revision
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: 'Zero-tolerance schema property. Baseline: no memory record in this form exists on any default branch (13 Dec 2026).'
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: validation log and generated index
+  cadence: per_pr
+  owner: docs-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The record PR does not merge until the missing field is filled; nothing else is blocked.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the memory folder check; records stay as Markdown files.
+  notes: 'Registry audit 13 Dec 2026: draft_pr removed from steward_actions because fix_tier is D; tier C and D changes are written by people.'
+- id: ENG-KM-003
+  record_type: proposed
+  title: No memory record is used past its review date without a disposition
+  statement: A record whose review_by date has passed is listed for its owner, who confirms it, changes it through a reviewed PR, or retires it. Until then it is marked review due. A record more than one review period overdue is marked EXPIRED and is not loaded into agent context as current knowledge.
+  domain: documentation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S13
+    revision: 0.2 of 13 Dec 2026
+    location: Each record links evidence, revision, applicability and expiry/review
+  - ref: openAMRobot/.github WATCHDOG.md
+    revision: b3002a1
+    location: 'check Decision freshness (review_by in the register): a warning, never a failure; issue form decision_review.yml'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K21
+    - K47
+    companion_refs:
+    - S13
+    note: 'Extends the existing decision-freshness warning of the Watchdog from register entries to all memory records, and adds the EXPIRED state for agent context. Overlap with ENG-GT-013, both kept: GT-013 covers register entries; KM-003 extends the same review-date rule to engineering memory records and adds the EXPIRED state. Overlap with ENG-STD-008, both kept: KM-003 covers memory records with a review date; STD-008 re-reads standards and benchmark records at their external source every 90 days.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - decisions.yaml
+    - harness/engineering/memory/**
+    artifacts:
+    - review-due rows on the Watchdog dashboard
+  exclusions:
+  - records with status SUPERSEDED, REJECTED or RETIRED
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K127
+    formula: records with review_by before the run date and no disposition
+    denominator: records with a review_by date
+    unit: '%'
+  verification:
+    method: static_check
+    tool: tools/watchdog.py decision freshness (exists) extended to the memory folder
+    tool_version: .github b3002a1
+    license: project licence
+    command: python3 -c "import yaml,datetime;d=yaml.safe_load(open('decisions.yaml'))['decisions'];t=str(datetime.date.today());print(sum(str(x['review_by'])<t for x in d),len(d))"
+    fixture: decisions.yaml and the memory folder on the default branch
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: false
+    note: 'Baseline: 26 of 51 register entries past review_by on 13 Dec 2026 at .github b3002a1 (21 of 51 on 5 Dec per the rule cards). No target is proposed until the owner sets the review capacity (OQ-REG-08).'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: 'dashboard rows: record, owner role, review_by, days overdue'
+  cadence: weekly
+  owner: platform-lead
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: D
+  failure_disposition: A review-due row on the dashboard and, in groups mode, one decision-review issue; the Steward never changes the record itself.
+  exception:
+    allowed: true
+    approver: platform-lead
+    max_days: 30
+  rollback: Keep the Watchdog check on decisions.yaml only, as today.
+- id: ENG-KM-004
+  record_type: proposed
+  title: Research output enters the implementation queue only after human validation
+  statement: 'A research record names the practice, the target repository, the metric it should move, the experiment, its cost and its risks. It can become a backlog item only when its status is VALIDATED: the experiment was run, the measurement is recorded with its evidence level, and a named person who is not the author accepted it. A review by an AI never counts as validation. A research idea is never cited as approved design. Before validation the record stays in state idea and needs: a benchmark record (ENG-STD-006), one metric with a measured baseline, an experiment result on a branch or fork that changes no default branch, a duplicate check, and acceptance by the owner of the target repository.'
+  domain: registry
+  class: hard_gate
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S13
+    revision: 0.2 of 13 Dec 2026
+    location: Researcher outputs practice, target repo, metric, experiment, cost and risks; only validated proposals enter implementation queue
+  - ref: companion file S1
+    revision: 0.2 of 13 Dec 2026
+    location: never equate a research idea with approved design
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - Q06-4
+    - K60
+    - Q18-2
+    companion_refs:
+    - S13
+    - S1
+    - S12
+    note: 'Q06-4: an AI review never counts as verification by a person; applied here to research intake. Merged with ENG-STD-007 (retired 13 Dec 2026), which supplied the entry conditions. K60 counts mission outcomes and Q18-2 limits missions to one a day with measurement before and after; this rule adds the entry condition for research-sourced items. K348 gives the share of research-sourced backlog items with a validated record.'
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/memory/research/**
+    - harness/engineering/backlog/*.yaml (proposed)
+    - harness/backlog.csv
+    artifacts:
+    - queue intake report
+  exclusions:
+  - backlog items that come from a failed rule, a defect or an owner decision
+  - critical blockers found by audits, which follow the existing triage path
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: null
+    formula: backlog items with source research whose memory record is missing, not VALIDATED, or validated by its author or by an AI
+    denominator: none (absolute count)
+    unit: count
+  verification:
+    method: static_check
+    tool: backlog and memory cross-check in the registry tool (to add)
+    tool_version: Python 3, PyYAML 6.0.3
+    license: MIT
+    command: python3 tools/engineering_registry.py intake harness/engineering (to add)
+    fixture: 'three items: validated by a person, validated by the author, not validated'
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: none
+    baseline_required: false
+    note: Zero-tolerance intake property; it sets no engineering value.
+  evidence:
+    level: L1
+    validation_layer: V1
+    artifact: 'intake report: item, record, status, validator'
+  cadence: weekly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The item is refused by the queue and stays a research record; the report names what is missing.
+  exception:
+    allowed: false
+    approver: null
+    max_days: null
+  rollback: Remove the intake check; items then enter by human triage only.
+  notes: 'From ENG-STD-007: the existing budget and the limit of one mission a day are kept; the research mission produces records, not PRs. No research-sourced item exists yet (harness/backlog.csv at .github b3002a1 has no such source value).'
+- id: ENG-KM-005
+  record_type: proposed
+  title: Every revert and every defect that escaped a proof has a root-cause record
+  statement: 'Each revert on a default branch and each defect found after a change passed its checks gets one root-cause record: what failed, why the checks did not catch it, the failure mode, and the test or rule that now covers it. The record links the reverted commit and the fixing PR.'
+  domain: documentation
+  class: warning
+  severity: major
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S13
+    revision: 0.2 of 13 Dec 2026
+    location: Store failure modes, root-cause analyses, lessons
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d
+    location: Q18-3 (every revert records its cause), Q18-4 (defect with the test that now covers it), D.1 (defects that escaped a proof)
+  crosswalk:
+    relation: refines
+    existing_ids:
+    - Q18-3
+    - Q18-4
+    - K59
+    companion_refs:
+    - S13
+    note: Q18-3 and Q18-4 ask for the cause and the covering test; this rule gives them one record type and a place, so K59 has a denominator that can be audited.
+  scope:
+    repos:
+    - .github
+    - openamr-platform-sw
+    - openamr-upperbody-sw
+    - openamrobot-interfaces
+    - openamr-platform-fw
+    - openamrobot-ui
+    - openamrobot-manifest
+    - openamrobot-release
+    - openamrobot-docs
+    - openamrobot-embodied-ai
+    - openamrobot-manipulation
+    paths:
+    - harness/engineering/memory/rca/**
+    artifacts:
+    - revert list with record links
+  exclusions:
+  - reverts of documentation typos
+  - reverts inside an unmerged PR branch
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: null
+    formula: reverts on default branches in the window without a linked root-cause record
+    denominator: reverts on default branches in the window
+    unit: count
+  verification:
+    method: analysis
+    tool: git log and GitHub REST API (GET)
+    tool_version: git 2.x; REST API version 2022-11-28
+    license: GPL-2.0 (git)
+    command: git log origin/main --since=30.days --grep='^Revert' --format='%H %s' in each repository; match against the rca index
+    fixture: default branches of the scoped repositories, full history
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: 'NOT_MEASURED: the review clones are depth 1, so reverts of the last 30 days were not counted.'
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: 'table: revert commit, repository, record ID or missing'
+  cadence: weekly
+  owner: software-lead
+  steward_actions:
+  - measure
+  - report
+  - open_issue
+  fix_tier: A
+  failure_disposition: One issue per revert without a record, assigned to the code owner of the reverted change; the Steward may draft the record from the PR thread for a person to accept.
+  exception:
+    allowed: true
+    approver: software-lead
+    max_days: 14
+  rollback: Stop the scan; Q18-3 remains a reviewer duty.
+- id: ENG-KM-006
+  record_type: proposed
+  title: Rejected solutions and anti-patterns are kept and consulted before a new proposal
+  statement: A rejected mission, a rejected design option and a recorded anti-pattern stay in the engineering memory with the reason and the evidence. Before the improvement loop proposes a change, the duplicate check also searches these records; a proposal that repeats a rejected one must cite the record and say what changed.
+  domain: documentation
+  class: warning
+  severity: minor
+  status: PROPOSED
+  approval:
+    status: PROPOSED
+    ref: none
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S13
+    revision: 0.2 of 13 Dec 2026
+    location: Store patterns, anti-patterns, validated/rejected solutions
+  - ref: STEWARD/plan/12_quality_standards.md
+    revision: 6 Dec 2026 package, md5 a40aa3f7bacc56ca79c8173b8046455d
+    location: 'Part D.5 monthly review: rejected missions and why; K60'
+  crosswalk:
+    relation: extends
+    existing_ids:
+    - K60
+    - Q18-2
+    companion_refs:
+    - S13
+    - P7
+    note: K60 counts rejected missions; the reasons are not kept anywhere searchable today.
+  scope:
+    repos:
+    - .github
+    paths:
+    - harness/engineering/memory/rejected/**
+    - harness/engineering/memory/anti-patterns/**
+    artifacts:
+    - duplicate-check log of each proposal
+  exclusions:
+  - rejections for formal reasons only (wrong template, missing sign-off)
+  applicability:
+    variants:
+    - all
+    stages:
+    - weekly
+  measurement:
+    metric: K129
+    formula: proposals later rejected with the reason already tried or already rejected
+    denominator: proposals in the window
+    unit: '%'
+  verification:
+    method: review
+    tool: memory index search by repository, path and rule ID; reviewer confirms
+    tool_version: registry tool (to add)
+    license: project licence
+    command: python3 tools/engineering_registry.py search --repo <repo> --path <glob> --rule <id> (to add)
+    fixture: memory index and the open proposals of the week
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: none
+    baseline_required: true
+    note: Baseline first; no mission has run yet, so no rejection exists.
+  evidence:
+    level: L0
+    validation_layer: n/a
+    artifact: search strings and hits stored in the proposal
+  cadence: weekly
+  owner: steward-owner
+  steward_actions:
+  - measure
+  - report
+  fix_tier: D
+  failure_disposition: The proposal is returned to the queue with the earlier record attached; a person decides whether it may proceed.
+  exception:
+    allowed: true
+    approver: steward-owner
+    max_days: 30
+  rollback: Drop the extra search; the duplicate check then covers issues, PRs and the backlog file only.

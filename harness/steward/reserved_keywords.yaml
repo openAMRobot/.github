@@ -1,0 +1,69 @@
+# Safety keywords: a changed line that matches one of these in a firmware, hardware or motion file
+# makes the pull request reserved for people even when no file name says safety. Python re,
+# case-insensitive, matched against added and removed lines of code and configuration files
+# (documentation files are not scanned). Source and tuning against the real files:
+# safety map of 5 Dec 2026. The electrical owner extends this list; the steward never edits it.
+schema_version: 1
+# Not scanned: documentation, images, and bulk machine-written files (CAD exchange formats, lock
+# files) whose lines are not hand-written logic. Lines longer than 1000 characters are skipped too.
+skip_suffixes: [".md", ".rst", ".txt", ".pdf", ".png", ".jpg", ".jpeg", ".svg", ".step", ".stp", ".stl", ".dxf",
+                ".igs", ".iges", ".obj", ".dae", ".lock", "package-lock.json", ".ipynb"]
+keywords:
+  - id: e-stop
+    pattern: "(?<![a-z])e[-_ ]?stop"
+  - id: emergency
+    pattern: "emergency"
+  - id: brake
+    pattern: "brak(e|es|ed|ing)\\b"
+  - id: contactor
+    pattern: "contactor|\\bK1\\b|\\bK2\\b|\\bKpre\\b|\\bKR\\b|pre-?charge"
+  - id: watchdog
+    pattern: "(?<!analog )(?<!window )(?<!independent )(?<!ram )(?<!calibration )(?<!mac )(?<!application )(?<!application_)(?<!adc )(?<!channel )(?<!channel y )(?<!programmable )(?<!receive )(?<!receive_)(?<!interrupt )(?<!rx_)(?<!eth )(?<!calib_)(?<!ram_)(?<!configram)(?<!programmable)(?<!eth_)(?<!->)(?<!conf\\.)(?<!state  )(?<!<)(?<!< )(?<!_i)(?<! i)watchdog(?!timeout|startvalue| timeout for| timeout \\*/| \\d on a single| disable \\*/| timer on rx)|\\bwdt_reset\\b"
+  - id: independent-watchdog
+    pattern: "independent[-_ ]watchdog|window[-_ ]watchdog|HAL_(IWDG|WWDG)_|\\bIWDG1?->|\\bhiwdg\\b|iwdg_(start|init|feed|refresh|reload)|(IWDG|WWDG)_MODULE_ENABLED|_IWDG_(PR|RELOAD|BUILD)\\b|OAMR_SAFETY_IWDG"
+  - id: motor-enable
+    pattern: "motor[-_ ]?enable|enable[-_ ]?motor|(?<![a-z])drive[-_ ]?enable|motion[-_ ]?enable|enable[-_ ]?outputs\\b|#\\s*(define|ifdef|ifndef|if|undef)[^\\n]*ENABLE_POWERED_DEBUG|-D\\s*ENABLE_POWERED_DEBUG"
+  - id: charge-inhibit
+    pattern: "charg(e|er|ing)[-_ ]?(inhibit|interlock|ack\\b|fault|cmd)|\\bQS1\\b"
+  - id: safe-torque-or-safe-state
+    pattern: "\\bSTO\\b|safe[-_ ]?torque|safe[-_ ]?state|safe[-_ ]?stop"
+  - id: controlword
+    pattern: "control[-_ ]?word|\\bCW_(SHUTDOWN|SWITCH_ON|ENABLE_OPERATION|DISABLE_VOLTAGE|FAULT_RESET|QUICK_STOP)"
+  - id: forbidden-object-index
+    pattern: "\\b0x(6040|605A|2010|2026|2030)[ul]*\\b|\\b(6040|605A|2000|2010|2026|2030)h\\b|(sdo|index|object)[^\\n]{0,40}\\b0x2000[ul]*\\b"
+  - id: quick-stop
+    pattern: "quick[-_ ]?stop"
+  - id: fault-reaction
+    pattern: "(?<![a-z])fault[-_ ]?reaction|(?<![a-z])fault[-_ ]?reset|(?<![a-z])auto(matic(ally)?)?[-_ ]?(recover|resume|restart)"
+  - id: cia402-state
+    pattern: "operation[-_ ]?enabled?|switch(ed)?[-_ ]?on[-_ ]?disabled|ready[-_ ]?to[-_ ]?switch[-_ ]?on|disable[-_ ]?voltage|OAMR_402_"
+  - id: nmt-command
+    pattern: "\\bnmt[-_ ]?(start|stop|reset|cs)|CO_NMT_CS_"
+  - id: stop-lock
+    pattern: "stop[-_ ]?lock|cmd_vel_stop|software[-_ ]?stop|stop[-_ ]?gate"
+  - id: permit
+    pattern: "(lift|base|drive|motion|move)[-_ ]?permit|permit[-_ ](provider|contract|logic|granted|denied|freshness|base|source)|PERMIT_[A-Z]|\\bpermit\\(|permit_(od|rx|flag|event|prev|calls|present|overridden)"
+  - id: inhibit
+    pattern: "(?<!tpdo_)(?<!tpdo )(?<!co_)inhibit(?!_100us)(?!_ms\\b)(?! time)"
+  - id: interlock
+    pattern: "interlock"
+  - id: safety-chain
+    pattern: "safety[-_ ]?(ok|chain|relay|io|i/o|path|logic|function|proposal|stub|hooks?)|\\bpnoz\\b|\\bY32\\b|XB4BS|ZBE-?102|OAMR_SAFETY_"
+  - id: reset-input
+    pattern: "reset[-_ ](input|button|hold|high|invalid|lamp|nc\\b|no2\\b)"
+  - id: command-timeout
+    pattern: "full[-_ ]?stop|cmd[-_ ]?stale|prev_cmd_time|cmd[-_ ]?timeout|command[-_ ]?(watchdog|fresh|timeout)|stale[-_ ]command|USE_STAY_CONNECTED"
+  - id: motor-pwm-limit
+    pattern: "MOTOR[1-4]_(PWM|IN_A|IN_B)\\b|PWM_LIMIT\\b|\\bPWM_(MAX|MIN)\\b|MOTOR_MAX_RPM|MAX_RPM_RATIO|USE_SHORT_BRAKE"
+  - id: open-loop
+    pattern: "openloop_(pwm|time|subscriber|msg)\\b|openloopCallback|\\bol_active\\b|(publisher|subscription)[^\\n]{0,80}openloop"
+  - id: zd-output
+    pattern: "zd_output_(enable|rearm|disable)|zd_backend_enable|disable_all\\b|APP_ZD_(DIR|PWM|OUTPUT)_|OAMR_ZD_DIR_(FWD|REV)|\\b(FWD|REV) ?/ ?DI[12]\\b|\\bBRK ?/ ?DI5\\b"
+  - id: lift-motion
+    pattern: "(?<![a-z])h[-_ ]?bridge|lift[-_ ]?motion|\\bhoming\\b|move_to_stop|end[-_ ]switch|(upper|lower)[-_ ]limit|LIFT_OP_(MOVE|START_HOMING|STOP)"
+  - id: speed-limit
+    pattern: "speed[-_ ]?ceiling|_CEILING_|motion[-_ ]?limits?|(max|limit)[-_ ]?(linear|angular|wheel)[-_a-z]*(vel|velocity|speed|mps|rps)\\b|\\bmax[-_ ]?(vel|velocity|speed)\\b"
+  - id: arm-state
+    pattern: "\\bSTOWED\\b|stowed[-_ ]or[-_ ]carry|carry[-_ ](speed|footprint|limit|pose|state)|arm[-_ ]?state[-_ ]?(limit|interlock)|ARM_(POSE_UNSAFE|STATUS_STALE|STATUS_MISSING|MOTION_ACTIVE|CONTROLLER_FAULT)|safe pose"
+  - id: bus-off-or-link-loss
+    pattern: "bus[-_ ]?off|heartbeat[-_ ]?(loss|lost|timeout)|link[-_ ]?loss"

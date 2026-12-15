@@ -1,0 +1,39 @@
+{
+  "intent": "Replace the renamed script name in the quick start and add a test that every script the page names exists. The change does that and nothing else.",
+  "scope_ok": true,
+  "findings": [
+    {
+      "id": "K1",
+      "severity": "minor",
+      "file": "tests/test_quickstart.py",
+      "line": 11,
+      "claim": "The test reads the page without naming an encoding.",
+      "quote": "(ROOT / \"docs\" / \"quickstart.md\").read_text()",
+      "why_it_matters": "On a runner with another default encoding the test can fail for a reason that is not the page.",
+      "fix_or_test": "Pass encoding=\"utf-8\" to read_text."
+    }
+  ],
+  "value_units": [
+    {
+      "id": "U1",
+      "kind": "documentation",
+      "summary": "The quick start names the script that exists.",
+      "where_now": "only-here",
+      "ref": "docs/quickstart.md",
+      "quote": "+Run `python3 tools/build_site.py` from the repository root."
+    },
+    {
+      "id": "U2",
+      "kind": "test",
+      "summary": "A test that fails when the quick start names a missing script.",
+      "where_now": "only-here",
+      "ref": "tests/test_quickstart.py",
+      "quote": "def test_every_named_script_exists(self):"
+    }
+  ],
+  "register_entries": [],
+  "depends_on": [],
+  "class_proposal": "current",
+  "action_proposal": "merge",
+  "question_for_a_person": ""
+}

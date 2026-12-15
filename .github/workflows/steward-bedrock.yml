@@ -1,0 +1,173 @@
+# Steward on Amazon Bedrock, in shadow: it decides and writes nothing to a repository.
+#   smoke      one bounded call per model
+#   first-run  the three-model review of a few items, under the first-run limit
+#   pilot      the same for more items, under the pilot limit
+# One ledger holds all three, so the first run is part of the pilot's total. first-run and pilot
+# read the open pull requests and issues (GET only), queue them, judge them and record what the
+# steward would have done (tools/steward_shadow.py). Started by hand only; no
+# schedule until the owner of harness/policy.yaml adds one.
+#
+# Identity: GitHub OIDC -> AWS role (vars.AWS_ROLE_ARN). The role's trust policy
+# allows only repo:openAMRobot/.github:environment:autopilot-models with audience
+# sts.amazonaws.com. Its permission is bedrock:InvokeModel on the three configured
+# profiles; Converse uses the same permission. STILL NEEDED: s3:GetObject and
+# s3:PutObject on the one ledger object, and s3:ListBucket on its bucket (without it S3
+# answers "access denied" for a missing object). No access keys.
+# The publisher GitHub App is NOT used here: this workflow writes nothing to GitHub
+# except its job summary and an artifact.
+#
+# Environment "autopilot-models":
+#   set:     AWS_ROLE_ARN, AWS_REGION, STEWARD_MODEL_KIMI, STEWARD_MODEL_GPTOSS,
+#            STEWARD_MODEL_CLAUDE, STEWARD_FIRST_RUN_CAP_USD, STEWARD_PILOT_CAP_USD
+#   missing: STEWARD_PRICES_JSON  {"kimi": {"input_per_mtok": x, "output_per_mtok": y,
+#              "cache_read_per_mtok": r, "cache_write_per_mtok": w}, "gptoss": {...}, "claude": {...}}
+#            STEWARD_LEDGER_S3    s3://<bucket>/<key> of the one spending ledger
+#            secret STEWARD_BLOCKED_TERMS: confidential names, one per line. Text that holds one is
+#              never sent. first-run and pilot refuse to start without it.
+#            AUTOPILOT_ENABLED "true", together with HARNESS_ENABLED: the stop for the steward
+# The ledger is made once, by hand, with `steward_budget.py create --already-spent 0`. This
+# workflow never makes one: a lost ledger must stop the pilot, not start its budget again.
+name: Steward Bedrock
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: smoke, first-run or pilot
+        required: true
+        default: smoke
+      repositories:
+        description: first-run and pilot - comma-separated names. The workflow token allows 1000 reads an hour, so take a few
+        required: false
+        default: openamrobot-docs,openamrobot-interfaces,openamrobot-manipulation
+      items:
+        description: first-run and pilot - judge at most this many items, 1 to 25 (the first run at most 5)
+        required: false
+        default: "5"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash            # with pipefail: a failed command before "| tee" fails the step
+
+concurrency:
+  group: steward-bedrock   # one runner at a time on top of the ledger's own CAS
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    environment: autopilot-models
+    permissions:
+      contents: read
+      id-token: write      # OIDC to AWS only
+      actions: read        # download the records of earlier runs
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STEWARD_MODEL_KIMI: ${{ vars.STEWARD_MODEL_KIMI }}
+      STEWARD_MODEL_GPTOSS: ${{ vars.STEWARD_MODEL_GPTOSS }}
+      STEWARD_MODEL_CLAUDE: ${{ vars.STEWARD_MODEL_CLAUDE }}
+      STEWARD_PRICES_JSON: ${{ vars.STEWARD_PRICES_JSON }}
+      STEWARD_BUDGET_CAP: ${{ inputs.mode == 'pilot' && vars.STEWARD_PILOT_CAP_USD || vars.STEWARD_FIRST_RUN_CAP_USD }}
+      STEWARD_LEDGER_S3: ${{ vars.STEWARD_LEDGER_S3 }}
+      MODE: ${{ inputs.mode }}
+      REPOSITORIES: ${{ inputs.repositories }}
+      ITEMS: ${{ inputs.items }}
+      HARNESS_ENABLED: ${{ vars.HARNESS_ENABLED }}
+      AUTOPILOT_ENABLED: ${{ vars.AUTOPILOT_ENABLED }}
+      AUTOPILOT_STOP_REPOS: ${{ vars.AUTOPILOT_STOP_REPOS }}
+    steps:
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse before any credential when the budget is not configured
+        run: |
+          set -euo pipefail
+          for v in AWS_REGION STEWARD_BUDGET_CAP STEWARD_PRICES_JSON STEWARD_LEDGER_S3; do
+            [ -n "${!v:-}" ] || { echo "::error::$v is not set in environment autopilot-models"; exit 2; }
+          done
+          case "$MODE" in smoke|first-run|pilot) ;; *) echo "::error::mode must be smoke, first-run or pilot"; exit 2;; esac
+      - name: Refuse before any credential when a switch or an input is missing
+        if: inputs.mode != 'smoke'
+        env:
+          STEWARD_BLOCKED_TERMS: ${{ secrets.STEWARD_BLOCKED_TERMS }}
+        run: |
+          set -euo pipefail
+          for v in HARNESS_ENABLED AUTOPILOT_ENABLED; do
+            [ "${!v:-}" = true ] || { echo "::error::$v is not true"; exit 2; }
+          done
+          [ -n "${STEWARD_BLOCKED_TERMS:-}" ] || { echo "::error::secret STEWARD_BLOCKED_TERMS is not set"; exit 2; }
+          [[ "${REPOSITORIES:-}" =~ ^[A-Za-z0-9._,-]+$ ]] || { echo "::error::repositories must be comma-separated names"; exit 2; }
+          most=5; [ "$MODE" = pilot ] && most=25
+          [[ "${ITEMS:-}" =~ ^[0-9]{1,2}$ ]] && [ "$ITEMS" -ge 1 ] && [ "$ITEMS" -le "$most" ] \
+            || { echo "::error::items must be 1 to $most in mode $MODE"; exit 2; }
+      - run: python3 -m pip install --user 'PyYAML==6.0.2' 'boto3==1.44.23'
+      - name: Records of earlier runs
+        if: inputs.mode != 'smoke'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous"
+          # Only runs of this repository itself: a fork may upload an artifact of the same name.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=steward-shadow-records&per_page=100" \
+            --jq '.artifacts[] | select((.expired | not) and .workflow_run.repository_id == .workflow_run.head_repository_id
+                  and .workflow_run.head_branch == "main") | .workflow_run.id' | sort -u > "$RUNNER_TEMP/runs"
+          while read -r run; do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n steward-shadow-records -D "$RUNNER_TEMP/previous/$run" < /dev/null
+          done < "$RUNNER_TEMP/runs"
+      - name: Read the open items and choose
+        if: inputs.mode != 'smoke'
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tools/steward_inventory.py --out "$RUNNER_TEMP/steward" --repos "$REPOSITORIES" --previous "$RUNNER_TEMP/previous"
+          python3 tools/steward_context.py --inventory "$RUNNER_TEMP/steward/inventory.json" --clones "$RUNNER_TEMP/clones" \
+            --out "$RUNNER_TEMP/steward/context" --repos "$REPOSITORIES"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: steward-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 3600
+      - name: Ledger before
+        run: python3 tools/steward_budget.py status | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Smoke
+        if: inputs.mode == 'smoke'
+        run: python3 tools/steward_run.py smoke --evidence "$RUNNER_TEMP/steward/evidence.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: First run or pilot
+        if: inputs.mode != 'smoke'
+        timeout-minutes: 45          # less than the one hour the AWS session lasts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          STEWARD_BLOCKED_TERMS: ${{ secrets.STEWARD_BLOCKED_TERMS }}
+        run: |
+          set -euo pipefail
+          python3 tools/steward_shadow.py --run "$RUNNER_TEMP/steward" --clones "$RUNNER_TEMP/clones" --limit "$ITEMS" --minutes 30
+          cat "$RUNNER_TEMP/steward/shadow_report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Ledger after
+        if: always()
+        run: python3 tools/steward_budget.py status | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && inputs.mode != 'smoke'
+        with:
+          name: steward-shadow-records
+          path: ${{ runner.temp }}/steward/records/
+          if-no-files-found: ignore
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: steward-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/steward/
+          if-no-files-found: warn
+          retention-days: 90

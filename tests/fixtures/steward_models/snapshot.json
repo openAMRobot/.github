@@ -1,0 +1,135 @@
+{
+  "repository": "openamrobot-docs",
+  "kind": "pr",
+  "number": 12,
+  "head_sha": "3f9c2b7a1d4e5f60718293a4b5c6d7e8f9012345",
+  "base_ref": "main",
+  "default_sha": "9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a291807",
+  "created_at": "2026-11-14T09:30:00Z",
+  "age_days": 21.4,
+  "tier": "B",
+  "draft": false,
+  "fork": true,
+  "title": "Quick start: name the script that exists",
+  "body": "The quick start still names tools/make_site.py. The script was renamed.\n\n## Decisions impact\nNone.\n\n## Tests\nAdds tests/test_quickstart.py.",
+  "labels": [
+    "documentation"
+  ],
+  "linked_issues": [
+    9
+  ],
+  "diff": "diff --git a/docs/quickstart.md b/docs/quickstart.md\nindex 1a2b3c4..5d6e7f8 100644\n--- a/docs/quickstart.md\n+++ b/docs/quickstart.md\n@@ -10,7 +10,7 @@ Install the tools first.\n \n ## Build the site\n \n-Run `python3 tools/make_site.py` from the repository root.\n+Run `python3 tools/build_site.py` from the repository root.\n \n The pages are written to `site/`.\n \ndiff --git a/tests/test_quickstart.py b/tests/test_quickstart.py\nnew file mode 100644\nindex 0000000..9a8b7c6\n--- /dev/null\n+++ b/tests/test_quickstart.py\n@@ -0,0 +1,12 @@\n+\"\"\"The quick start names only scripts that exist.\"\"\"\n+import re\n+import unittest\n+from pathlib import Path\n+\n+ROOT = Path(__file__).resolve().parents[1]\n+\n+\n+class QuickStart(unittest.TestCase):\n+    def test_every_named_script_exists(self):\n+        for name in re.findall(r\"tools/\\w+\\.py\", (ROOT / \"docs\" / \"quickstart.md\").read_text()):\n+            self.assertTrue((ROOT / name).is_file(), name)\n",
+  "files": [
+    {
+      "path": "docs/quickstart.md",
+      "status": "M",
+      "tier": "A"
+    },
+    {
+      "path": "tests/test_quickstart.py",
+      "status": "A",
+      "tier": "A"
+    }
+  ],
+  "thread": [
+    {
+      "author": "docs-maintainer",
+      "author_is_bot": false,
+      "created_at": "2026-11-15T08:00:00Z",
+      "body": "The script was renamed to tools/build_site.py in pull request 7.\nPlease add a test that fails when a named script is missing."
+    },
+    {
+      "author": "example-ci[bot]",
+      "author_is_bot": true,
+      "created_at": "2026-11-15T08:05:00Z",
+      "body": "All checks have passed."
+    }
+  ],
+  "checks": [
+    {
+      "name": "verify",
+      "conclusion": "success"
+    },
+    {
+      "name": "links",
+      "conclusion": "success"
+    }
+  ],
+  "statuses": {
+    "DCO": "success"
+  },
+  "staleness": {
+    "head_sha": "3f9c2b7a1d4e5f60718293a4b5c6d7e8f9012345",
+    "default_sha": "9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a291807",
+    "applies": "clean",
+    "net_change": true,
+    "landed": "none",
+    "gone": [],
+    "stacked": false
+  },
+  "direction": {
+    "later_commits_on_files": [],
+    "deleted_on_default": [
+      "tools/make_site.py"
+    ],
+    "readded_removed_lines": []
+  },
+  "proof": {
+    "head_sha": "3f9c2b7a1d4e5f60718293a4b5c6d7e8f9012345",
+    "default_sha": "9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a291807",
+    "default": {
+      "result": "PASS",
+      "tests_executed": 40
+    },
+    "merged": {
+      "result": "PASS",
+      "tests_executed": 41
+    }
+  },
+  "decisions": {
+    "touched": {},
+    "findings_on_head": [],
+    "disputed": []
+  },
+  "context": {
+    "merged_last_30_days": [
+      "7 Rename tools/make_site.py to tools/build_site.py"
+    ],
+    "active_areas": [
+      "docs/",
+      "tools/"
+    ],
+    "default_branch_ci": "green",
+    "flaky_tests": [],
+    "open_work": [
+      "12 Quick start: name the script that exists"
+    ]
+  },
+  "rule_card": {
+    "domain": "documentation",
+    "checks": [
+      "every documented command runs",
+      "links work",
+      "public material carries no internal links, prices or private names"
+    ],
+    "never": [
+      "present a fixture or a simulation as physical acceptance"
+    ],
+    "reviewer_questions": [
+      "Does every command in the changed pages exist in the repository?"
+    ],
+    "direction": [
+      "tools/make_site.py was renamed to tools/build_site.py"
+    ]
+  },
+  "related": [
+    {
+      "number": 7,
+      "title": "Rename tools/make_site.py to tools/build_site.py",
+      "state": "merged",
+      "overlap": [
+        "docs/quickstart.md"
+      ]
+    }
+  ]
+}

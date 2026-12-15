@@ -1,0 +1,884 @@
+schema_version: 1
+kind: metrics
+title: Proposed metrics, domain group FW
+status: 'PROPOSED. Data only: nothing in this file is armed, enforced, scheduled or installed.'
+source:
+  package: OpenAMRobot_Engineering_Steward_2.0_Review_2026-12-13
+  file: metrics/FW.yaml
+  sha256: a4436803f0d159e2b36410b5f67ed51e6480554580caa268766e661baf473a5b
+count: 20
+records:
+- id: K200
+  record_type: proposed
+  name: Firmware memory use per linker region
+  domain: firmware
+  definition: Share of each linker memory region used by a release image, per preset.
+  formula: used_bytes / region_length
+  denominator: region LENGTH in the linker script
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: linker --print-memory-usage table in the CI build log; map file
+  tool: arm-none-eabi-ld, arm-none-eabi-size
+  command: cmake --build --preset <preset> 2>&1 | grep -A9 'Memory region'
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 'zltech_canopen-micro-ROS-Release: FLASH 21.05, DTCMRAM 84.42, RAM_D1 0.00; zltech_canopen-Release: FLASH 7.46, DTCMRAM 16.02; main Release (0e66397): FLASH 1.96, DTCMRAM 4.89'
+    date: '2026-12-04'
+    revision: 'openamr-platform-fw PR #88 ccabdd1f299a392f6dba36ea52b4aa5f8d0478b3 (CI jobs 145361626705 and 145361626717); main build of 22 Nov 2026, job 137332691604'
+    method: read from the GitHub Actions job logs on 13 Dec 2026; not rebuilt (no Arm toolchain in the sandbox)
+    measured_by: GitHub Actions, read by the FW specialist
+  thresholds:
+    minimum: null
+    target: 80
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: '80 % per region is a candidate; DTCMRAM of the micro-ROS image is above it. Upper-body CTL-017 image: NOT_MEASURED (no CI build).'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: RAM/flash <=80%; Linker map
+  linked_rules:
+  - ENG-FW-001
+  companion_refs:
+  - S7
+  - PT
+  tool_version: binutils 2.42
+  notes: Refines K12 by naming the denominator per region. K12 stays the budget indicator.
+- id: K201
+  record_type: proposed
+  name: Static worst-case depth of the main stack
+  domain: firmware
+  definition: Deepest call chain on the main stack, thread mode plus worst interrupt nesting, from compiler stack-usage data.
+  formula: worst_case_depth_bytes / reserved_stack_bytes
+  denominator: reserved stack size (_Min_Stack_Size, 4096 bytes on the H723 heads read)
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: .su files and the call graph of the release build
+  tool: GCC -fstack-usage, puncover
+  command: python3 -m puncover --elf_file build/<preset>/OpenAMRobot.elf --build_dir build/<preset>
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+    method: the .su files are produced by the build but not kept; no Arm toolchain in the sandbox
+  thresholds:
+    minimum: null
+    target: 75
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: candidate; applies to the single main stack because no head uses an RTOS
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: per-task stack <=75%
+  linked_rules:
+  - ENG-FW-002
+  companion_refs:
+  - S7
+  - PT
+- id: K202
+  record_type: proposed
+  name: Stack high-water mark on the target
+  domain: firmware
+  definition: Largest observed use of each stack after the bench scenarios.
+  formula: (reserved - untouched pattern bytes) / reserved
+  denominator: reserved stack size
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_release
+  data_source: bench record
+  tool: pattern fill read by debugger or diagnostics line
+  command: see ENG-FW-003
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+    method: needs a bench session run by a person
+  thresholds:
+    minimum: null
+    target: 75
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: candidate
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: stack watermark
+  linked_rules:
+  - ENG-FW-003
+  companion_refs:
+  - S7
+- id: K203
+  record_type: proposed
+  name: Control tick overruns and longest tick
+  domain: firmware
+  definition: Count of control ticks that started later than two periods, and the longest tick execution time as a share of the period, per scenario.
+  formula: tick_overruns; max_tick_us / tick_period_us
+  denominator: tick period (20 000 us)
+  unit: count; %
+  direction: lower_is_better
+  aggregation: per_release
+  data_source: firmware counters counters.tick_overruns and counters.max_tick_us (app_drive.c)
+  tool: diagnostics UART or I8 status
+  command: read after each scenario of SK-FW-06
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+    method: target-only counters; never read in this review
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: zero overruns is the candidate; no execution-time budget is recorded anywhere
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Zero critical deadline misses in defined tests; timing
+  linked_rules:
+  - ENG-FW-004
+  companion_refs:
+  - S7
+  notes: Supplies the firmware part of K28.
+- id: K204
+  record_type: proposed
+  name: Main-loop processor load
+  domain: firmware
+  definition: Busy share of the bare-metal main loop including interrupts, on the target.
+  formula: busy_cycles / elapsed_cycles
+  denominator: DWT cycles in the window (mean 60 s, peak 1 s)
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_release
+  data_source: load counter (to be added) on the diagnostics line
+  tool: DWT cycle counter
+  command: see ENG-FW-005
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+    method: no load counter exists in the code read
+  thresholds:
+    minimum: null
+    target: 70
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: candidate mean; worst-case tick time governs
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Candidate CPU <=70%
+  linked_rules:
+  - ENG-FW-005
+  companion_refs:
+  - S7
+  - PT
+- id: K205
+  record_type: proposed
+  name: Computed CAN bus load
+  domain: firmware
+  definition: Bus load implied by the periodic frame set in code with worst-case bit stuffing, per bus.
+  formula: sum((47 + 8n + floor((34 + 8n - 1)/4)) * rate_hz) / bit_rate
+  denominator: bit rate of the bus (500 000 bit/s)
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: pinned PDO table, CTL-017 OD defaults, tick constants
+  tool: own script (to be written); computed by hand in this review
+  command: python3 tools/ci/can_load.py --bus can1 --bus can3
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 'CAN1 Option A: 4.93 steady state, 7.63 with one SDO request and response per 20 ms tick; CAN3 lift: 0.97 steady, 5.83 bound at the 10 ms inhibit time'
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34; openamr-upperbody-fw PR #22 176d0e18dd563d22852c7860ea0147cb76500459'
+    method: hand calculation from zlac_pinned_table.c (RPDO1, TPDO0, TPDO1 8 bytes and TPDO2 2 bytes at 50 Hz, heartbeat 1 byte at 10 Hz) and board_config.h (TPDO1, TPDO2 8 bytes, two heartbeats, RPDO1 3 bytes at 10 Hz); all periods are proposals, not approved values
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: null
+    target: 50
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 50 % mean and 70 % peak are candidates and do not bind at these loads
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: CAN mean <=50% peak <=70%
+  linked_rules:
+  - ENG-FW-006
+  companion_refs:
+  - S7
+  - PT
+- id: K206
+  record_type: proposed
+  name: Measured CAN bus load on the bench
+  domain: firmware
+  definition: Mean and peak bus load observed on the physical bus.
+  formula: stuffed bits observed / (window * bit rate)
+  denominator: window length times bit rate; mean over 60 s, peak over a sliding 100 ms
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_release
+  data_source: candump log from a listen-only adapter
+  tool: can-utils canbusload
+  command: canbusload can0@500000 -r -t -b -c
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+    method: needs the bench
+  thresholds:
+    minimum: null
+    target: 50
+    advanced: 70
+    basis: companion_candidate
+    baseline_required: true
+    note: target = mean candidate, advanced field holds the peak candidate 70
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: define windows
+  linked_rules:
+  - ENG-FW-007
+  companion_refs:
+  - S7
+  - PT
+  tool_version: can-utils 2023.03
+- id: K207
+  record_type: proposed
+  name: CAN worst-case response time against the deadline
+  domain: firmware
+  definition: Largest ratio of computed worst-case response time to the consumer timeout over the critical frames.
+  formula: max(wcrt_frame / deadline_frame)
+  denominator: consumer timeout approved for each frame
+  unit: '%'
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: frame table of K205 plus identifiers and deadlines
+  tool: own response-time script (to be written)
+  command: python3 tools/ci/can_wcrt.py --frames can_load.json
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+    method: deadlines are open owner rulings
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: at or below 100 % once the deadlines are ruled
+  class: research_target
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: worst-case timing analysis governs
+  linked_rules:
+  - ENG-FW-007
+  companion_refs:
+  - S7
+- id: K208
+  record_type: proposed
+  name: Host line coverage of portable firmware
+  domain: firmware
+  definition: Executed share of executable lines in C files under firmware/, files without tests counted.
+  formula: executed_lines / executable_lines
+  denominator: executable lines of all firmware/ C files
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: gcov data of all tests/host projects
+  tool: gcc --coverage, gcovr
+  command: gcovr -r . --json coverage.json --filter firmware/
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: '90.85 for the drive_core module only (481 lines, its own three test programs). Whole tree: NOT_MEASURED'
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34'
+    method: gcc 14.2 --coverage -O0 with the include paths of tests/host/drive_core/CMakeLists.txt, then gcov -b -c; cmake is not installed in the sandbox, so the documented runner was not used
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: null
+    target: 85
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 85 % candidate; Q05-2 names 80 % for changed lines; the owner picks one
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Host line coverage >=85%
+  linked_rules:
+  - ENG-FW-016
+  companion_refs:
+  - S7
+  notes: Module split of K14 for firmware.
+- id: K209
+  record_type: proposed
+  name: Branch coverage of the critical state machines
+  domain: firmware
+  definition: Share of branches taken at least once in each listed state-machine file.
+  formula: branches_taken / branches (gcov -b -c)
+  denominator: branches reported by gcov per file
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: gcov data
+  tool: gcc --coverage, gcov
+  command: gcov -b -c <file>.gcda
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: zlac_backend.c 74.81 (659 branches; lines 88.43 of 830) from test_zlac_backend and test_zlac_config_seq; drive_control.c 72.09 (172 branches; lines 88.71 of 248) and motion_limits.c 70.19 (104) from the drive_core suite
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34'
+    method: gcc 14.2 --coverage -O0, gcov -b -c, 13 Dec 2026; all five test programs passed (75 cases)
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: null
+    target: 90
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: 90 % candidate, not met; set after the owner reviews the uncovered branches
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: critical state-machine branch >=90%
+  linked_rules:
+  - ENG-FW-015
+  companion_refs:
+  - S7
+- id: K210
+  record_type: proposed
+  name: Documented fault reactions and transitions with a test
+  domain: firmware
+  definition: Share of rows of the fault and transition table that have a passing test at the level the row requires.
+  formula: rows_with_passing_test / rows
+  denominator: rows of the fault and transition table
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: fault_transition_table.yaml, CTest and pytest results
+  tool: own map check (to be written)
+  command: python3 tools/ci/check_transition_coverage.py
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+    method: the table does not exist
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: companion_candidate
+    baseline_required: true
+    note: candidate
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: explicit fault/transition coverage
+  linked_rules:
+  - ENG-FW-012
+  - ENG-FW-013
+  companion_refs:
+  - S7
+  notes: Firmware split of K23.
+- id: K211
+  record_type: proposed
+  name: Unapproved changes of safety constants or protected assertions
+  domain: firmware
+  definition: PRs that change an inventoried safety constant or loosen a protected test without a safety proposal and two human approvals.
+  formula: count per period
+  denominator: PRs touching inventoried files
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: safety_constants.yaml inventory, PR diffs, review records
+  tool: clang AST dump, own comparison script
+  command: python3 tools/ci/check_safety_constants.py --base origin/main --head HEAD
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+    method: no inventory exists
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: zero tolerance
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: safety gate input; never averaged into an index
+  owner: safety-approvers
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: no test or constant weakened (task statement); FW-11
+  linked_rules:
+  - ENG-FW-010
+  companion_refs:
+  - S7
+- id: K212
+  record_type: proposed
+  name: Safety-relevant firmware files covered by a protected path
+  domain: firmware
+  definition: Share of safety-relevant source files that match a safety_paths glob or a rule-card protected path.
+  formula: matched_files / safety_relevant_files
+  denominator: files of the safety-constant inventory
+  unit: '%'
+  direction: higher_is_better
+  aggregation: org
+  data_source: maintainers.yaml, rule card, git ls-files of both firmware repositories
+  tool: harness matches()
+  command: python3 tools/check_safety_path_coverage.py
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: '2.5 as a proxy: 1 of 40 source files that hold timeout, inhibit, limit, NMT or bus-off constants matches the nine globs on .github main (drive_safety_hooks.h). All files: 5 of 339 (platform-fw PR #94), 0 of 74 (upperbody-fw PR #22); with the PR #106 globs 7 and 2'
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34; openamr-upperbody-fw PR #22 176d0e18dd563d22852c7860ea0147cb76500459; .github b3002a1 and PR #106 cff1c27'
+    method: git ls-files without Drivers, Python fnmatch per glob; keyword list TIMEOUT_MS, timeout_us, inhibit, max_linear, decel, bus_off, NMT
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: precondition for moving firmware out of tier C
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: safety gate input
+  owner: safety-approvers
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: openAMRobot/.github maintainers.yaml
+    revision: b3002a1
+    location: safety_paths, lines 75 to 84
+  linked_rules:
+  - ENG-FW-011
+  companion_refs:
+  - S7
+  notes: 'Denominator scope: the 40 .c and .h files under firmware/ and boards/stm32/OpenAMRobot/App.'
+- id: K213
+  record_type: proposed
+  name: Open static-analysis findings in project firmware
+  domain: firmware
+  definition: Findings without a reasoned suppression, per tool, and the number of project C files outside the analysed set.
+  formula: count
+  denominator: project C files analysed
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: cppcheck XML, analyzer reports
+  tool: cppcheck, GCC -fanalyzer, clang-tidy
+  command: see ENG-FW-018
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+    method: cppcheck and clang-tidy are not installed in the sandbox; CI enforces zero cppcheck findings on firmware/ and tests/host only
+  thresholds:
+    minimum: null
+    target: 0
+    advanced: null
+    basis: upstream_practice
+    baseline_required: true
+    note: zero on the enforced scope
+  class: warning
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: static analysis; zero unexplained warnings
+  linked_rules:
+  - ENG-FW-018
+  - ENG-FW-019
+  companion_refs:
+  - S7
+- id: K214
+  record_type: proposed
+  name: Project firmware functions above complexity 15
+  domain: firmware
+  definition: Functions of firmware/ and boards/**/App with cyclomatic complexity above 15; also above 10 and the maximum.
+  formula: count
+  denominator: project firmware functions
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: lizard CSV
+  tool: lizard
+  command: lizard --csv firmware boards/stm32/OpenAMRobot/App
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: 'firmware/: 23 above 15, 60 above 10, max 32, 386 functions. boards App and Core: 8 above 15, 18 above 10, max 30, 222 functions. main 1bf2df3 (Core, tests, tools): 3 above 15, 9 above 10, max 40 (a Python tool)'
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34; main 1bf2df3'
+    method: lizard 1.26.1 --csv, 13 Dec 2026
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: 'ratchet: the count does not rise'
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S8
+    revision: 0.2 of 13 Dec 2026
+    location: complexity table
+  linked_rules:
+  - ENG-FW-025
+  companion_refs:
+  - S8
+  - PT
+  tool_version: 1.26.1
+- id: K215
+  record_type: proposed
+  name: Object dictionary and PDO parity differences
+  domain: firmware
+  definition: Entries that differ between the interface source and its consumers (documents, EDS, base constants, emulators).
+  formula: count
+  denominator: entries in the source object dictionary or pinned table
+  unit: count
+  direction: lower_is_better
+  aggregation: org
+  data_source: built OD dump, docs, EDS, lift_link.h, can_sil emulators
+  tool: od_dump, pytest drift tests
+  command: ctest od_docs_up_to_date; pytest tools/can_sil/tests/test_ctl017_od_drift.py
+  cadence: per_pr
+  baseline:
+    state: NOT_MEASURED
+    method: the in-repository checks need cmake and python-can, both missing in the sandbox; the cross-repository comparison does not exist
+  thresholds:
+    minimum: 0
+    target: 0
+    advanced: 0
+    basis: none
+    baseline_required: false
+    note: zero differences
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: correctness gate input
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: 'derived from the task: CANopen object dictionary and PDO parity'
+  linked_rules:
+  - ENG-FW-009
+  companion_refs:
+  - S7
+- id: K216
+  record_type: proposed
+  name: Open owner rulings in firmware configuration
+  domain: firmware
+  definition: Configuration values marked as awaiting the electrical owner (TODO([electrical-owner])) in firmware and board code.
+  formula: count of markers
+  denominator: none (absolute count)
+  unit: count
+  direction: lower_is_better
+  aggregation: per_repo
+  data_source: source tree
+  tool: grep
+  command: grep -rn 'TODO([electrical-owner])' firmware boards/stm32/OpenAMRobot/App | wc -l
+  cadence: weekly
+  baseline:
+    state: MEASURED
+    value: '48 in platform-fw PR #94 (firmware and App); 31 in upperbody-fw PR #22 (firmware)'
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34; openamr-upperbody-fw PR #22 176d0e18dd563d22852c7860ea0147cb76500459'
+    method: grep count, 13 Dec 2026
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: null
+    target: null
+    advanced: null
+    basis: measured_baseline
+    baseline_required: true
+    note: informational; a release needs zero open rulings on enabled functions (FW-07)
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: rule card FW-07
+    revision: 5 Dec 2026
+    location: Card 1 firmware
+  linked_rules:
+  - ENG-FW-010
+  - ENG-FW-012
+  companion_refs:
+  - S7
+  notes: 'Not a quality score of the owner: it measures how much of the configuration is still a proposal.'
+- id: K217
+  record_type: proposed
+  name: L2 suites run on the head with an identity record
+  domain: firmware
+  definition: Share of the defined SIL and Renode suites that ran on the current head and recorded image hash, machine description and tool version.
+  formula: suites_run_with_identity / suites_defined
+  denominator: 'suites defined: Renode boot, Renode telemetry, drive SIL, base micro-ROS SIL, can_sil vcan, CTL-017 vcan'
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: workflow runs and l2_evidence.json
+  tool: Renode, vcan, pytest
+  command: see ENG-FW-021
+  cadence: nightly
+  baseline:
+    state: MEASURED
+    value: 0 of 6 in CI
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34; main 1bf2df3; openamr-upperbody-fw PR #22 176d0e18dd563d22852c7860ea0147cb76500459'
+    method: 'read of every workflow file on those trees: no job starts Renode, vcan or the SIL nodes'
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: null
+    target: 100
+    advanced: null
+    basis: engineering_judgement
+    baseline_required: true
+    note: all defined suites run nightly
+  class: baseline_only
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: Renode where supported, SIL/HIL
+  linked_rules:
+  - ENG-FW-021
+  companion_refs:
+  - S7
+- id: K218
+  record_type: proposed
+  name: Physical claims with a matching bench record
+  domain: firmware
+  definition: Share of L3 or higher claims in a release that have a bench record whose image hash equals the CI artifact.
+  formula: claims_with_matching_record / claims
+  denominator: L3 or higher claims in the release record
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_release
+  data_source: bench records, SHA256SUMS of CI artifacts
+  tool: sha256sum, record schema check
+  command: see ENG-FW-022
+  cadence: per_release
+  baseline:
+    state: NOT_MEASURED
+    method: no release with a physical firmware claim exists; the 6 Dec 2026 no-output image states NOT RUN
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: every physical claim needs its record
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: release gate input
+  owner: electrical-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: No simulated evidence substituted for bench acceptance
+  linked_rules:
+  - ENG-FW-022
+  companion_refs:
+  - S7
+- id: K219
+  record_type: proposed
+  name: Host test projects with fatal sanitizers
+  domain: firmware
+  definition: Share of host test projects whose AddressSanitizer and UndefinedBehaviorSanitizer reports end the test with a failure.
+  formula: projects_with_fatal_sanitizers / host_test_projects
+  denominator: host test projects (CMake projects under tests/)
+  unit: '%'
+  direction: higher_is_better
+  aggregation: per_repo
+  data_source: CMake files and the runner
+  tool: grep, negative fixture
+  command: grep -L 'fno-sanitize-recover' tests/host/*/CMakeLists.txt
+  cadence: per_pr
+  baseline:
+    state: MEASURED
+    value: '53.3 (8 of 15) on platform-fw PR #94; 0 of 1 on main 1bf2df3'
+    date: '2026-12-13'
+    revision: 'openamr-platform-fw PR #94 a92813353f54bde4f80fbf633b902bb2512f8e34; main 1bf2df3'
+    method: grep of the CMake files and of tools/ci/run_host_tests.py (no UBSAN_OPTIONS), 13 Dec 2026
+    measured_by: FW specialist, review sandbox
+  thresholds:
+    minimum: 100
+    target: 100
+    advanced: 100
+    basis: none
+    baseline_required: false
+    note: all projects
+  class: gate_input
+  missing_data: NOT_MEASURED
+  eqi:
+    included: false
+    reason: no approved threshold yet; reported, not scored
+  owner: ci-owner
+  status: PROPOSED
+  registry_status: PROPOSED
+  enforcement: unarmed
+  source:
+  - ref: companion file S7
+    revision: 0.2 of 13 Dec 2026
+    location: zero undefined behavior, overflow defects
+  linked_rules:
+  - ENG-FW-017
+  companion_refs:
+  - S7

@@ -72,12 +72,18 @@ def is_test_path(path):
     return bool(TEST_PATH.search(path.replace("\\", "/")))
 
 
+def repository_paths(tier, repository):
+    """Globs that belong to a tier in one repository only (policy tiers.<T>.repository_paths)."""
+    return list((tier.get("repository_paths") or {}).get(repository, []) or [])
+
+
 def tier_of(path, repository, policy):
     """Tier of one changed path in one repository: D, C, A or B."""
     tiers = policy["tiers"]
-    if matches(path, tiers["D"].get("paths", []), broad=True):
+    if matches(path, tiers["D"].get("paths", []) + repository_paths(tiers["D"], repository), broad=True):
         return "D"
-    if repository in tiers["C"].get("repositories", []) or matches(path, tiers["C"].get("paths", []), broad=True):
+    if repository in tiers["C"].get("repositories", []) or matches(
+            path, tiers["C"].get("paths", []) + repository_paths(tiers["C"], repository), broad=True):
         return "C"
     if matches(path, tiers["A"].get("paths", [])) and not matches(path, policy.get("dependency_manifests", [])):
         return "A"
