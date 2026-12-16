@@ -90,6 +90,11 @@ class StewardSection(unittest.TestCase):
                          ("autopilot-models", "autopilot-publish"))
         self.assertEqual(models["reviewer"]["reasoning_effort"], "high")   # the model default is max
         self.assertEqual(models["reviewer"]["service_tier"], "standard")
+        # First run, 2026-12-16: with 8 000 tokens gpt-oss spent the whole answer on reasoning on all
+        # five items (no JSON), and Kimi on two. The limit holds reasoning and answer together.
+        self.assertEqual([models[role]["max_output_tokens"] for role in ("reviewer", "verifier", "judge")],
+                         [16000, 32000, 32000])
+        self.assertEqual(models["verifier"]["reasoning_effort"], "medium")
 
     def test_firmware_and_hardware_are_tier_c_and_every_repository_is_in_full_scope(self):
         # #106 at cff1c27: v3 is a proposal, so all four firmware and hardware repositories are tier C.

@@ -69,7 +69,8 @@ NOT_SENT = ("corpus",)                          # it repeats the other fields
 IDENTITY = ("repository", "kind", "number", "head_sha")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 EFFORT_FIELD = "output_config.effort"
-CHARS_PER_TOKEN = 4                             # the local estimate; no model here offers a token count call
+CHARS_PER_TOKEN = 2.5                           # the local estimate; no model here offers a token count call.
+                                                # The first run measured about 2.85 for code and technical text.
 VERIFIER_PACK_TOKENS = 90000                    # of the verifier's 128K context
 SLICE_LINES = 60
 REVIEW_MAX_FINDINGS = 15                        # "At most 15 findings" in the reviewer prompt
@@ -178,7 +179,7 @@ def snapshot_text(snapshot):
 
 
 def estimate_tokens(value):
-    """Tokens of a text or a request body, at 4 characters per token."""
+    """Tokens of a text or a request body, at CHARS_PER_TOKEN characters per token (on the high side)."""
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return math.ceil(len(text) / CHARS_PER_TOKEN)
 
