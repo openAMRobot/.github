@@ -326,7 +326,7 @@ class Requests(unittest.TestCase):
     def test_verifier_body_sends_no_response_format_unless_the_policy_says_so(self):
         _, body = sm.build_verifier_request(snapshot(), REVIEW, policy())
         self.assertEqual(set(body), {"messages", "max_tokens", "reasoning_effort"})
-        self.assertEqual((body["max_tokens"], body["reasoning_effort"]), (8000, "high"))
+        self.assertEqual((body["max_tokens"], body["reasoning_effort"]), (32000, "medium"))
         system, user = body["messages"][0]["content"], body["messages"][1]["content"]
         self.assertEqual(system, sm.system_prompt("verifier"))
         self.assertIn("EVIDENCE PACK", user)
@@ -339,7 +339,7 @@ class Requests(unittest.TestCase):
     def test_judge_body_has_no_temperature_the_verdict_schema_and_two_cache_checkpoints(self):
         _, body = sm.build_judge_request(snapshot(), REVIEW, VERIFICATION, policy())
         self.assertEqual(set(body), {"anthropic_version", "max_tokens", "system", "messages", "output_config"})
-        self.assertEqual((body["anthropic_version"], body["max_tokens"]), ("bedrock-2023-05-31", 16000))
+        self.assertEqual((body["anthropic_version"], body["max_tokens"]), ("bedrock-2023-05-31", 32000))
         text = json.dumps(body)
         for banned in ("temperature", "top_p", "top_k"):
             self.assertNotIn(f'"{banned}"', text)
@@ -521,7 +521,7 @@ class EvidencePack(unittest.TestCase):
         review = review_with([finding(n, f"src/f{n}.py", 30) for n in range(1, 16)])
         pack = sm.build_evidence_pack(snap, review)
         self.assertLessEqual(sm.estimate_tokens(sm.render_pack(pack)), 90000)
-        self.assertLessEqual(len(sm.render_pack(pack)), 90000 * 4)
+        self.assertLessEqual(len(sm.render_pack(pack)), 90000 * 2.5)
         self.assertTrue(pack["cut"])
         self.assertEqual(pack["cut"][0], "evidence for finding K15")             # the last entries go first
         self.assertNotIn("evidence for finding K1", pack["cut"])
@@ -546,10 +546,29 @@ class EvidencePack(unittest.TestCase):
         self.assertEqual(sm.VERIFIER_PACK_TOKENS, 90000)
         self.assertLessEqual(needed, verifier["context_tokens"])
 
+    def test_the_estimate_counts_at_least_as_many_tokens_as_the_first_run_measured(self):
+        # First run, 2026-12-16, openamrobot-docs #67: an evidence pack the old estimate (4 characters
+        # per token) put under 90 000 tokens reached gpt-oss as 128 023 tokens, its whole context, so
+        # the answer had no room. Code and technical text run near 2.85 characters per token.
+        self.assertLessEqual(sm.CHARS_PER_TOKEN, 2.5)
+        self.assertGreaterEqual(sm.estimate_tokens("x" * 360000), 128023)
+        self.assertEqual(sm.estimate_tokens("x" * 250), 100)
+
+    def test_a_pack_the_old_estimate_let_through_is_now_cut(self):
+        snap = snapshot(diff=long_diff(files=11, lines=60, width=500))         # about 340 000 characters of slices
+        review = review_with([finding(n, f"src/f{n}.py", 30) for n in range(1, 12)])
+        uncut = sm.build_evidence_pack(snap, review, limit_tokens=10 ** 9)
+        self.assertLess(len(sm.render_pack(uncut)), 90000 * 4)                 # under the old limit: sent whole
+        self.assertGreater(len(sm.render_pack(uncut)), 90000 * 2.5)
+        pack = sm.build_evidence_pack(snap, review)
+        self.assertTrue(pack["cut"])
+        self.assertLessEqual(len(sm.render_pack(pack)), 90000 * 2.5)
+        self.assertLessEqual(sm.estimate_tokens(sm.render_pack(pack)), sm.VERIFIER_PACK_TOKENS)
+
     def test_records_are_cut_after_the_slices_when_the_limit_is_very_small(self):
         review = review_with([finding(1, "docs/quickstart.md", 13)])
         size = sm.estimate_tokens(sm.render_pack(sm.build_evidence_pack(snapshot(), review)))
-        pack = sm.build_evidence_pack(snapshot(), review, limit_tokens=size - 150)
+        pack = sm.build_evidence_pack(snapshot(), review, limit_tokens=size - 240)     # about 600 characters less
         self.assertEqual(pack["cut"][0], "evidence for finding K1")
         self.assertEqual(pack["cut"][1:3], ["direction", "files"])
         self.assertEqual(pack["direction"], "cut")
@@ -787,7 +806,7 @@ class Cycle(unittest.TestCase):
                 self.assertNotIn(fragment, text)
 
     def test_a_review_too_large_for_the_pack_ends_as_invalid(self):
-        huge = dict(REVIEW, intent="x" * (sm.VERIFIER_PACK_TOKENS * sm.CHARS_PER_TOKEN + 1))
+        huge = dict(REVIEW, intent="x" * (int(sm.VERIFIER_PACK_TOKENS * sm.CHARS_PER_TOKEN) + 1))
         client = good(reviewer=[openai(huge)])
         result, _, _ = run(client)
         self.assertEqual((result["outcome"], client.roles()), ("invalid", ["reviewer"]))

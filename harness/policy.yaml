@@ -681,22 +681,24 @@ steward:
       body: openai-chat
       service_tier: standard              # flex is cheaper and slower; not before a run has been timed
       reasoning_effort: high              # the model's default is max; never leave it unset
-      max_output_tokens: 8000
+      # Each limit holds the reasoning and the answer together. First run (2026-12-16): at 8000
+      # gpt-oss reasoned until the limit on all five items and wrote no JSON; Kimi did on two.
+      max_output_tokens: 16000
     verifier:                             # checks every reviewer finding against the evidence
       name: gpt-oss-120b
       family: gptoss
       model_id: "openai.gpt-oss-120b-1:0"
       body: openai-chat
-      reasoning_effort: high
+      reasoning_effort: medium            # it checks cited evidence; high left no room for the answer
       context_tokens: 128000              # it gets the findings and the cited evidence, not the whole snapshot
-      max_output_tokens: 8000
+      max_output_tokens: 32000            # evidence pack (90000) + this + its rules fit the context
     judge:                                # decides, and is the only model that writes code
       name: Claude Fable 5.2
       family: claude
       model_id: anthropic.claude-fable-5-2
       body: anthropic-messages
       effort: high
-      max_output_tokens: 16000
+      max_output_tokens: 32000            # thinking counts against it, as for the other two
       writes_code: true
     all_three_required: true              # a provider that is down pauses the item; never decide with two
     on_refusal: hand-to-human             # stop_reason "refusal" is a normal answer, not an error to retry
