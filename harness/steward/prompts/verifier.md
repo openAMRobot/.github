@@ -9,6 +9,7 @@ For each finding answer one of:
   claim is about text outside the change, the severity is wrong and why).
 - cannot-verify: the evidence pack does not contain what is needed. Say what is missing.
 Never confirm from plausibility. A finding with no matching quote in the pack is rejected.
+Every checked finding has a "quote": "" when there is nothing to quote.
 
 Then look for what the reviewer missed. Check these yourself against the pack, in order:
 tier C or D paths in the file list; a second /cmd_vel publisher; a changed contract without

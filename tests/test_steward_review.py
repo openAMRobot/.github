@@ -261,6 +261,26 @@ class Schemas(unittest.TestCase):
         self.assertTrue(any("not one of" in e for e in sm.answer_problems("verifier", wrong_status)))
         self.assertTrue(sm.answer_problems("reviewer", ["not", "an", "object"]))
 
+    def test_a_missing_quote_is_empty_only_when_the_finding_is_not_confirmed(self):
+        # First real run, interfaces#28: GPT-OSS left out "quote" on two checked findings and the
+        # whole answer was refused twice. Nothing to quote is an empty quote for a finding it rejects
+        # or cannot verify; a confirmed finding still needs its quote.
+        for status in ("rejected", "cannot-verify"):
+            answer = copy.deepcopy(VERIFICATION)
+            answer["checked"][0]["status"] = status
+            del answer["checked"][0]["quote"]
+            self.assertEqual(sm.answer_problems("verifier", answer), [], status)
+            self.assertEqual(answer["checked"][0]["quote"], "")
+        confirmed = copy.deepcopy(VERIFICATION)
+        confirmed["checked"][0]["status"] = "confirmed"
+        del confirmed["checked"][0]["quote"]
+        self.assertTrue(any("checked[0]: missing quote" in e for e in sm.answer_problems("verifier", confirmed)))
+        self.assertNotIn("quote", confirmed["checked"][0])
+
+    def test_the_verifier_prompt_asks_for_a_quote_on_every_finding(self):
+        prompt = (sm.ROOT / sm.PROMPT_DIR / "verifier.md").read_text(encoding="utf-8")
+        self.assertIn('"quote": "" when there is nothing to quote', prompt)
+
     def test_more_than_fifteen_findings_is_an_invalid_review(self):
         fifteen = review_with([finding(n, "docs/quickstart.md") for n in range(1, 16)])
         self.assertEqual(sm.answer_problems("reviewer", fifteen), [])
