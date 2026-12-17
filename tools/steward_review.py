@@ -475,6 +475,24 @@ def answer_problems(role, answer, snapshot=None, pack=None):
 
 # The cycle ----------------------------------------------------------------------------------
 
+LEADING_TAG = re.compile(r"<[A-Za-z_]{1,20}>")
+
+
+def answer_form(text):
+    """The form of an answer that could not be read, for the record: its length, how it begins and
+    ends and how many braces it opens and closes. Never its words."""
+    text = str(text or "").strip()
+    tag = LEADING_TAG.match(text)
+    if tag:
+        begins = tag.group(0) if tag.group(0) in {"<thinking>", "<reasoning>"} else "tag"
+    elif text.startswith(("{", "```")):
+        begins = "{" if text.startswith("{") else "```"
+    else:
+        begins = "other"
+    ends = "}" if text.endswith("}") else "```" if text.endswith("```") else "other"
+    return {"chars": len(text), "begins": begins, "ends": ends, "braces": [text.count("{"), text.count("}")]}
+
+
 def receipt(role, record):
     """What one attempt cost and how it ended, from the call layer's own record of it. Numbers and
     names only: no prompt text, no answer text, no provider message."""
@@ -516,6 +534,8 @@ def _ask(role, family, body, check, caller, purpose, head_sha, calls):
         if not errors:
             return "ok", answer, []
         calls[-1]["outcome"] = "invalid"
+        if error:
+            calls[-1]["answer_form"] = answer_form(reply["text"])
     return "invalid", None, [f"{role}: {error}" for error in errors]
 
 

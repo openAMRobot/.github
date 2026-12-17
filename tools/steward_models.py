@@ -102,6 +102,19 @@ def strings(value):
             yield from strings(entry)
 
 
+REASONING = re.compile(r"\A\s*<reasoning>(.*?)(?:</reasoning>\s*|\Z)", re.S)
+
+
+def split_reasoning(text):
+    """(answer, reasoning_chars). GPT-OSS on Bedrock starts message.content with its reasoning in
+    <reasoning> tags. Only a block at the very start is reasoning; one cut off by the token limit
+    leaves no answer. reasoning_chars is None when there is no such block."""
+    found = REASONING.match(text)
+    if not found:
+        return text, None
+    return text[found.end():], len(found.group(1))
+
+
 def read_response(response):
     """{"text", "stop", "usage", "shape"} of a model response, in either body style. It never
     raises: `shape` says why the response is not what the adapter expects (then there is no
@@ -112,7 +125,7 @@ def read_response(response):
     (taken as a part of prompt_tokens). Anthropic style: the text blocks of content[],
     stop_reason, usage.input_tokens, output_tokens, cache_read_input_tokens and
     cache_creation_input_tokens. A refusal needs no content."""
-    reply = {"text": "", "stop": None, "usage": None, "shape": None}
+    reply = {"text": "", "stop": None, "usage": None, "shape": None, "reasoning_chars": None}
     if not isinstance(response, dict):
         return dict(reply, shape="the response is not a JSON object")
     usage = response.get("usage") if isinstance(response.get("usage"), dict) else {}
@@ -131,7 +144,7 @@ def read_response(response):
         if isinstance(content, list):
             content = "".join(part["text"] for part in content
                               if isinstance(part, dict) and isinstance(part.get("text"), str))
-        reply["text"] = content if isinstance(content, str) else ""
+        reply["text"], reply["reasoning_chars"] = split_reasoning(content if isinstance(content, str) else "")
         reply["stop"] = choice.get("finish_reason")
         return reply
     reply["stop"] = response.get("stop_reason")
@@ -290,7 +303,8 @@ class Steward:
                 answer = None
             reply = read_response(answer)
             usage = reply["usage"] or {}
-            return {"text": reply["text"], "shape": reply["shape"], "stop_reason": reply["stop"], "reasoning_chars": None,
+            return {"text": reply["text"], "shape": reply["shape"], "stop_reason": reply["stop"],
+                    "reasoning_chars": reply["reasoning_chars"],
                     "latency_ms": None, "request_id": (response.get("ResponseMetadata") or {}).get("RequestId"),
                     **{key: usage.get(key) for key in ("input_tokens", "output_tokens", "cache_read_tokens",
                                                        "cache_write_tokens")}}

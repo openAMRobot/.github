@@ -601,6 +601,19 @@ class Responses(unittest.TestCase):
         parts["choices"][0]["message"]["content"] = [{"type": "text", "text": '{"a":'}, {"type": "text", "text": " 1}"}]
         self.assertEqual(steward_models.read_response(parts)["text"], '{"a": 1}')
 
+    def test_gptoss_reasoning_in_the_content_is_not_the_answer(self):
+        # Bedrock's GPT-OSS puts its reasoning at the start of message.content, in <reasoning> tags.
+        # The first real runs read it as part of the answer, and the braces in it broke the JSON.
+        thinking = 'The schema wants {"verification": ...}; check each finding {K1, K2}.'
+        reply = steward_models.read_response(openai(f"<reasoning>{thinking}</reasoning>\n\n" + json.dumps(REVIEW)))
+        self.assertEqual((json.loads(reply["text"]), reply["reasoning_chars"]), (REVIEW, len(thinking)))
+        cut_short = steward_models.read_response(openai("<reasoning>still thinking {about it"))
+        self.assertEqual((cut_short["text"], cut_short["reasoning_chars"]), ("", len("still thinking {about it")))
+        plain = steward_models.read_response(openai(REVIEW))
+        self.assertEqual(plain["reasoning_chars"], None)
+        quoted = '{"note": "the PR adds <reasoning>tags</reasoning>"}'
+        self.assertEqual(steward_models.read_response(openai(quoted))["text"], quoted)   # only a leading block
+
     def test_anthropic_style_answer_usage_and_refusal(self):
         reply = steward_models.read_response(anthropic(VERDICT))
         self.assertEqual((json.loads(reply["text"]), reply["stop"], reply["shape"]), (VERDICT, "end_turn", None))
@@ -738,6 +751,32 @@ class Cycle(unittest.TestCase):
                 self.assertIn(f"{role}: the response", result["reason"])
                 self.assertEqual((entries[-1]["status"], result["calls"][-1]["cost_known"]), ("reserved", False))
                 self.assertAlmostEqual(result["calls"][-1]["usd"], entries[-1]["reserved"], places=6)
+
+    def test_a_verifier_answer_after_its_reasoning_is_used(self):
+        thinking = "<reasoning>Check K1 against the pack {E1}; the quote holds.</reasoning>\n"
+        client = good(verifier=[openai(thinking + json.dumps(VERIFICATION))])
+        result, _, evidence = run(client)
+        self.assertEqual((result["outcome"], result["verification"]), ("ok", VERIFICATION))
+        self.assertEqual(client.roles(), ["reviewer", "verifier", "judge"])
+        self.assertEqual(evidence[1]["reasoning_chars"], len("Check K1 against the pack {E1}; the quote holds."))
+
+    def test_an_unreadable_answer_leaves_its_form_and_never_its_words(self):
+        client = good(verifier=[openai("<thinking>{x}</thinking> secret words {"), openai("```json\nnot json words\n```")])
+        result, _, _ = run(client)
+        self.assertEqual(result["outcome"], "invalid")
+        first, second = [call["answer_form"] for call in result["calls"] if call["role"] == "verifier"]
+        self.assertEqual(first, {"chars": 39, "begins": "<thinking>", "ends": "other", "braces": [2, 1]})
+        self.assertEqual(second, {"chars": 26, "begins": "```", "ends": "```", "braces": [0, 0]})
+        self.assertNotIn("words", json.dumps(result["calls"]))
+        self.assertNotIn("answer_form", result["calls"][0])          # a good answer needs no form
+
+    def test_receipt_replaces_an_unrecognized_tag_with_a_fixed_label(self):
+        client = good(verifier=[openai("<PrivateIdentifier>unreadable"), openai(VERIFICATION)])
+        result, _, _ = run(client)
+        self.assertEqual(result["outcome"], "ok")
+        calls = [call for call in result["calls"] if call["role"] == "verifier"]
+        self.assertEqual(calls[0]["answer_form"]["begins"], "tag")
+        self.assertNotIn("PrivateIdentifier", json.dumps(result["calls"]))
 
     def test_throttling_is_retried_with_a_new_reservation_each_time(self):
         client = good(reviewer=[ClientError("ThrottlingException"), ClientError("ThrottlingException"), openai(REVIEW)])

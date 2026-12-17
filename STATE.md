@@ -59,6 +59,8 @@ GitHub permissions are separate rollout checks.
 
 This repository holds the register (decisions.yaml) and its checkers; it implements no robot values.
 
+Steward parse-failure receipts use fixed labels for known wrappers and a generic label for other tags.
+
 ## Known gaps
 
 - Safety-path register updates (precharge fitted, K1/K2 decision 2 Nov 2026) left to the electrical owner; SAFETY-CHAIN-IO unchanged since 71c439e; SAFETY-PROCUREMENT changes only the second E-stop position (#83, 2026-11-02)
