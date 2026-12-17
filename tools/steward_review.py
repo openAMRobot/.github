@@ -459,6 +459,8 @@ def answer_problems(role, answer, snapshot=None, pack=None):
     judge: steward_verdict.validate against the snapshot."""
     if role == "judge":
         return sv.validate(answer, snapshot)
+    if role == "verifier":
+        _empty_quotes(answer)
     errors = sv.check_schema(answer, _schema(role), "review" if role == "reviewer" else "verification")
     if errors:
         return errors
@@ -471,6 +473,17 @@ def answer_problems(role, answer, snapshot=None, pack=None):
                        "cannot-verify" for entry in answer[key]
                        if (kind, entry["id"]) in cut and entry["status"] != "cannot-verify"]
     return errors
+
+
+def _empty_quotes(answer):
+    """A checked finding the verifier rejects or cannot verify may have nothing to quote: a missing
+    quote there is an empty quote. A confirmed finding keeps the schema's rule and needs its quote."""
+    checked = answer.get("checked") if isinstance(answer, dict) else None
+    if not isinstance(checked, list):
+        return
+    for entry in checked:
+        if isinstance(entry, dict) and "quote" not in entry and entry.get("status") in ("rejected", "cannot-verify"):
+            entry["quote"] = ""
 
 
 # The cycle ----------------------------------------------------------------------------------
