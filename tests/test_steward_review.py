@@ -770,6 +770,14 @@ class Cycle(unittest.TestCase):
         self.assertNotIn("words", json.dumps(result["calls"]))
         self.assertNotIn("answer_form", result["calls"][0])          # a good answer needs no form
 
+    def test_receipt_replaces_an_unrecognized_tag_with_a_fixed_label(self):
+        client = good(verifier=[openai("<PrivateIdentifier>unreadable"), openai(VERIFICATION)])
+        result, _, _ = run(client)
+        self.assertEqual(result["outcome"], "ok")
+        calls = [call for call in result["calls"] if call["role"] == "verifier"]
+        self.assertEqual(calls[0]["answer_form"]["begins"], "tag")
+        self.assertNotIn("PrivateIdentifier", json.dumps(result["calls"]))
+
     def test_throttling_is_retried_with_a_new_reservation_each_time(self):
         client = good(reviewer=[ClientError("ThrottlingException"), ClientError("ThrottlingException"), openai(REVIEW)])
         result, entries, _ = run(client)

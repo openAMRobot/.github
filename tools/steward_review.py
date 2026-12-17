@@ -483,7 +483,12 @@ def answer_form(text):
     ends and how many braces it opens and closes. Never its words."""
     text = str(text or "").strip()
     tag = LEADING_TAG.match(text)
-    begins = "{" if text.startswith("{") else "```" if text.startswith("```") else tag.group(0) if tag else "other"
+    if tag:
+        begins = tag.group(0) if tag.group(0) in {"<thinking>", "<reasoning>"} else "tag"
+    elif text.startswith(("{", "```")):
+        begins = "{" if text.startswith("{") else "```"
+    else:
+        begins = "other"
     ends = "}" if text.endswith("}") else "```" if text.endswith("```") else "other"
     return {"chars": len(text), "begins": begins, "ends": ends, "braces": [text.count("{"), text.count("}")]}
 
