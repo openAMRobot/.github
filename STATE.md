@@ -61,6 +61,8 @@ This repository holds the register (decisions.yaml) and its checkers; it impleme
 
 Steward parse-failure receipts use fixed labels for known wrappers and a generic label for other tags.
 
+Steward normalizes omitted quotes on rejected or unverifiable findings and sends malformed checked values to schema validation.
+
 ## Known gaps
 
 - Safety-path register updates (precharge fitted, K1/K2 decision 2 Nov 2026) left to the electrical owner; SAFETY-CHAIN-IO unchanged since 71c439e; SAFETY-PROCUREMENT changes only the second E-stop position (#83, 2026-11-02)

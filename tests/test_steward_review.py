@@ -277,6 +277,13 @@ class Schemas(unittest.TestCase):
         self.assertTrue(any("checked[0]: missing quote" in e for e in sm.answer_problems("verifier", confirmed)))
         self.assertNotIn("quote", confirmed["checked"][0])
 
+    def test_a_scalar_checked_value_returns_a_schema_error(self):
+        for value in (1, True, 1.5):
+            with self.subTest(value=value):
+                answer = dict(VERIFICATION, checked=value)
+                errors = sm.answer_problems("verifier", answer)
+                self.assertTrue(any("checked" in error for error in errors), errors)
+
     def test_the_verifier_prompt_asks_for_a_quote_on_every_finding(self):
         prompt = (sm.ROOT / sm.PROMPT_DIR / "verifier.md").read_text(encoding="utf-8")
         self.assertIn('"quote": "" when there is nothing to quote', prompt)

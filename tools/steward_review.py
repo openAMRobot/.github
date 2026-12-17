@@ -478,7 +478,10 @@ def answer_problems(role, answer, snapshot=None, pack=None):
 def _empty_quotes(answer):
     """A checked finding the verifier rejects or cannot verify may have nothing to quote: a missing
     quote there is an empty quote. A confirmed finding keeps the schema's rule and needs its quote."""
-    for entry in answer.get("checked") or [] if isinstance(answer, dict) else []:
+    checked = answer.get("checked") if isinstance(answer, dict) else None
+    if not isinstance(checked, list):
+        return
+    for entry in checked:
         if isinstance(entry, dict) and "quote" not in entry and entry.get("status") in ("rejected", "cannot-verify"):
             entry["quote"] = ""
 
