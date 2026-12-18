@@ -67,6 +67,9 @@ Steward retries busy model providers after 15 and 45 seconds. Paused and over-bu
 judge steps leave the item eligible. Verifier structured output remains opt-in pending
 a live Bedrock schema check.
 
+The Steward gate waits on human feedback at or after the snapshot second,
+including edits to issue and inline comments.
+
 ## Known gaps
 
 - Safety-path register updates (precharge fitted, K1/K2 decision 2 Nov 2026) left to the electrical owner; SAFETY-CHAIN-IO unchanged since 71c439e; SAFETY-PROCUREMENT changes only the second E-stop position (#83, 2026-11-02)

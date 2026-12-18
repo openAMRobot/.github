@@ -11,6 +11,9 @@ Do this in order. Write the evidence before you choose the class and the action.
    review is not in the snapshot, do not use it.
 2. Findings. For every finding of both reviews write one entry: confirmed or rejected, with
    the evidence ids and your reason. Add your own findings with origin "judge".
+   A blocker or major defect is confirmed only when the evidence holds the path that reaches it:
+   the caller and the input (rule 9). Without it, confirm it as a potential risk or hardening,
+   severity minor, and it is no required fix.
 3. Disagreements. Where the two reviews differ on something that changes the class, the
    action or a blocker, write one entry: what each says, your resolution, the reason.
    If the snapshot does not let you resolve it, set resolved to false. Then the action is

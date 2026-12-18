@@ -27,7 +27,7 @@ def record(now=NOW, run_id=None):
 def decide(stage):
     switches = {"master": "true", "enabled": "true", "stage": stage, "comment": "true"}
     verdict = {"valid": True, "action": "comment-only", "head_sha": "a" * 40}
-    return gate.decide(ITEM, verdict, None, None, {"state": "open", "head_sha": "a" * 40},
+    return gate.decide(ITEM, verdict, None, None, {"state": "open", "head_sha": "a" * 40, "people_after_snapshot": 0},
                        hl.load_policy(ROOT), switches, NOW)
 
 

@@ -5,7 +5,8 @@ and write a finding for every problem, with file and line.
 
 1. Intent: what does the item try to do, in two sentences? Does the change do that and
    nothing else?
-2. Correctness: is there a defect a test would catch? Name the input and the wrong result.
+2. Correctness: is there a defect a test would catch? Name the caller, the input and the wrong
+   result (rule 9).
 3. Safety and motion: does it touch a tier C path, add a /cmd_vel publisher or a second
    command path, remove a timeout, widen a limit, add a bypass flag? If yes, severity blocker.
 4. Contracts: does a message, service, action, topic name, QoS, parameter or launch argument

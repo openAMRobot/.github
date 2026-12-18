@@ -160,7 +160,7 @@ class Prompts(unittest.TestCase):
     def test_role_files_start_with_the_common_block_mark_and_common_ends_with_the_role_card_line(self):
         common = (self.FOLDER / "common.md").read_text(encoding="utf-8")
         self.assertTrue(common.startswith("You are one of three independent reviewers for OpenAMRobot"))
-        self.assertTrue(common.endswith("8. Plain English. No praise. No restating the diff. No em dashes.\n{role_card}\n"))
+        self.assertTrue(common.endswith("passes bounds after checking they are finite: that is hardening, not a defect.\n{role_card}\n"))
         self.assertEqual(common.count("{role_card}"), 1)
         anchors = {"reviewer": ("Your role: first reviewer.", "At most 15 findings, the most important first."),
                    "verifier": ("Your role: verifier.", "Never confirm from plausibility."),
@@ -186,9 +186,9 @@ class Prompts(unittest.TestCase):
         for role in sm.ROLES:
             bare = sm.system_prompt(role)
             self.assertNotIn("{role_card}", bare)
-            self.assertIn("No em dashes.\n\nYour role: ", bare)          # the text of the plan, nothing added
+            self.assertIn("that is hardening, not a defect.\n\nYour role: ", bare)          # the text of the plan, nothing added
             with_card = sm.system_prompt(role, "You answer as the documentation expert.")
-            self.assertIn("No em dashes.\nYou answer as the documentation expert.\n\nYour role: ", with_card)
+            self.assertIn("that is hardening, not a defect.\nYou answer as the documentation expert.\n\nYour role: ", with_card)
             self.assertEqual(with_card.replace("You answer as the documentation expert.\n", ""), bare)
 
     def test_broken_prompt_files_are_rejected(self):
@@ -302,6 +302,16 @@ class Schemas(unittest.TestCase):
                 answer = dict(VERIFICATION, checked=value)
                 errors = sm.answer_problems("verifier", answer)
                 self.assertTrue(any("checked" in error for error in errors), errors)
+
+    def test_every_role_needs_a_reachable_path_before_a_defect(self):
+        # openamrobot-ui#116: an AI review called an unreachable case a defect after reading one file.
+        for role in ("reviewer", "verifier", "judge"):
+            prompt = sm.system_prompt(role)
+            self.assertIn("A defect needs a path that reaches it", prompt, role)
+            self.assertIn('"not checked whether reachable"', prompt, role)
+            self.assertIn("hardening", prompt, role)
+        self.assertIn("caller and input are not in the pack", sm.system_prompt("verifier"))
+        self.assertIn("confirmed only when the evidence holds the path", sm.system_prompt("judge"))
 
     def test_the_verifier_prompt_asks_for_a_quote_on_every_finding(self):
         prompt = (sm.ROOT / sm.PROMPT_DIR / "verifier.md").read_text(encoding="utf-8")
