@@ -370,9 +370,8 @@ class Requests(unittest.TestCase):
             sm.build_judge_request(snap, REVIEW, VERIFICATION, policy(judge={"service_tier": "flex"}))
 
     def test_verifier_body_sends_response_format_as_the_policy_says(self):
-        # The committed policy forces the verifier's answer format (first run, 2026-12-18: by
-        # instructions alone gpt-oss left out or added fields three runs in a row).
-        _, body = sm.build_verifier_request(snapshot(), REVIEW, policy(verifier={"structured_output": False}))
+        # Keep the production default off until the exact schema works on live GPT-OSS.
+        _, body = sm.build_verifier_request(snapshot(), REVIEW, policy())
         self.assertEqual(set(body), {"messages", "max_tokens", "reasoning_effort"})
         self.assertEqual((body["max_tokens"], body["reasoning_effort"]), (32000, "medium"))
         system, user = body["messages"][0]["content"], body["messages"][1]["content"]
@@ -380,7 +379,7 @@ class Requests(unittest.TestCase):
         self.assertIn("EVIDENCE PACK", user)
         self.assertIn(json.dumps(REVIEW, ensure_ascii=False), user)
         self.assertNotIn("merged_last_30_days", system + user)       # the context pack is not for the verifier
-        _, structured = sm.build_verifier_request(snapshot(), REVIEW, policy())
+        _, structured = sm.build_verifier_request(snapshot(), REVIEW, policy(verifier={"structured_output": True}))
         self.assertEqual(structured["response_format"]["json_schema"]["name"], "steward_verification")
         self.assertEqual(sv.bedrock_schema_problems(structured["response_format"]["json_schema"]["schema"]), [])
 
