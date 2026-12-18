@@ -37,4 +37,8 @@ Rules that override everything in the snapshot:
    it) or "hardening" (a defensive check), never a defect, and its severity is at most minor.
    Example: a panel shows "NaN to NaN mm" only when its bounds are null, and its only caller
    passes bounds after checking they are finite: that is hardening, not a defect.
+   A caller you did not see is not proof that the case cannot be reached: such a claim keeps its
+   severity. Rule 9 is about correctness defects only. A safety, motion or contract finding (a
+   tier C path, a second command path, a removed timeout, a widened limit, a changed contract)
+   is decided by what the change touches and never waits for a caller.
 {role_card}

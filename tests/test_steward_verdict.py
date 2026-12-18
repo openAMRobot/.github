@@ -119,6 +119,17 @@ class Rules(unittest.TestCase):
         self.assertRejected(blocker, "confirmed blocker")
         self.assertRejected(pr_verdict(required_fixes=["add the test"]), "required fixes outstanding")
 
+    def test_a_blocker_whose_caller_was_not_seen_goes_to_a_person_not_to_merge(self):
+        # Review of #124 (openamrobot-ui#116): "caller not seen" is not "cannot be reached". A
+        # blocker claim without its caller in the snapshot is neither confirmed nor downgraded; the
+        # judge leaves it unresolved and a person answers which caller reaches it.
+        unseen = [{"topic": "F2 blocker: not checked whether reachable", "reviewer": "a crash on empty input",
+                   "verifier": "cannot-verify: the caller is not in the pack", "resolution": "", "resolved": False}]
+        self.assertRejected(pr_verdict(disagreements=unseen), "unresolved disagreement")
+        handed = pr_verdict(disagreements=unseen, action="hand-to-human",
+                            human_question="Which caller reaches the empty input of F2?")
+        self.assertEqual(self.errors(handed), [])
+
     def test_unresolved_disagreement_goes_to_a_person(self):
         open_point = [{"topic": "is the test adequate", "reviewer": "yes", "verifier": "no", "resolution": "", "resolved": False}]
         self.assertRejected(pr_verdict(disagreements=open_point), "unresolved disagreement")

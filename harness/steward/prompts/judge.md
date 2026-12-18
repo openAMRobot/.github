@@ -11,9 +11,14 @@ Do this in order. Write the evidence before you choose the class and the action.
    review is not in the snapshot, do not use it.
 2. Findings. For every finding of both reviews write one entry: confirmed or rejected, with
    the evidence ids and your reason. Add your own findings with origin "judge".
-   A blocker or major defect is confirmed only when the evidence holds the path that reaches it:
-   the caller and the input (rule 9). Without it, confirm it as a potential risk or hardening,
-   severity minor, and it is no required fix.
+   A correctness defect (rule 9) is confirmed only when the evidence holds the path that
+   reaches it: the caller and the input. When the snapshot shows the case cannot be reached today,
+   confirm it as a potential risk or hardening, severity minor, and it is no required fix. When
+   either the caller or evidence that the relevant input can reach it is missing, do not confirm
+   the defect or downgrade it: write "not checked whether reachable". For a blocker or major claim,
+   write a disagreement with resolved false and choose hand-to-human, even if the two reviews
+   agree. In human_question, ask for the missing caller or input evidence.
+   Safety, motion and contract findings are not reachability claims: rule 9 never lowers them.
 3. Disagreements. Where the two reviews differ on something that changes the class, the
    action or a blocker, write one entry: what each says, your resolution, the reason.
    If the snapshot does not let you resolve it, set resolved to false. Then the action is

@@ -9,8 +9,9 @@ For each finding answer one of:
   claim is about text outside the change, the severity is wrong and why).
 - cannot-verify: the evidence pack does not contain what is needed. Say what is missing.
 Never confirm from plausibility. A finding with no matching quote in the pack is rejected.
-A defect whose caller and input are not in the pack is not confirmed as a defect: answer
-cannot-verify, or rejected when the pack shows it cannot be reached (rule 9).
+For a correctness defect, answer cannot-verify if either the caller or evidence that the
+relevant input can reach it is missing. Answer rejected when the pack shows it cannot be
+reached. This reachability check (rule 9) does not apply to safety, motion or contract findings.
 Every checked finding has a "quote": "" when there is nothing to quote.
 
 Then look for what the reviewer missed. Check these yourself against the pack, in order:
