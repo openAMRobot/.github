@@ -49,6 +49,9 @@ DEFAULT_ROUTING = {"triage": "kimi", "classify": "gptoss", "author": "claude", "
 NOT_PROCESSED = {"ThrottlingException", "AccessDeniedException", "ValidationException",
                  "ResourceNotFoundException", "ServiceQuotaExceededException",
                  "ModelNotReadyException", "UnrecognizedClientException"}
+# Seconds before the second and the third try. First run (2026-12-17): the judge was busy three
+# times within 11 seconds with waits of 2 and 4; a busy provider needs longer.
+RETRY_WAITS = (15, 45)
 RETRYABLE = {"ThrottlingException", "ModelNotReadyException", "ServiceUnavailableException",
              "InternalServerException", "ModelTimeoutException"}
 
@@ -261,13 +264,15 @@ class Steward:
     """The single budgeted call path."""
 
     def __init__(self, client, ledger, prices, evidence_path, models=None, run_id=None, source_sha=None,
-                 max_attempts=3, sleep=time.sleep, blocked=()):
+                 max_attempts=3, sleep=None, blocked=()):
         self.client, self.ledger, self.prices = client, ledger, prices
         self.evidence_path = Path(evidence_path)
         self.models = configured_models() if models is None else models
         self.run_id = run_id or os.environ.get("GITHUB_RUN_ID") or uuid.uuid4().hex[:12]
         self.source_sha = source_sha or os.environ.get("GITHUB_SHA", "")
-        self.max_attempts, self.sleep, self.blocked = max_attempts, sleep, tuple(blocked)
+        # time.sleep is looked up when it is used, so a test can replace it.
+        self.max_attempts, self.blocked = max_attempts, tuple(blocked)
+        self.sleep = sleep or (lambda seconds: time.sleep(seconds))
         self.records = []          # every attempt of this run, as written to the evidence file
 
     def adapter(self, family):
@@ -340,7 +345,7 @@ class Steward:
                              worst, None, status="error", error=code, ledger_outcome=outcome)
                 last_error = exc
                 if code in RETRYABLE and attempt < self.max_attempts:
-                    self.sleep(min(2 ** attempt, 20))
+                    self.sleep(RETRY_WAITS[min(attempt, len(RETRY_WAITS)) - 1])
                     continue
                 raise
             counts = [out[key] for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")]

@@ -690,6 +690,7 @@ steward:
       model_id: "openai.gpt-oss-120b-1:0"
       body: openai-chat
       reasoning_effort: medium            # it checks cited evidence; high left no room for the answer
+      structured_output: false            # enable after a live GPT-OSS verifier schema check
       context_tokens: 128000              # it gets the findings and the cited evidence, not the whole snapshot
       max_output_tokens: 32000            # evidence pack (90000) + this + its rules fit the context
     judge:                                # decides, and is the only model that writes code

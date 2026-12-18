@@ -165,6 +165,17 @@ class ShadowRun(World):
         self.assertIsNone(records[1]["result"]["planned_action"])
         self.assertIn("Stopped early (a model provider failed): 1 ", (self.folder / "shadow_report.md").read_text())
 
+    def test_a_judge_that_is_down_brings_the_item_back(self):
+        # First run, interfaces#36: Bedrock answered ServiceUnavailableException three times for the
+        # judge. The record had a judge step (outcome paused) and the item was skipped as judged.
+        down = [ClientError("ServiceUnavailableException")] * 9
+        with mock.patch("time.sleep"):
+            code, records = self.run_shadow(self.models(judge=down))
+        self.assertEqual(code, 0)
+        self.assertEqual(records[1]["steps"][-1]["step"], "judge")
+        self.assertEqual(records[1]["steps"][-1]["outcome"], "paused")
+        self.assertEqual(rec.last_judged(records.values()), {})
+
     def test_the_spending_limit_ends_the_run_and_the_items_come_back(self):
         transport = self.models()
         code, records = self.run_shadow(transport, {"STEWARD_BUDGET_CAP": "0.0001"})
