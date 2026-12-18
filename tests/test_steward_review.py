@@ -160,7 +160,7 @@ class Prompts(unittest.TestCase):
     def test_role_files_start_with_the_common_block_mark_and_common_ends_with_the_role_card_line(self):
         common = (self.FOLDER / "common.md").read_text(encoding="utf-8")
         self.assertTrue(common.startswith("You are one of three independent reviewers for OpenAMRobot"))
-        self.assertTrue(common.endswith("passes bounds after checking they are finite: that is hardening, not a defect.\n{role_card}\n"))
+        self.assertTrue(common.endswith("is decided by what the change touches and never waits for a caller.\n{role_card}\n"))
         self.assertEqual(common.count("{role_card}"), 1)
         anchors = {"reviewer": ("Your role: first reviewer.", "At most 15 findings, the most important first."),
                    "verifier": ("Your role: verifier.", "Never confirm from plausibility."),
@@ -186,9 +186,9 @@ class Prompts(unittest.TestCase):
         for role in sm.ROLES:
             bare = sm.system_prompt(role)
             self.assertNotIn("{role_card}", bare)
-            self.assertIn("that is hardening, not a defect.\n\nYour role: ", bare)          # the text of the plan, nothing added
+            self.assertIn("never waits for a caller.\n\nYour role: ", bare)          # the text of the plan, nothing added
             with_card = sm.system_prompt(role, "You answer as the documentation expert.")
-            self.assertIn("that is hardening, not a defect.\nYou answer as the documentation expert.\n\nYour role: ", with_card)
+            self.assertIn("never waits for a caller.\nYou answer as the documentation expert.\n\nYour role: ", with_card)
             self.assertEqual(with_card.replace("You answer as the documentation expert.\n", ""), bare)
 
     def test_broken_prompt_files_are_rejected(self):
@@ -311,7 +311,16 @@ class Schemas(unittest.TestCase):
             self.assertIn('"not checked whether reachable"', prompt, role)
             self.assertIn("hardening", prompt, role)
         self.assertIn("caller and input are not in the pack", sm.system_prompt("verifier"))
-        self.assertIn("confirmed only when the evidence holds the path", sm.system_prompt("judge"))
+        judge = sm.system_prompt("judge")
+        # Review of #124: "caller not seen" and "cannot be reached" are two cases. Only the second
+        # is downgraded; the first stays unresolved and goes to a person.
+        self.assertIn("When the snapshot shows the case cannot be reached today", judge)
+        self.assertIn("do not confirm it and do not downgrade it", judge)
+        self.assertIn("resolved false", judge)
+        self.assertNotIn("Without it, confirm it as a potential risk", judge)
+        for role in ("reviewer", "verifier", "judge"):
+            # Safety, motion and contract findings are blockers by what they touch, not by a caller.
+            self.assertIn("Rule 9 is about correctness defects only", sm.system_prompt(role), role)
 
     def test_the_verifier_prompt_asks_for_a_quote_on_every_finding(self):
         prompt = (sm.ROOT / sm.PROMPT_DIR / "verifier.md").read_text(encoding="utf-8")
