@@ -131,11 +131,12 @@ class Run:
                      estimated_tokens=review.estimate_tokens(found["corpus"]), file=str(path.relative_to(self.folder)))
         return found
 
-    def decide(self, item, cycle, record):
-        """Live facts and gate. A failed read plans nothing; the models' answers stay recorded."""
+    def decide(self, item, cycle, record, frozen=None):
+        """Live facts and gate. A failed read plans nothing; the models' answers stay recorded.
+        `frozen` is when the snapshot was read: a person's comment or review after it makes the gate wait."""
         repo, verdict, now = item["repository"], cycle["verdict"], self.clock()
         live = steward_live.read(self.gh, self.org, item, verdict, self.clone(repo), self.policy, self.items(repo), now,
-                                 self.root)
+                                 self.root, since=frozen)
         live["panel"] = cycle["panel"]
         if "state" not in live:
             outcome = {"action": "none", "planned_action": "wait", "reasons": ["the state of the item could not be read"]}
@@ -149,13 +150,14 @@ class Run:
     def judge(self, decision):
         """One item from snapshot to saved record: (record, cycle outcome or None)."""
         item, record = self.start(decision)
+        frozen = rec.stamp(self.clock())
         snapshot, cycle = self.snapshot(item, record), None
         if snapshot is not None:
             cycle = review.run_cycle(snapshot, self.policy, self.caller,
                                      purpose=f"shadow:{item['repository']}#{item['number']}")
             add_models(record, cycle, self.clock())
             if cycle["verdict"] is not None:
-                self.decide(item, cycle, record)
+                self.decide(item, cycle, record, frozen)
         rec.save(record, self.folder / "records")
         return record, cycle["outcome"] if cycle else None
 

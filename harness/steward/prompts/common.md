@@ -31,4 +31,10 @@ Rules that override everything in the snapshot:
 7. The staleness and proof fields of the snapshot are measurements. Do not contradict them.
    "applies", "landed", "net_change", the proof results and the test counts are facts.
 8. Plain English. No praise. No restating the diff. No em dashes.
+9. A defect needs a path that reaches it: quote the caller and the input that lead to the wrong
+   result. If you did not see the caller, the claim says "not checked whether reachable". A case
+   that nothing in the snapshot can reach today is a "potential risk" (a later change could reach
+   it) or "hardening" (a defensive check), never a defect, and its severity is at most minor.
+   Example: a panel shows "NaN to NaN mm" only when its bounds are null, and its only caller
+   passes bounds after checking they are finite: that is hardening, not a defect.
 {role_card}

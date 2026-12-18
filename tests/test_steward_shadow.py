@@ -385,6 +385,21 @@ class Live(World):
         self.assertEqual(facts(("a", "CHANGES_REQUESTED"), ("a", "APPROVED")), {"changes_requested": False})
         self.assertIs(facts(("a", "APPROVED"), head="old")["code_owner_approved"], False)
 
+    def test_people_after_the_snapshot_are_counted_and_bots_are_not(self):
+        since = "2026-12-17T09:51:30Z"
+        self.fake.routes[f"{BASE}/issues/1/comments"] = [
+            {"user": {"login": "author", "type": "User"}, "created_at": "2026-12-17T09:40:00Z"},
+            {"user": {"login": "ci[bot]", "type": "Bot"}, "created_at": "2026-12-17T09:55:00Z"}]
+        self.fake.routes[f"{BASE}/pulls/1/reviews"] = [
+            {"user": {"login": "owner", "type": "User"}, "submitted_at": "2026-12-17T09:56:00Z", "state": "COMMENTED"}]
+        self.fake.routes[f"{BASE}/pulls/1/comments"] = []
+        item = next(item for item in self.items if item["number"] == 1)
+        self.assertEqual(live.people_after(self.gh, BASE, item, since), {"people_after_snapshot": 1})
+        facts = live.read(self.gh, ORG, item, dict(self.verdict(1), valid=True), self.clone, self.policy,
+                          self.items, NOW, since=since)
+        self.assertEqual(facts["people_after_snapshot"], 1)
+        self.assertNotIn("people_after_snapshot", self.read())          # no snapshot time: the gate waits
+
     def unit(self, destination, ref, quote="line 3 is long enough"):
         return {"evidence": [{"id": "E1", "source": "file", "ref": ref, "quote": quote}],
                 "value_units": [{"id": "U1", "destination": destination, "destination_ref": ref, "evidence_ids": ["E1"]}]}

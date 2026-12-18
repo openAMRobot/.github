@@ -508,6 +508,14 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
         return done(result("hand-to-human", ["invalid verdict"] + list(verdict.get("errors") or [])[:5]))
     if item["kind"] == "pr" and verdict.get("head_sha") != live.get("head_sha"):
         return done(result("wait", ["the head changed after the verdict; a new cycle is needed"]))
+    # openamrobot-ui#116: a review went out five minutes after another person's review of the same
+    # head, without reading it. A comment or review by a person after the snapshot is answered in a
+    # new cycle; a count that could not be read waits too.
+    people = live.get("people_after_snapshot")
+    if not isinstance(people, int) or isinstance(people, bool):
+        return done(result("wait", ["who commented or reviewed after the snapshot could not be read"]))
+    if people:
+        return done(result("wait", ["a person commented or reviewed after the snapshot; a new cycle is needed"]))
 
     want = verdict["action"]
     review_only = []

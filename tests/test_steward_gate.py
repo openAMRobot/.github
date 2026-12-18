@@ -66,7 +66,7 @@ def case(**over):
                  "requires_code_owner_review": True, "steward_can_bypass": True, "code_owner_approved": False,
                  "notice": {"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(25)},
                  "human_comments_after_notice": 0, "disputed_entries": [], "destinations": {}, "panel": {},
-                 "workflow_guard": None, "contract_change_request_accepted": False},
+                 "workflow_guard": None, "contract_change_request_accepted": False, "people_after_snapshot": 0},
         "switches": {"master": "true", "enabled": "true", "stage": "5", "stop_repositories": "", "comment": "true",
                      "close": "true", "merge": "AB", "salvage_pr": "true", "issue_pr": "true"},
         "usage": {"prs_opened_today": 0, "open_steward_prs": {}},
@@ -710,10 +710,21 @@ class Evidence(Base):
         self.assertAction(issue_case(live__read_at=read(45)), "wait", "read_at")
 
     def test_a_review_comment_and_a_hand_over_do_not_need_the_write_facts(self):
-        thin = {"state": "open", "head_sha": HEAD}
+        thin = {"state": "open", "head_sha": HEAD, "people_after_snapshot": 0}
         self.assertAction(case(verdict__action="comment-only", live=thin), "comment-only")
         self.assertAction(case(verdict__action="hand-to-human", live=thin), "hand-to-human")
         self.assertAction(case(live=thin), "wait", "live facts incomplete")
+
+    def test_a_person_after_the_snapshot_makes_every_action_wait(self):
+        # openamrobot-ui#116: a review was posted five minutes after another person's review of
+        # the same head, without reading it. The steward answers it in a new cycle instead.
+        for action in ("comment-only", "hand-to-human", "merge"):
+            self.assertAction(case(verdict__action=action, live__people_after_snapshot=1), "wait",
+                              "a person commented or reviewed after the snapshot")
+            missing = case(verdict__action=action)
+            del missing["live"]["people_after_snapshot"]
+            self.assertAction(missing, "wait", "could not be read")
+            self.assertAction(case(verdict__action=action, live__people_after_snapshot=True), "wait", "could not be read")
 
     def test_merge_and_close_are_bound_to_todays_default_branch(self):
         moved = "n" * 40
