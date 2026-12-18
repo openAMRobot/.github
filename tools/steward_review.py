@@ -486,6 +486,44 @@ def _empty_quotes(answer):
             entry["quote"] = ""
 
 
+def drop_extra_fields(answer, schema):
+    """Remove the properties a closed object of the schema does not have, in place, and count
+    them: {"units_checked[].quote": 1, "other": 2}. A name the schema uses somewhere is kept as
+    its place in the answer; any other name is counted as "other", so a word the model made up is
+    never written to the receipt. Missing fields are not added: the schema check reports them."""
+    known = set()
+
+    def names(node):
+        if isinstance(node, dict):
+            known.update(node.get("properties", {}))
+            for value in node.values():
+                names(value)
+        elif isinstance(node, list):
+            for value in node:
+                names(value)
+
+    names(schema)
+    dropped = {}
+
+    def walk(value, node, where):
+        if isinstance(value, dict) and node.get("type") == "object":
+            properties = node.get("properties", {})
+            if node.get("additionalProperties") is False:
+                for key in [key for key in value if key not in properties]:
+                    label = f"{where}.{key}".lstrip(".") if key in known else "other"
+                    dropped[label] = dropped.get(label, 0) + 1
+                    del value[key]
+            for key, child in properties.items():
+                if key in value:
+                    walk(value[key], child, f"{where}.{key}")
+        elif isinstance(value, list) and node.get("type") == "array" and isinstance(node.get("items"), dict):
+            for entry in value:
+                walk(entry, node["items"], f"{where}[]")
+
+    walk(answer, schema, "")
+    return dropped
+
+
 # The cycle ----------------------------------------------------------------------------------
 
 LEADING_TAG = re.compile(r"<[A-Za-z_]{1,20}>")
@@ -541,6 +579,10 @@ def _ask(role, family, body, check, caller, purpose, head_sha, calls):
             calls[-1]["outcome"] = "refusal"
             return "refusal", None, ["judge: the model refused to decide (stop_reason refusal)"]
         answer, error = decode_answer(reply["text"])
+        if role == "verifier" and not error:
+            dropped = drop_extra_fields(answer, _schema("verifier"))
+            if dropped:
+                calls[-1]["dropped_fields"] = dropped
         if error and reply["stop_reason"] in ("max_tokens", "length"):
             error += " (it stopped at the token limit)"
         errors = [error] if error else check(answer)

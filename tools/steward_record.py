@@ -103,12 +103,17 @@ def load(directory):
     return sorted(out, key=lambda record: (record["run"]["started_at"], record["record_id"]))
 
 
+# A judge step with one of these outcomes decided nothing: the item comes back (steward_review.run_cycle).
+NOT_JUDGED = {"paused", "budget"}
+
+
 def last_judged(records):
-    """{(repository, number): {"state_id", "at"}} of the newest record in which the models judged."""
+    """{(repository, number): {"state_id", "at"}} of the newest record in which the models judged.
+    A judge step that was paused (the provider failed) or stopped by the spending limit is no judgement."""
     out = {}
     for record in records:
         for step in record["steps"]:
-            if step["step"] == "judge":
+            if step["step"] == "judge" and step.get("outcome") not in NOT_JUDGED:
                 item = record["item"]
                 # The facts were read at the start of the run; what happened after that was not judged.
                 out[(item["repository"], item["number"])] = {"state_id": item["state_id"],

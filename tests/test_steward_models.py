@@ -234,6 +234,22 @@ class StewardModelsTest(unittest.TestCase):
         self.assertEqual(len(client.calls), 3)
         self.assertEqual(st.max_attempts, 3)
 
+    def test_a_busy_provider_gets_time_before_each_retry(self):
+        # First run, interfaces#36: three ServiceUnavailableException within 11 seconds (waits of 2 and 4).
+        waits = []
+        st = self.steward(FakeBedrock([ClientError("ServiceUnavailableException")] * 3))
+        st.sleep = waits.append
+        with self.assertRaises(ClientError):
+            st.call("claude", "p", max_tokens=10)
+        self.assertEqual(waits, [15, 45])
+
+    def test_the_default_wait_is_looked_up_when_it_is_used(self):
+        st = self.steward(FakeBedrock([ClientError("ThrottlingException"), response()]))
+        st.sleep = sm.Steward(None, None, PRICES, self.tmp / "e.jsonl", models={}).sleep
+        with mock.patch("time.sleep") as sleep:
+            st.call("kimi", "p", max_tokens=10)
+        sleep.assert_called_once_with(15)
+
     # ----------------------------------------------------------------- routing
     def test_review_never_routes_to_the_author_family(self):
         self.assertEqual(sm.route("review", sm.routing({}), author_family="claude"), "gptoss")
