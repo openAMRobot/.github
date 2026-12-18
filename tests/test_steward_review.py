@@ -310,13 +310,18 @@ class Schemas(unittest.TestCase):
             self.assertIn("A defect needs a path that reaches it", prompt, role)
             self.assertIn('"not checked whether reachable"', prompt, role)
             self.assertIn("hardening", prompt, role)
-        self.assertIn("caller and input are not in the pack", sm.system_prompt("verifier"))
+        verifier = sm.system_prompt("verifier")
+        self.assertIn("For a correctness defect, answer cannot-verify if either the caller", verifier)
+        self.assertIn("relevant input can reach it is missing", verifier)
+        self.assertIn("does not apply to safety, motion or contract findings", verifier)
         judge = sm.system_prompt("judge")
         # Review of #124: "caller not seen" and "cannot be reached" are two cases. Only the second
         # is downgraded; the first stays unresolved and goes to a person.
         self.assertIn("When the snapshot shows the case cannot be reached today", judge)
-        self.assertIn("do not confirm it and do not downgrade it", judge)
-        self.assertIn("resolved false", judge)
+        self.assertIn("either the caller or evidence that the relevant input can reach it is missing", judge)
+        self.assertIn("the defect or downgrade it", judge)
+        self.assertIn("resolved false and choose hand-to-human", judge)
+        self.assertIn("ask for the missing caller or input evidence", judge)
         self.assertNotIn("Without it, confirm it as a potential risk", judge)
         for role in ("reviewer", "verifier", "judge"):
             # Safety, motion and contract findings are blockers by what they touch, not by a caller.

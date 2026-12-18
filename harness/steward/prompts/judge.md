@@ -14,9 +14,10 @@ Do this in order. Write the evidence before you choose the class and the action.
    A correctness defect (rule 9) is confirmed only when the evidence holds the path that
    reaches it: the caller and the input. When the snapshot shows the case cannot be reached today,
    confirm it as a potential risk or hardening, severity minor, and it is no required fix. When
-   the caller is not in the snapshot, do not confirm it and do not downgrade it: write "not
-   checked whether reachable", and for a blocker or major claim write a disagreement with
-   resolved false, so the action is hand-to-human and human_question asks which caller reaches it.
+   either the caller or evidence that the relevant input can reach it is missing, do not confirm
+   the defect or downgrade it: write "not checked whether reachable". For a blocker or major claim,
+   write a disagreement with resolved false and choose hand-to-human, even if the two reviews
+   agree. In human_question, ask for the missing caller or input evidence.
    Safety, motion and contract findings are not reachability claims: rule 9 never lowers them.
 3. Disagreements. Where the two reviews differ on something that changes the class, the
    action or a blocker, write one entry: what each says, your resolution, the reason.
