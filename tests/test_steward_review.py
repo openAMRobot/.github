@@ -261,6 +261,25 @@ class Schemas(unittest.TestCase):
         self.assertTrue(any("not one of" in e for e in sm.answer_problems("verifier", wrong_status)))
         self.assertTrue(sm.answer_problems("reviewer", ["not", "an", "object"]))
 
+    def test_extra_fields_of_the_verifier_are_dropped_and_counted(self):
+        # First run, interfaces#38: gpt-oss added "quote" to a checked value unit and the closed
+        # schema refused the whole answer twice. An extra field is dropped; a missing one is not added.
+        answer = copy.deepcopy(VERIFICATION)
+        answer["units_checked"] = [{"id": "U1", "status": "confirmed", "reason": "r", "quote": "q"}]
+        answer["checked"][0]["Private_Name"] = "x"
+        answer["note"] = "top level"
+        self.assertEqual(sm.drop_extra_fields(answer, sm._schema("verifier")),
+                         {"units_checked[].quote": 1, "other": 2})
+        self.assertEqual(sm.answer_problems("verifier", answer), [])
+        self.assertNotIn("quote", answer["units_checked"][0])
+        self.assertNotIn("note", answer)
+        missing = copy.deepcopy(VERIFICATION)
+        del missing["checked"][0]["id"]
+        self.assertEqual(sm.drop_extra_fields(missing, sm._schema("verifier")), {})
+        self.assertTrue(any("missing id" in e for e in sm.answer_problems("verifier", missing)))
+        for odd in (1, [], {"checked": 1}, {"checked": [1, "x"]}):
+            self.assertEqual(sm.drop_extra_fields(copy.deepcopy(odd), sm._schema("verifier")), {})
+
     def test_a_missing_quote_is_empty_only_when_the_finding_is_not_confirmed(self):
         # First real run, interfaces#28: GPT-OSS left out "quote" on two checked findings and the
         # whole answer was refused twice. Nothing to quote is an empty quote for a finding it rejects
@@ -350,7 +369,8 @@ class Requests(unittest.TestCase):
         with self.assertRaises(ValueError):                       # the judge model has the standard tier only
             sm.build_judge_request(snap, REVIEW, VERIFICATION, policy(judge={"service_tier": "flex"}))
 
-    def test_verifier_body_sends_no_response_format_unless_the_policy_says_so(self):
+    def test_verifier_body_sends_response_format_as_the_policy_says(self):
+        # Keep the production default off until the exact schema works on live GPT-OSS.
         _, body = sm.build_verifier_request(snapshot(), REVIEW, policy())
         self.assertEqual(set(body), {"messages", "max_tokens", "reasoning_effort"})
         self.assertEqual((body["max_tokens"], body["reasoning_effort"]), (32000, "medium"))
@@ -744,15 +764,24 @@ class Cycle(unittest.TestCase):
 
     def test_invalid_then_valid_reviewer_and_verifier_answers(self):
         fenced = "```json\n" + json.dumps(VERIFICATION) + "\n```"
+        incomplete = {key: value for key, value in VERIFICATION.items() if key != "missed_units"}
         client = good(reviewer=[openai("I think this is fine."), openai(REVIEW)],
-                      verifier=[openai(dict(VERIFICATION, verdict="merge")), openai(fenced)])
+                      verifier=[openai(incomplete), openai(fenced)])
         result, _, _ = run(client)
         self.assertEqual([(c["role"], c["outcome"]) for c in result["calls"]],
                          [("reviewer", "invalid"), ("reviewer", "ok"), ("verifier", "invalid"), ("verifier", "ok"), ("judge", "ok")])
         first, second = client.bodies("reviewer")
         self.assertEqual(first["messages"][0], second["messages"][0])
         self.assertIn("- the answer is not JSON", second["messages"][1]["content"])
-        self.assertIn("- verification: unknown property verdict", client.bodies("verifier")[1]["messages"][1]["content"])
+        self.assertIn("- verification: missing missed_units", client.bodies("verifier")[1]["messages"][1]["content"])
+
+    def test_the_receipt_counts_the_fields_dropped_from_the_verifier_answer(self):
+        extra = copy.deepcopy(VERIFICATION)
+        extra["checked"][0]["confidence"] = "high"
+        result, _, _ = run(good(verifier=[openai(extra)]))
+        verifier = [c for c in result["calls"] if c["role"] == "verifier"]
+        self.assertEqual([(c["outcome"], c.get("dropped_fields")) for c in verifier], [("ok", {"other": 1})])
+        self.assertEqual(result["outcome"], "ok")
 
     def test_invalid_twice_is_a_hand_over_with_the_identity_of_the_snapshot(self):
         bad = dict(VERDICT, number=99, action="force-merge")
