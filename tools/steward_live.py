@@ -121,18 +121,18 @@ def review_facts(gh, base, number, head):
 
 
 def people_after(gh, base, item, since):
-    """How many comments and reviews by people were made after `since` (the snapshot), on every
-    path: the gate waits when one arrived that the models did not see."""
+    """Count human feedback created or edited at or after the snapshot second.
+    GitHub timestamps have second precision, so equality cannot establish ordering."""
     start = gate.parse_time(since)
     number, times = item["number"], []
     rows = gh.every(f"{base}/issues/{number}/comments?per_page=100")
-    times += [row["created_at"] for row in rows if inv.is_person(row.get("user"))]
+    times += [(row.get("updated_at") or row["created_at"]) for row in rows if inv.is_person(row.get("user"))]
     if item["kind"] == "pr":
         rows = gh.every(f"{base}/pulls/{number}/reviews?per_page=100")
         times += [row["submitted_at"] for row in rows if inv.is_person(row.get("user")) and row.get("submitted_at")]
         rows = gh.every(f"{base}/pulls/{number}/comments?per_page=100")
-        times += [row["created_at"] for row in rows if inv.is_person(row.get("user"))]
-    return {"people_after_snapshot": sum(gate.parse_time(time) > start for time in times)}
+        times += [(row.get("updated_at") or row["created_at"]) for row in rows if inv.is_person(row.get("user"))]
+    return {"people_after_snapshot": sum(gate.parse_time(time) >= start for time in times)}
 
 
 def read(gh, org, item, verdict, clone, policy, items, now, root=hl.ROOT, since=None):

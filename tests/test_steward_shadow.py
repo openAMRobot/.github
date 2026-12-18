@@ -411,6 +411,20 @@ class Live(World):
         self.assertEqual(facts["people_after_snapshot"], 1)
         self.assertNotIn("people_after_snapshot", self.read())          # no snapshot time: the gate waits
 
+    def test_same_second_and_edited_comments_are_counted(self):
+        since = "2026-12-17T09:51:30Z"
+        person = {"login": "owner", "type": "User"}
+        self.fake.routes[f"{BASE}/issues/1/comments"] = [
+            {"user": person, "created_at": since},
+            {"user": person, "created_at": "2026-12-17T09:40:00Z", "updated_at": "2026-12-17T09:55:00Z"},
+        ]
+        self.fake.routes[f"{BASE}/pulls/1/reviews"] = []
+        self.fake.routes[f"{BASE}/pulls/1/comments"] = [
+            {"user": person, "created_at": "2026-12-17T09:41:00Z", "updated_at": "2026-12-17T09:56:00Z"},
+        ]
+        item = next(item for item in self.items if item["number"] == 1)
+        self.assertEqual(live.people_after(self.gh, BASE, item, since), {"people_after_snapshot": 3})
+
     def unit(self, destination, ref, quote="line 3 is long enough"):
         return {"evidence": [{"id": "E1", "source": "file", "ref": ref, "quote": quote}],
                 "value_units": [{"id": "U1", "destination": destination, "destination_ref": ref, "evidence_ids": ["E1"]}]}
