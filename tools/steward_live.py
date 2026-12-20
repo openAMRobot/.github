@@ -147,9 +147,8 @@ def read(gh, org, item, verdict, clone, policy, items, now, root=hl.ROOT, since=
 
     def state():
         row = gh.get(f"{base}/{'pulls' if item['kind'] == 'pr' else 'issues'}/{number}")
-        known = {"head_sha": row["head"]["sha"]} if item["kind"] == "pr" else {
-            "revision": inv.revision(row["title"], row.get("body"))}
-        return dict(known, state=row["state"])
+        known = {"head_sha": row["head"]["sha"]} if item["kind"] == "pr" else {}
+        return dict(known, state=row["state"], revision=inv.revision(row["title"], row.get("body")))
 
     part("state", state)
     if since:

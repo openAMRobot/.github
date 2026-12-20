@@ -516,6 +516,13 @@ def decide(item, verdict, staleness, proof, live, policy, switches, now, usage=N
         return done(result("wait", ["who commented or reviewed after the snapshot could not be read"]))
     if people:
         return done(result("wait", ["a person commented or reviewed after the snapshot; a new cycle is needed"]))
+    # The models judged the title and description of the snapshot (its revision); an edit after it,
+    # such as "Safety impact: None" changed to name the E-stop, is judged in a new cycle.
+    then, now_text = item.get("revision"), live.get("revision")
+    if not isinstance(then, str) or not isinstance(now_text, str) or not then or not now_text:
+        return done(result("wait", ["the title and description could not be compared with the snapshot (revision)"]))
+    if then != now_text:
+        return done(result("wait", ["the title or description changed after the snapshot; a new cycle is needed"]))
 
     want = verdict["action"]
     review_only = []

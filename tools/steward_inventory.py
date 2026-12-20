@@ -255,6 +255,7 @@ class Reader:
             base, head = pr["base"], pr["head"]
             return {"created_at": pr["created_at"], "labels": [label["name"] for label in pr["labels"]],
                     "title": pr["title"], "url": pr["html_url"], "draft": pr["draft"],
+                    "revision": revision(pr["title"], pr.get("body")),
                     "author": (pr.get("user") or {}).get("login") or "ghost",
                     "author_association": pr.get("author_association"), "ai_disclosed": ai_disclosed(pr.get("body")),
                     "head_sha": head["sha"], "base_ref": base["ref"], "default_branch": base["repo"]["default_branch"],
@@ -340,6 +341,8 @@ def wake_reasons(item, policy, now):
     since, reasons = gate.parse_time(last["at"]), []
     if last["state_id"] != item.get("head_sha" if item["kind"] == "pr" else "revision"):
         reasons.append("new push" if item["kind"] == "pr" else "title or text changed")
+    elif item["kind"] == "pr" and last.get("revision") and last["revision"] != item.get("revision"):
+        reasons.append("title or text changed")
     for fact, text in (("person_active_at", "a person commented or reviewed"), ("labels_changed_at", "labels changed")):
         if fact not in item:
             reasons.append(f"{fact} could not be read")

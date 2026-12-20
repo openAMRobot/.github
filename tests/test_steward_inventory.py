@@ -483,7 +483,21 @@ class Run(unittest.TestCase):
             # Queued is not judged: without a judge step the item is looked at again.
             self.assertEqual(steward_record.last_judged(saved), {})
             steward_record.add_step(saved[0], "judge", "merge", [], NOW)
-            self.assertEqual(steward_record.last_judged(saved), {(REPO, 1): {"state_id": HEAD, "at": ago(0)}})
+            judged = steward_record.last_judged(saved)
+            self.assertEqual(judged[(REPO, 1)]["state_id"], HEAD)
+            self.assertEqual(judged[(REPO, 1)]["at"], ago(0))
+            self.assertEqual(judged[(REPO, 1)]["revision"], saved[0]["facts"]["revision"])
+
+    def test_a_pull_request_whose_description_was_edited_is_looked_at_again(self):
+        policy = hl.load_policy(ROOT)
+        item = {"kind": "pr", "head_sha": HEAD, "revision": "rev-2", "created_at": ago(20),
+                "person_active_at": None, "labels_changed_at": None,
+                "last_review": {"state_id": HEAD, "at": ago(1), "revision": "rev-1"}}
+        self.assertEqual(inv.wake_reasons(item, policy, NOW), ["title or text changed"])
+        item["last_review"]["revision"] = "rev-2"
+        self.assertEqual(inv.wake_reasons(item, policy, NOW), [])
+        del item["last_review"]["revision"]               # a review read from GitHub has no revision
+        self.assertEqual(inv.wake_reasons(item, policy, NOW), [])
 
 
 if __name__ == "__main__":
