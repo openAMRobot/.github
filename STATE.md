@@ -74,6 +74,9 @@ Steward prompts hand major and blocker correctness claims to a person when
 caller or input evidence is missing. Safety, motion and contract findings are
 outside that reachability rule.
 
+The Steward checks title and description revisions from inventory through
+snapshot and live gating, including same-head pull request edits.
+
 ## Known gaps
 
 - Safety-path register updates (precharge fitted, K1/K2 decision 2 Nov 2026) left to the electrical owner; SAFETY-CHAIN-IO unchanged since 71c439e; SAFETY-PROCUREMENT changes only the second E-stop position (#83, 2026-11-02)
