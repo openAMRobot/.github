@@ -17,7 +17,7 @@ NOW = dt.datetime(2026, 12, 12, 18, 0, 0, tzinfo=dt.timezone.utc)
 ITEM = {"repository": ".github", "kind": "pr", "number": 12, "head_sha": "a" * 40, "url": "u",
         "created_at": "2026-11-20T00:00:00Z", "labels": [], "files": ["README.md"], "files_complete": True,
         "draft": False, "author": "x", "ai_disclosed": True, "base_ref": "main", "default_branch": "main",
-        "reopened_after_steward_close": False, "cycles": 0}
+        "reopened_after_steward_close": False, "cycles": 0, "revision": "r"}
 
 
 def record(now=NOW, run_id=None):
@@ -27,7 +27,8 @@ def record(now=NOW, run_id=None):
 def decide(stage):
     switches = {"master": "true", "enabled": "true", "stage": stage, "comment": "true"}
     verdict = {"valid": True, "action": "comment-only", "head_sha": "a" * 40}
-    return gate.decide(ITEM, verdict, None, None, {"state": "open", "head_sha": "a" * 40, "people_after_snapshot": 0},
+    return gate.decide(ITEM, verdict, None, None, {"state": "open", "head_sha": "a" * 40, "people_after_snapshot": 0,
+                                                       "revision": "r"},
                        hl.load_policy(ROOT), switches, NOW)
 
 

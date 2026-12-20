@@ -287,6 +287,11 @@ class Snapshot(World):
         item = next(item for item in self.items if item["number"] == number)
         return snap.build(self.gh, ORG, item, self.pack, self.clone, self.policy, self.items, NOW)
 
+    def test_a_same_head_description_edit_invalidates_the_pr_snapshot(self):
+        self.pr["body"] = "Edited after the inventory"
+        with self.assertRaisesRegex(snap.Changed, "changed since the inventory"):
+            self.build()
+
     def test_the_pull_request_as_the_models_see_it(self):
         out = self.build()
         self.assertEqual(out["files"], [{"path": "docs/a.md", "status": "M", "tier": "A"}])

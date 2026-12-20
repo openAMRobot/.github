@@ -116,8 +116,9 @@ def last_judged(records):
             if step["step"] == "judge" and step.get("outcome") not in NOT_JUDGED:
                 item = record["item"]
                 # The facts were read at the start of the run; what happened after that was not judged.
-                out[(item["repository"], item["number"])] = {"state_id": item["state_id"],
-                                                             "at": record["run"]["started_at"]}
+                out[(item["repository"], item["number"])] = dict(
+                    {"state_id": item["state_id"], "at": record["run"]["started_at"]},
+                    **({"revision": record["facts"]["revision"]} if record.get("facts", {}).get("revision") else {}))
     return out
 
 

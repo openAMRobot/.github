@@ -50,7 +50,8 @@ def case(**over):
                  "files": ["site/build.py", "site/pages/index.md"], "files_complete": True, "labels": [],
                  "draft": False, "author": "contributor", "ai_disclosed": False,
                  "safety_hits": [], "base_ref": "main", "default_branch": "main",
-                 "reopened_after_steward_close": False, "hardware_evidence_requested": False, "cycles": 1},
+                 "reopened_after_steward_close": False, "hardware_evidence_requested": False, "cycles": 1,
+                 "revision": "rev-1"},
         "verdict": {"valid": True, "errors": [], "repository": REPO, "kind": "pr", "number": 12, "head_sha": HEAD,
                     "class": "current", "action": "merge", "register_entries": [], "value_units": [],
                     "required_fixes": [], "depends_on": [], "restores_removed_code": False,
@@ -66,7 +67,8 @@ def case(**over):
                  "requires_code_owner_review": True, "steward_can_bypass": True, "code_owner_approved": False,
                  "notice": {"kind": "merge", "head_sha": HEAD, "created_at": hours_ago(25)},
                  "human_comments_after_notice": 0, "disputed_entries": [], "destinations": {}, "panel": {},
-                 "workflow_guard": None, "contract_change_request_accepted": False, "people_after_snapshot": 0},
+                 "workflow_guard": None, "contract_change_request_accepted": False, "people_after_snapshot": 0,
+                 "revision": "rev-1"},
         "switches": {"master": "true", "enabled": "true", "stage": "5", "stop_repositories": "", "comment": "true",
                      "close": "true", "merge": "AB", "salvage_pr": "true", "issue_pr": "true"},
         "usage": {"prs_opened_today": 0, "open_steward_prs": {}},
@@ -683,6 +685,8 @@ class Evidence(Base):
                 out = self.assertAction(data, "wait")
                 if name == "head_sha" and path != "issue-close":
                     continue      # caught one step earlier: the verdict is for a head that was not read
+                if name == "revision":
+                    continue      # caught one step earlier: the text cannot be compared with the snapshot
                 self.assertIn("live facts incomplete", out["reasons"][0], path)
                 self.assertIn(name, out["reasons"][0], path)
         wrong = {"human_comments_after_notice": None, "statuses": [], "failed_checks": None, "changes_requested": 0,
@@ -710,7 +714,7 @@ class Evidence(Base):
         self.assertAction(issue_case(live__read_at=read(45)), "wait", "read_at")
 
     def test_a_review_comment_and_a_hand_over_do_not_need_the_write_facts(self):
-        thin = {"state": "open", "head_sha": HEAD, "people_after_snapshot": 0}
+        thin = {"state": "open", "head_sha": HEAD, "people_after_snapshot": 0, "revision": "rev-1"}
         self.assertAction(case(verdict__action="comment-only", live=thin), "comment-only")
         self.assertAction(case(verdict__action="hand-to-human", live=thin), "hand-to-human")
         self.assertAction(case(live=thin), "wait", "live facts incomplete")
@@ -726,6 +730,21 @@ class Evidence(Base):
             self.assertAction(missing, "wait", "could not be read")
             self.assertAction(case(verdict__action=action, live__people_after_snapshot=True), "wait", "could not be read")
 
+    def test_an_edit_of_the_title_or_description_after_the_snapshot_makes_every_action_wait(self):
+        # The models judged the text of the snapshot. "Safety impact: None" edited to name the
+        # E-stop afterwards must not be acted on with the old answer (Mohamed, on #124).
+        for make in (case, issue_case):
+            for action in ("comment-only", "hand-to-human"):
+                self.assertAction(make(verdict__action=action, live__revision="rev-2"), "wait",
+                                  "title or description changed after the snapshot")
+                missing = make(verdict__action=action)
+                del missing["live"]["revision"]
+                self.assertAction(missing, "wait", "could not be compared")
+                unknown = make(verdict__action=action)
+                del unknown["item"]["revision"]
+                self.assertAction(unknown, "wait", "could not be compared")
+        self.assertAction(case(live__revision="rev-2"), "wait", "title or description changed after the snapshot")
+
     def test_merge_and_close_are_bound_to_todays_default_branch(self):
         moved = "n" * 40
         # A revert on the default branch during the notice window can undo "already landed".
@@ -738,8 +757,9 @@ class Evidence(Base):
 
     def test_an_issue_notice_is_bound_to_the_revision_it_was_posted_for(self):
         self.assertAction(issue_case(), "close")
-        # The issue was edited after the notice: the old notice does not count, a new one starts.
-        self.assertAction(issue_case(live__revision="rev-2"), "notice-close")
+        # The issue was edited after the notice (and before this snapshot): the old notice does not
+        # count, a new one starts.
+        self.assertAction(issue_case(item__revision="rev-2", live__revision="rev-2"), "notice-close")
         self.assertAction(issue_case(live__notice={"kind": "close", "head_sha": None, "created_at": hours_ago(50)}), "notice-close")
         data = issue_case()
         del data["live"]["revision"]

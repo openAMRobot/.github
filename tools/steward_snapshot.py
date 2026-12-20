@@ -188,8 +188,9 @@ def build(gh, org, item, pack, clone, policy, items, now, root=hl.ROOT, proof=No
         raise RuntimeError(f"{repo} is not public; its text does not go to a model")
     pull = item["kind"] == "pr"
     row = gh.get(f"{base}/{'pulls' if pull else 'issues'}/{number}")
-    state = row["head"]["sha"] if pull else inv.revision(row["title"], row.get("body"))
-    if row["state"] != "open" or state != item["head_sha" if pull else "revision"]:
+    text_revision = inv.revision(row["title"], row.get("body"))
+    if (row["state"] != "open" or text_revision != item["revision"]
+            or (pull and row["head"]["sha"] != item["head_sha"])):
         raise Changed("closed, or changed since the inventory")
     body = row.get("body") or ""
     seconds = gate.age_seconds(item, now)
