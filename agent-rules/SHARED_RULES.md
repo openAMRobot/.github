@@ -56,14 +56,14 @@ decision. A text check proves textual consistency, never mechanical, electrical 
 - A safety-path change needs two human approvals including the platform lead. The check only
   reports "safety path touched, two human approvals required" and that reviewers are requested;
   approvals are a ruleset requirement. [human: platform lead and one more maintainer]
-- Exception (agreed 20 Dec 2026): an automatic sync PR in openamr-upperbody-fw that only copies, unchanged,
-  firmware/timebase/ and firmware/transport/{include/oamr,src}/can_tx_tracker.* with their own tests from a commit
-  merged on openamr-platform-fw main needs no human review (this lifts the two-approval safety-path rule where it
-  applies) and merges automatically when it passes, if the project's own workflow opened it (not from a fork), it
-  names the source commit SHA with a matching content hash of the copied files (a tag is no proof), and the copied
-  tests and the receiving repository's tests are required checks and pass. Anything else, or a red check, gets
-  normal review. Never covered: permit code (firmware/lift_link, firmware/safety, motion_safety; platform lead
-  approves), contract files, software repos, powered tests. [check: upperbody-fw sync workflow] [human: platform lead]
+- Exception (agreed 20 Dec 2026; in force only once the openamr-upperbody-fw sync workflow and its required checks are
+  installed, until then normal review): a sync PR there that only copies, unchanged, the files listed in platform-fw
+  tools/sync/shared_modules.txt from a commit merged on openamr-platform-fw main needs no human review and merges when
+  it passes, if the project's own workflow opened it (no fork), it names the source commit SHA with a matching content
+  hash of the copied files (a tag is no proof), and the copied tests and the receiving repository's tests are required
+  checks and pass. Anything else or a red check gets normal review; a listed file matching safety_paths keeps the
+  two-approval rule with the platform lead. Never covered: permit code (firmware/lift_link, firmware/safety,
+  motion_safety), contracts, software repos, powered tests. [check: upperbody-fw sync workflow] [human: platform lead]
 - Functional telemetry, watchdogs, status displays and fixtures are never safety evidence.
   [check: check_decisions.py wording only] [human: platform lead, hardwired safety-chain test record]
 - Automated or untrusted PR jobs never reach motion hardware or secrets. [human: CI owner]

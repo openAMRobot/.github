@@ -46,6 +46,7 @@ A step starts only after the previous one is merged.
 | (c) Warn-only | add `harness_warn: true`; the decisions, public-extract and drift steps run and report findings as warnings, never failing | one push run on main is green with every remaining warning either fixed, tracked in an issue, or marked `decision-allow` |
 | (d) Enforce | replace `harness_warn: true` with `harness_checks: true` | one enforced run on main is green and one PR passes with the checks enforced |
 | (e) Require | the ruleset requires `repository-quality / repository-quality` (and `quality/pr-evidence`, `quality/test` once installed), per SETUP.md section 6 | a PR merges through the ruleset |
+| (f) Shared-module sync (openamr-upperbody-fw only) | install the sync workflow of the shared rules exception: it copies only the files listed in openamr-platform-fw `tools/sync/shared_modules.txt` from a commit merged on platform-fw main, names the source SHA with a content hash, and the copied tests and the repository's own tests are required checks | the workflow and its required checks are installed and one sync PR passes them; until then the exception is not in force and sync PRs get normal review |
 
 Only from step (e) does a failing check block a merge in that repository. Safety-path
 approvals come from the ruleset and CODEOWNERS, not from a check.
