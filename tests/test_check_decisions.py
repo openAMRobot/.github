@@ -392,6 +392,11 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("d.md", "| `OAMR_CMD_VEL_TIMEOUT_MS` | ms | 200 | - | owner |\n", fw), [])
         self.assertEqual(self.ids("d.md", "- Ethernet to the Jetson, micro-ROS over UDP.\n", fw), ["BASE-CONTROLLER-IO"])
         self.assertEqual(self.ids("d.md", "Ethernet is not used; micro-ROS over UDP could come later.\n", fw), [])
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        io = next(d for d in data["decisions"] if d["id"] == "BASE-CONTROLLER-IO")
+        # Review of 21 Dec 2026: the link is recorded, the baud is not (115200 bring-up, 921600 planned).
+        self.assertTrue(any("baud is not decided" in v for v in io["values"]))
+        self.assertFalse(any("115200" in c["message"] for c in io["check"]))
 
     def test_rev23_decisions_of_13_december_recorded(self):
         # Product Owner decisions of 13 Dec 2026 (rev23 issue 2, data pack of 14 Dec 2026).

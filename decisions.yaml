@@ -195,7 +195,7 @@ sources:
     title: "Agreement of 20 Dec 2026 between the electrical owner, the software lead and the platform lead: host heartbeat to the H723 base controller and the /cmd_vel command timeout (openamr-platform-fw #99, openamr-upperbody-fw #29)"
     evidence: "pull request threads openamr-platform-fw #99 and openamr-upperbody-fw #29; the agreement itself is not held in any repository; provenance only, CI never reads it"
   platform-fw-uart9-2026-12-17:
-    title: "Decision record of the electrical owner, 17 Dec 2026: the robot micro-ROS link is UART9 (PD14, PD15) to the UART header J8 of the reComputer Robotics J4011 (/dev/ttyTHS1), 115200 8N1; the bench link is USART3 through the ST-LINK virtual COM port"
+    title: "Decision record of the electrical owner, 17 Dec 2026: the robot micro-ROS link is UART9 (PD14, PD15) to the UART header J8 of the reComputer Robotics J4011 (/dev/ttyTHS1), 8N1; the baud is a build setting (OAMR_MICROROS_UART_BAUD), 115200 for bring-up, 921600 planned; the bench link is USART3 through the ST-LINK virtual COM port"
     evidence: "openamr-platform-fw docs/hardware/stm32h723/y32-and-robot-uart-proposal.md on feat/h723-phase3 (d943bdf, 7c525fa); applied in docs/architecture/h723-phase1-baseline.md section 4"
 
 # Never scanned: this register, checker fixtures, change logs and the Watchdog guide
@@ -640,10 +640,10 @@ decisions:
       - two Benewake TF-Luna ToF cliff sensors in the front and back panel centre holes, one UART each, pin 5 tied to 3.3 V
       - IMU on a dedicated SPI, Mode 0
       - "CAN1 traction only, CAN2 BMS, CAN3 (FDCAN3, CANopen 500 kbit/s) to the upper-body controller CTL-017, node 0x10, a separate board (see UPPERBODY-CONTROLLER); no safety function on CAN3"
-      - "MCU to Jetson over UART9 to the UART header J8 of the reComputer Robotics J4011 (/dev/ttyTHS1), 115200 8N1, micro-ROS over the framed XRCE-DDS serial transport; USB (USART3 through the ST-LINK virtual COM port) for the bench only; Ethernet is not used (it could come later behind board_transport, as a new decision)"
+      - "MCU to Jetson over UART9 to the UART header J8 of the reComputer Robotics J4011 (/dev/ttyTHS1), 8N1, micro-ROS over the framed XRCE-DDS serial transport; the baud is not decided: 115200 for bring-up only, 921600 planned, the final rate after the January 2027 link-budget measurement (including /imu/data_raw, framing and bursts; electrical owner and software lead, 21 Dec 2026); USB (USART3 through the ST-LINK virtual COM port) for the bench only; Ethernet is not used (it could come later behind board_transport, as a new decision)"
     unit: none
     date: 2026-12-20
-    review_by: 2026-12-20
+    review_by: 2027-01-31
     source: {document: P-03-rev20.6, item: "item 30 (decision D-11: CAN3 node CTL-017, 8 Nov 2026); sensor I/O per P-03-rev19.0 item 19"}
     supersedes:
       - {value: STM32H743 on NUCLEO-H743ZI2, source: P-00-rev18.1 (Gate B bench board)}
@@ -665,7 +665,7 @@ decisions:
         message: USB is for the bench only; on the robot micro-ROS runs over UART9 to J8 (/dev/ttyTHS1)
       - pattern: '(?P<found>\bmicro-?ROS\b[^\n]{0,30}\bover (?:UDP|Ethernet)\b)'
         unless: '\bnot\b|\bno\b|never|later|unused|legacy|Gate A|supersed|historical|replaced'
-        message: micro-ROS runs serial over UART9 to the Jetson (J8, /dev/ttyTHS1, 115200); Ethernet is not used (decision record of 17 Dec 2026)
+        message: micro-ROS runs serial over UART9 to the Jetson (J8, /dev/ttyTHS1, 8N1; baud not decided); Ethernet is not used (decision record of 17 Dec 2026)
       - pattern: '(?P<found>\btwo MaxBotix MB7060\b|\b2\s*x\s*MB7060\b|\bfour TF-Luna\b|\b4\s*x\s*TF-Luna\b)'
         unless: 'supersed|legacy|historical'
         message: the base has four MaxBotix MB7060 (edge holes) and two TF-Luna ToF cliff sensors (centre holes) (P-03 rev19.0 item 19)
@@ -2247,17 +2247,19 @@ decisions:
 
   - id: HOST-HEARTBEAT-TIMEOUT
     title: "Host heartbeat to the H723 base controller: lost after 500 ms; without it the lift permit is denied"
-    summary: "/base/host_heartbeat lost after 500 ms (host 20 Hz, min 10 Hz); lost or never seen: lift permit denied (0x80)."
+    summary: "Host heartbeat lost after 500 ms (host 20 Hz, min 10 Hz); lost or never seen: lift permit denied (0x80)."
     fix_hint: "Use a 500 ms host heartbeat timeout (host_hb_seq must change); host at 20 Hz, at least 10 Hz; no longer value."
     kind: limit
     status: recorded
     values:
-      - "the host sends /base/host_heartbeat to the H723 base controller; a heartbeat counts only when host_hb_seq has changed"
+      - "the host sends a heartbeat to the H723 base controller; a heartbeat counts only when host_hb_seq has changed"
+      - "the topic name is not fixed here: /base/host_heartbeat is the working name, Proposed in openamrobot-interfaces until the software lead accepts the contract"
+      - "no host publisher exists yet (21 Dec 2026); the 20 Hz publisher is a requirement on new host work"
       - "timeout 500 ms; the host publishes at 20 Hz, at least 10 Hz"
       - "the heartbeat comes from the host process that commands the base and the lift, not from a separate keep-alive process"
       - "never seen, or older than 500 ms: the lift permit is denied (permit blocking bit 0x80 HOST)"
       - "the permit returns by itself when the heartbeat returns; a lift move that was cut restarts only on a new command (CTL-017 contract, line 9)"
-      - "the build setting OAMR_HOST_HB_TIMEOUT_MS may shorten the timeout, never lengthen it (platform-fw feat/h723-phase3 allows up to 10000 ms today; cap proposed)"
+      - "the build setting OAMR_HOST_HB_TIMEOUT_MS may shorten the timeout, never lengthen it (the firmware build rejects a value above 500 ms; platform-fw #99)"
       - "the heartbeat is a functional signal, not safety evidence"
     unit: ms
     date: 2026-12-20
@@ -2286,7 +2288,7 @@ decisions:
     status: recorded
     values:
       - "the H723 base controller treats /cmd_vel as stale 200 ms after the last command and stops the base"
-      - "the build setting OAMR_CMD_VEL_TIMEOUT_MS may shorten the timeout, never lengthen it (platform-fw feat/h723-phase3 allows up to 5000 ms today; cap proposed)"
+      - "the build setting OAMR_CMD_VEL_TIMEOUT_MS may shorten the timeout, never lengthen it (the firmware build rejects a value above 200 ms; platform-fw #99)"
       - "the Option B Teensy lab path (portable_zd, zd_lab_config.h:55, OAMR_ZD_LAB_COMMAND_TIMEOUT_US) still uses a 500 ms command watchdog; it moves to 200 ms in a separate firmware PR (fix3.2)"
       - "the command timeout is a functional signal, not safety evidence"
     unit: ms
