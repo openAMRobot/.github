@@ -381,6 +381,18 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("docs/a.md", "Colour scheme: rev23 still carries RAL 9016 white.\n", repo), [])
         self.assertEqual(self.ids("docs/a.md", "The colour scheme is already in the drawings.\n", "openamrobot-ui"), [])
 
+    def test_host_timeouts_of_20_december(self):
+        # Agreement of 20 Dec 2026: host heartbeat 500 ms, /cmd_vel 200 ms; micro-ROS over UART9, no Ethernet.
+        fw = "openamr-platform-fw"
+        self.assertEqual(self.ids("a.h", "#define OAMR_HOST_HB_TIMEOUT_MS_VALUE 1000\n", fw), ["HOST-HEARTBEAT-TIMEOUT"])
+        self.assertEqual(self.ids("a.h", "#define OAMR_HOST_HB_TIMEOUT_MS_VALUE 500\n", fw), [])
+        self.assertEqual(self.ids("a.h", "#define OAMR_CMD_VEL_TIMEOUT_MS_VALUE 500\n", fw), ["CMD-VEL-TIMEOUT"])
+        self.assertEqual(self.ids("a.h", "#define OAMR_CMD_VEL_TIMEOUT_MS_VALUE 200\n", fw), [])
+        self.assertEqual(self.ids("d.md", "| `OAMR_HOST_HB_TIMEOUT_MS` | ms | 10000 | - | owner |\n", fw), ["HOST-HEARTBEAT-TIMEOUT"])
+        self.assertEqual(self.ids("d.md", "| `OAMR_CMD_VEL_TIMEOUT_MS` | ms | 200 | - | owner |\n", fw), [])
+        self.assertEqual(self.ids("d.md", "- Ethernet to the Jetson, micro-ROS over UDP.\n", fw), ["BASE-CONTROLLER-IO"])
+        self.assertEqual(self.ids("d.md", "Ethernet is not used; micro-ROS over UDP could come later.\n", fw), [])
+
     def test_rev23_decisions_of_13_december_recorded(self):
         # Product Owner decisions of 13 Dec 2026 (rev23 issue 2, data pack of 14 Dec 2026).
         data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
@@ -913,10 +925,11 @@ class RealRegister(unittest.TestCase):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 
     def test_base_controller_io_rev18_7(self):
-        for text in ("Two MB7040 sensors, one per I2C bus.\n", "micro-ROS over USB to the Jetson.\n"):
+        for text in ("Two MB7040 sensors, one per I2C bus.\n", "micro-ROS over USB to the Jetson.\n",
+                     "micro-ROS over UDP on Ethernet to the Jetson.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), ["BASE-CONTROLLER-IO"], text)
         for text in ("Four MaxBotix MB7060 sensors, each on a dedicated STM32 UART at 9600 8N1.\n",
-                     "MCU to Jetson over Ethernet, micro-ROS over UDP; micro-ROS over USB on the bench only.\n",
+                     "MCU to Jetson over UART9 (J8, /dev/ttyTHS1); micro-ROS over USB on the bench only.\n",
                      "MB7040 on I2C is superseded.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 
