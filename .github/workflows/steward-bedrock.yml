@@ -1,4 +1,5 @@
-# Steward on Amazon Bedrock, in shadow: it decides and writes nothing to a repository.
+# Steward on Amazon Bedrock. The job "run" decides and writes nothing to a repository. The job
+# "publish" posts its review comments; it is off by default.
 #   smoke      one bounded call per model
 #   first-run  the three-model review of a few items, under the first-run limit
 #   pilot      the same for more items, under the pilot limit
@@ -16,8 +17,7 @@
 # profiles; Converse uses the same permission. STILL NEEDED: s3:GetObject and
 # s3:PutObject on the one ledger object, and s3:ListBucket on its bucket (without it S3
 # answers "access denied" for a missing object). No access keys.
-# The publisher GitHub App is NOT used here: this workflow writes nothing to GitHub
-# except its job summary and an artifact.
+# The steward GitHub App is used by the job "publish" only (environment autopilot-publish).
 #
 # Environment "autopilot-models":
 #   set:     AWS_ROLE_ARN, AWS_REGION, STEWARD_MODEL_KIMI, STEWARD_MODEL_GPTOSS,
@@ -87,6 +87,7 @@ jobs:
       HARNESS_ENABLED: ${{ vars.HARNESS_ENABLED }}
       AUTOPILOT_ENABLED: ${{ vars.AUTOPILOT_ENABLED }}
       AUTOPILOT_STOP_REPOS: ${{ vars.AUTOPILOT_STOP_REPOS }}
+      STEWARD_BOT_NAME: ${{ vars.STEWARD_BOT_NAME }}
     steps:
       - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
@@ -188,4 +189,60 @@ jobs:
           name: steward-evidence-${{ github.run_id }}
           path: ${{ runner.temp }}/steward/
           if-no-files-found: warn
+          retention-days: 90
+
+  # The review comments of this run, with the steward App and without any AWS access. It is off
+  # until the repository variables AUTOPILOT_STAGE "5" and AUTOPILOT_COMMENT "true" are set. It can
+  # create and edit comments only (tools/steward_publish.py); it never merges, closes or labels.
+  publish:
+    needs: run
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode != 'smoke')
+      && vars.AUTOPILOT_STAGE == '5' && vars.AUTOPILOT_COMMENT == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: autopilot-publish
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --user 'PyYAML==6.0.2'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: steward-shadow-records
+          path: ${{ runner.temp }}/records
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.STEWARD_APP_ID }}
+          private-key: ${{ secrets.STEWARD_APP_PRIVATE_KEY }}
+          owner: openAMRobot
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Post the review comments
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          STEWARD_BOT_NAME: ${{ vars.STEWARD_BOT_NAME }}
+          HARNESS_ENABLED: ${{ vars.HARNESS_ENABLED }}
+          AUTOPILOT_ENABLED: ${{ vars.AUTOPILOT_ENABLED }}
+          AUTOPILOT_STAGE: ${{ vars.AUTOPILOT_STAGE }}
+          AUTOPILOT_COMMENT: ${{ vars.AUTOPILOT_COMMENT }}
+          AUTOPILOT_STOP_REPOS: ${{ vars.AUTOPILOT_STOP_REPOS }}
+        run: |
+          set -euo pipefail
+          python3 tools/steward_publish.py --records "$RUNNER_TEMP/records" --out "$RUNNER_TEMP/publish" --apply \
+            --bot "${APP_SLUG}[bot]" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: steward-receipts
+          path: ${{ runner.temp }}/publish/
+          if-no-files-found: ignore
           retention-days: 90
