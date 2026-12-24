@@ -44,8 +44,8 @@ class Publish(unittest.TestCase):
         self.fake.add_issue(2, state="open")
         self.issue = self.fake.routes[f"{BASE}/issues"][-1]
         self.fake.routes.update({BASE: {"private": False}, f"{BASE}/issues/2": self.issue})
-        for kind, row in (("pr", self.pr), ("issue", self.issue)):
-            rec.save(self.record(kind, row), self.tmp / "records")
+        self.records = {row["number"]: rec.save(self.record(kind, row), self.tmp / "records")
+                        for kind, row in (("pr", self.pr), ("issue", self.issue))}
 
     def record(self, kind, row, planned="comment-only", comment="Current: the author decides. @someone fixes #7"):
         revision = inv.revision(row["title"], row["body"])
@@ -125,6 +125,7 @@ class Publish(unittest.TestCase):
             self.assertIsNone(pub.comment_body(self.record("pr", self.pr, **change), "u")[0], change)
 
     def test_confidential_text_is_neither_posted_nor_recorded(self):
+        self.records[1].unlink()
         rec.save(self.record("pr", self.pr, comment="This mentions PRIVATE-example."), self.tmp / "records")
         code, rows, sent = self.run_it("--apply")
         self.assertEqual((code, rows[1]["result"]), (0, "skipped"))
