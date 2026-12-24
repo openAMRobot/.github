@@ -4,8 +4,11 @@
 #   pilot      the same for more items, under the pilot limit
 # One ledger holds all three, so the first run is part of the pilot's total. first-run and pilot
 # read the open pull requests and issues (GET only), queue them, judge them and record what the
-# steward would have done (tools/steward_shadow.py). Started by hand only; no
-# schedule until the owner of harness/policy.yaml adds one.
+# steward would have done (tools/steward_shadow.py).
+#
+# The daily run is a pilot run on the repositories of the weekday (harness/policy.yaml,
+# steward.schedule). It is off until the repository variable AUTOPILOT_DAILY is "true", and it
+# refuses to start without STEWARD_MONTHLY_CAP_USD.
 #
 # Identity: GitHub OIDC -> AWS role (vars.AWS_ROLE_ARN). The role's trust policy
 # allows only repo:openAMRobot/.github:environment:autopilot-models with audience
@@ -24,12 +27,16 @@
 #            STEWARD_LEDGER_S3    s3://<bucket>/<key> of the one spending ledger
 #            secret STEWARD_BLOCKED_TERMS: confidential names, one per line. Text that holds one is
 #              never sent. first-run and pilot refuse to start without it.
+#            STEWARD_MONTHLY_CAP_USD  the limit per calendar month (UTC); the daily run needs it
 #            AUTOPILOT_ENABLED "true", together with HARNESS_ENABLED: the stop for the steward
 # The ledger is made once, by hand, with `steward_budget.py create --already-spent 0`. This
 # workflow never makes one: a lost ledger must stop the pilot, not start its budget again.
 name: Steward Bedrock
 
 on:
+  schedule:
+    - cron: "7 19 * * *"          # the same time as harness/policy.yaml, steward.schedule
+      timezone: "Europe/Berlin"
   workflow_dispatch:
     inputs:
       mode:
@@ -58,7 +65,7 @@ concurrency:
 
 jobs:
   run:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.AUTOPILOT_DAILY == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     environment: autopilot-models
@@ -72,11 +79,12 @@ jobs:
       STEWARD_MODEL_GPTOSS: ${{ vars.STEWARD_MODEL_GPTOSS }}
       STEWARD_MODEL_CLAUDE: ${{ vars.STEWARD_MODEL_CLAUDE }}
       STEWARD_PRICES_JSON: ${{ vars.STEWARD_PRICES_JSON }}
-      STEWARD_BUDGET_CAP: ${{ inputs.mode == 'pilot' && vars.STEWARD_PILOT_CAP_USD || vars.STEWARD_FIRST_RUN_CAP_USD }}
+      STEWARD_PILOT_CAP_USD: ${{ vars.STEWARD_PILOT_CAP_USD }}
+      STEWARD_FIRST_RUN_CAP_USD: ${{ vars.STEWARD_FIRST_RUN_CAP_USD }}
+      STEWARD_MONTHLY_CAP_USD: ${{ vars.STEWARD_MONTHLY_CAP_USD }}
       STEWARD_LEDGER_S3: ${{ vars.STEWARD_LEDGER_S3 }}
-      MODE: ${{ inputs.mode }}
-      REPOSITORIES: ${{ inputs.repositories }}
-      ITEMS: ${{ inputs.items }}
+      EVENT: ${{ github.event_name }}
+      MODE: ${{ github.event_name == 'schedule' && 'pilot' || inputs.mode }}
       HARNESS_ENABLED: ${{ vars.HARNESS_ENABLED }}
       AUTOPILOT_ENABLED: ${{ vars.AUTOPILOT_ENABLED }}
       AUTOPILOT_STOP_REPOS: ${{ vars.AUTOPILOT_STOP_REPOS }}
@@ -90,13 +98,36 @@ jobs:
       - name: Refuse before any credential when the budget is not configured
         run: |
           set -euo pipefail
-          for v in AWS_REGION STEWARD_BUDGET_CAP STEWARD_PRICES_JSON STEWARD_LEDGER_S3; do
+          for v in AWS_REGION STEWARD_PRICES_JSON STEWARD_LEDGER_S3; do
             [ -n "${!v:-}" ] || { echo "::error::$v is not set in environment autopilot-models"; exit 2; }
           done
-          case "$MODE" in smoke|first-run|pilot) ;; *) echo "::error::mode must be smoke, first-run or pilot"; exit 2;; esac
+          case "$MODE" in
+            pilot) cap_var=STEWARD_PILOT_CAP_USD ;;
+            smoke|first-run) cap_var=STEWARD_FIRST_RUN_CAP_USD ;;
+            *) echo "::error::mode must be smoke, first-run or pilot"; exit 2 ;;
+          esac
+          PYTHONPATH=tools python3 - "$cap_var" >> "$GITHUB_ENV" <<'PY'
+          import sys
+          import steward_budget as budget
+
+          try:
+              cap = budget.cap_from_env(sys.argv[1], required=True)
+              budget.monthly_cap_from_env()
+          except budget.BudgetConfigError as exc:
+              print(f"::error::{exc}", file=sys.stderr)
+              sys.exit(2)
+          print(f"STEWARD_BUDGET_CAP={cap}")
+          PY
+      - run: python3 -m pip install --user 'PyYAML==6.0.2' 'boto3==1.44.23'
+      - name: The repositories of the day
+        id: day
+        if: github.event_name == 'schedule'
+        run: python3 tools/steward_daily.py | tee -a "$GITHUB_OUTPUT"
       - name: Refuse before any credential when a switch or an input is missing
         if: inputs.mode != 'smoke'
         env:
+          REPOSITORIES: ${{ steps.day.outputs.repositories || inputs.repositories }}
+          ITEMS: ${{ steps.day.outputs.items || inputs.items }}
           STEWARD_BLOCKED_TERMS: ${{ secrets.STEWARD_BLOCKED_TERMS }}
         run: |
           set -euo pipefail
@@ -108,7 +139,6 @@ jobs:
           most=5; [ "$MODE" = pilot ] && most=25
           [[ "${ITEMS:-}" =~ ^[0-9]{1,2}$ ]] && [ "$ITEMS" -ge 1 ] && [ "$ITEMS" -le "$most" ] \
             || { echo "::error::items must be 1 to $most in mode $MODE"; exit 2; }
-      - run: python3 -m pip install --user 'PyYAML==6.0.2' 'boto3==1.44.23'
       - name: Records of earlier runs
         if: inputs.mode != 'smoke'
         env:
@@ -127,6 +157,7 @@ jobs:
         if: inputs.mode != 'smoke'
         timeout-minutes: 15
         env:
+          REPOSITORIES: ${{ steps.day.outputs.repositories || inputs.repositories }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -148,6 +179,7 @@ jobs:
         if: inputs.mode != 'smoke'
         timeout-minutes: 45          # less than the one hour the AWS session lasts
         env:
+          ITEMS: ${{ steps.day.outputs.items || inputs.items }}
           GITHUB_TOKEN: ${{ github.token }}
           STEWARD_BLOCKED_TERMS: ${{ secrets.STEWARD_BLOCKED_TERMS }}
         run: |

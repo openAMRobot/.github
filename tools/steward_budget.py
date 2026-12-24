@@ -14,6 +14,8 @@ callers on one machine (file backend, fcntl lock) or on many runners (S3 backend
 conditional PUT with If-Match) can never overshoot the cap together.
 
 Fail closed, always:
+  - a monthly cap (STEWARD_MONTHLY_CAP_USD) counts next to the total cap: what was reserved in
+    this calendar month (UTC) plus every reservation that is still open, whatever its month;
   - no cap configured, no price for a model, an unreadable or corrupt ledger: refuse;
   - no ledger: refuse. A ledger is made once, by hand, with `create`, which asks what was
     already spent. A lost ledger would otherwise hand out the whole cap a second time;
@@ -133,7 +135,19 @@ def committed(state):
     return total
 
 
-def summary(state, cap=None):
+def committed_in_month(state, month):
+    """The part of committed() that counts against the calendar month (UTC), "YYYY-MM": entries
+    reserved in it, and every open reservation. An entry without a readable date counts too."""
+    entries = []
+    for entry in state["entries"]:
+        at = entry.get("reserved_at") or entry.get("settled_at")
+        dated = isinstance(at, str) and len(at) >= 7 and at[4] == "-"
+        if entry["status"] == "reserved" or not dated or at[:7] == month:
+            entries.append(entry)
+    return committed({"entries": entries})
+
+
+def summary(state, cap=None, monthly_cap=None):
     settled = [e for e in state["entries"] if e["status"] == "settled"]
     open_ = [e for e in state["entries"] if e["status"] == "reserved"]
     out = {
@@ -147,6 +161,9 @@ def summary(state, cap=None):
     if cap is not None:
         out["cap"] = cap
         out["headroom"] = round(cap - committed(state), 6)
+    if monthly_cap is not None:
+        spent = committed_in_month(state, now_iso()[:7])
+        out.update(monthly_cap=monthly_cap, month_committed=round(spent, 6), month_headroom=round(monthly_cap - spent, 6))
     return out
 
 
@@ -247,10 +264,13 @@ def _error_code(exc):
 
 # ----------------------------------------------------------------------------- ledger
 class Ledger:
-    def __init__(self, store, cap, max_cas_attempts=20):
+    def __init__(self, store, cap, max_cas_attempts=20, monthly_cap=None):
         if cap is None or not _finite_nonneg(cap) or cap <= 0:
             raise BudgetConfigError("no positive spend cap configured (STEWARD_BUDGET_CAP); refusing every call")
+        if monthly_cap is not None and (not _finite_nonneg(monthly_cap) or monthly_cap <= 0):
+            raise BudgetConfigError("the monthly cap (STEWARD_MONTHLY_CAP_USD) is not a positive number; refusing every call")
         self.store, self.cap, self.max_cas_attempts = store, float(cap), max_cas_attempts
+        self.monthly_cap = None if monthly_cap is None else float(monthly_cap)
 
     def _mutate(self, fn):
         for attempt in range(self.max_cas_attempts):
@@ -272,6 +292,11 @@ class Ledger:
             if spent + worst_case > self.cap + 1e-12:
                 raise BudgetExceeded(
                     f"reservation of {worst_case:.6f} refused: committed {spent:.6f} of cap {self.cap:.6f}")
+            if self.monthly_cap is not None:
+                month = committed_in_month(state, now_iso()[:7])
+                if month + worst_case > self.monthly_cap + 1e-12:
+                    raise BudgetExceeded(f"reservation of {worst_case:.6f} refused: committed {month:.6f} "
+                                         f"of the monthly cap {self.monthly_cap:.6f}")
             entry = {"id": uuid.uuid4().hex, "status": "reserved", "reserved": float(worst_case),
                      "model_id": model_id, "run_id": run_id, "purpose": purpose, "attempt": attempt,
                      "reserved_at": now_iso()}
@@ -303,7 +328,7 @@ class Ledger:
 
     def status(self):
         with self.store.transaction() as box:
-            return summary(box["state"], self.cap)
+            return summary(box["state"], self.cap, self.monthly_cap)
 
 
 def _find_open(state, reservation_id):
@@ -372,14 +397,21 @@ def actual_cost(price, input_tokens, output_tokens, cache_read=0, cache_write=0)
             + cache_read * read + cache_write * write) / 1e6
 
 
-def cap_from_env():
-    raw = os.environ.get("STEWARD_BUDGET_CAP", "").strip()
-    if not raw:
+def cap_from_env(name="STEWARD_BUDGET_CAP", *, required=False):
+    raw = os.environ.get(name, "").strip()
+    if not raw and not required:
         return None
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError as exc:
-        raise BudgetConfigError(f"STEWARD_BUDGET_CAP is not a number: {raw!r}") from exc
+        raise BudgetConfigError(f"{name} must be a finite positive number") from exc
+    if not math.isfinite(value) or value <= 0:
+        raise BudgetConfigError(f"{name} must be a finite positive number")
+    return value
+
+
+def monthly_cap_from_env():
+    return cap_from_env("STEWARD_MONTHLY_CAP_USD", required=os.environ.get("EVENT") == "schedule")
 
 
 def store_from_args(ledger=None, s3=None):
@@ -410,7 +442,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         store = store_from_args(args.ledger, args.s3)
-        ledger = Ledger(store, cap_from_env())
+        ledger = Ledger(store, cap_from_env(), monthly_cap=monthly_cap_from_env())
         if args.cmd == "create":
             create(store, args.already_spent)
         if args.cmd in ("create", "status"):

@@ -709,21 +709,35 @@ steward:
   # Money. No money figure is kept in this repository (see budgets above). One ledger
   # (tools/steward_budget.py) holds every call. Before a call and before every retry its worst
   # case is reserved; a call that does not fit is not made. The limits count what the ledger
-  # holds in total, so the first run is part of the pilot. A limit per calendar month does not
-  # exist yet: the daily schedule below must not start before it does.
+  # holds in total, so the first run is part of the pilot. The limit per calendar month (UTC)
+  # counts next to the total one; the daily run refuses to start when it is not set.
   budget:
     first_run_cap_variable: STEWARD_FIRST_RUN_CAP_USD
     pilot_cap_variable: STEWARD_PILOT_CAP_USD
     prices_variable: STEWARD_PRICES_JSON
     ledger_variable: STEWARD_LEDGER_S3
-    monthly_cap: not-built
+    monthly_cap_variable: STEWARD_MONTHLY_CAP_USD
     on_missing_or_invalid: no-model-call
     retries_are_reserved: true
 
-  # The one daily run, 19:00 Berlin (minute off the hour).
+  # The one daily run, 19:00 Berlin (minute off the hour), in steward-bedrock.yml. It starts only
+  # when the repository variable AUTOPILOT_DAILY is "true", and it is a shadow run: it records
+  # decisions and writes nothing to a repository. It counts against the pilot and the monthly
+  # limit. The groups keep one day's reading under the 1000 requests an hour of the workflow
+  # token; together they hold every enrolled repository, so each one is read once a week.
   schedule:
     cron: "7 19 * * *"
     timezone: Europe/Berlin
+    switch: AUTOPILOT_DAILY
+    items: 2
+    weekday_repositories:                 # Berlin time
+      monday: [openamr-platform-sw]
+      tuesday: [openamr-upperbody-sw]
+      wednesday: [openamr-platform-fw]
+      thursday: [openamrobot-ui, openamrobot-manifest, openamrobot-comm]
+      friday: [openamrobot-interfaces, openamrobot-docs, openamrobot-release]
+      saturday: [openamrobot-manipulation, openamrobot-embodied-ai]
+      sunday: [.github, openamr-platform-hw, openamr-upperbody-fw, openamr-upperbody-hw]
 
   # The truth path (owner decision, 5 Dec 2026). A controlling document that the owner issues
   # replaces its predecessor at once. Nobody is asked what to do with the old one: it is
