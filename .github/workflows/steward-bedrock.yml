@@ -79,7 +79,8 @@ jobs:
       STEWARD_MODEL_GPTOSS: ${{ vars.STEWARD_MODEL_GPTOSS }}
       STEWARD_MODEL_CLAUDE: ${{ vars.STEWARD_MODEL_CLAUDE }}
       STEWARD_PRICES_JSON: ${{ vars.STEWARD_PRICES_JSON }}
-      STEWARD_BUDGET_CAP: ${{ (github.event_name == 'schedule' || inputs.mode == 'pilot') && vars.STEWARD_PILOT_CAP_USD || vars.STEWARD_FIRST_RUN_CAP_USD }}
+      STEWARD_PILOT_CAP_USD: ${{ vars.STEWARD_PILOT_CAP_USD }}
+      STEWARD_FIRST_RUN_CAP_USD: ${{ vars.STEWARD_FIRST_RUN_CAP_USD }}
       STEWARD_MONTHLY_CAP_USD: ${{ vars.STEWARD_MONTHLY_CAP_USD }}
       STEWARD_LEDGER_S3: ${{ vars.STEWARD_LEDGER_S3 }}
       EVENT: ${{ github.event_name }}
@@ -98,13 +99,26 @@ jobs:
       - name: Refuse before any credential when the budget is not configured
         run: |
           set -euo pipefail
-          for v in AWS_REGION STEWARD_BUDGET_CAP STEWARD_PRICES_JSON STEWARD_LEDGER_S3; do
+          for v in AWS_REGION STEWARD_PRICES_JSON STEWARD_LEDGER_S3; do
             [ -n "${!v:-}" ] || { echo "::error::$v is not set in environment autopilot-models"; exit 2; }
           done
-          if [ "$EVENT" = schedule ] && [ -z "${STEWARD_MONTHLY_CAP_USD:-}" ]; then
-            echo "::error::STEWARD_MONTHLY_CAP_USD is not set: the daily run needs a monthly limit"; exit 2
-          fi
-          case "$MODE" in smoke|first-run|pilot) ;; *) echo "::error::mode must be smoke, first-run or pilot"; exit 2;; esac
+          case "$MODE" in
+            pilot) cap_var=STEWARD_PILOT_CAP_USD ;;
+            smoke|first-run) cap_var=STEWARD_FIRST_RUN_CAP_USD ;;
+            *) echo "::error::mode must be smoke, first-run or pilot"; exit 2 ;;
+          esac
+          PYTHONPATH=tools python3 - "$cap_var" >> "$GITHUB_ENV" <<'PY'
+          import sys
+          import steward_budget as budget
+
+          try:
+              cap = budget.cap_from_env(sys.argv[1], required=True)
+              budget.monthly_cap_from_env()
+          except budget.BudgetConfigError as exc:
+              print(f"::error::{exc}", file=sys.stderr)
+              sys.exit(2)
+          print(f"STEWARD_BUDGET_CAP={cap}")
+          PY
       - run: python3 -m pip install --user 'PyYAML==6.0.2' 'boto3==1.44.23'
       - name: The repositories of the day
         id: day

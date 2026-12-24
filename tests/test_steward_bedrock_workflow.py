@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -48,10 +49,6 @@ class StewardBedrockWorkflow(unittest.TestCase):
                 for option in re.findall(r"--[a-z-]+", found[2]):
                     self.assertIn(f'"{option}"', text, line)
 
-    def test_only_the_pilot_gets_the_pilot_limit(self):
-        self.assertEqual(JOB["env"]["STEWARD_BUDGET_CAP"],
-                         "${{ (github.event_name == 'schedule' || inputs.mode == 'pilot') && vars.STEWARD_PILOT_CAP_USD || vars.STEWARD_FIRST_RUN_CAP_USD }}")
-
     def test_a_failed_command_before_a_pipe_fails_the_step(self):
         self.assertEqual(FLOW["defaults"]["run"]["shell"], "bash")       # GitHub runs it with pipefail
 
@@ -61,17 +58,49 @@ class StewardBedrockWorkflow(unittest.TestCase):
         self.assertIn(f"(github.event_name != 'schedule' || vars.{plan['switch']} == 'true')", JOB["if"])
         self.assertEqual(JOB["env"]["MODE"], "${{ github.event_name == 'schedule' && 'pilot' || inputs.mode }}")
 
-    def test_the_daily_run_refuses_to_start_without_a_monthly_limit(self):
+    def budget_preflight(self, **overrides):
         names = [step.get("name") or step.get("uses", "") for step in JOB["steps"]]
         at = names.index("Refuse before any credential when the budget is not configured")
         self.assertLess(at, next(i for i, name in enumerate(names) if "configure-aws-credentials" in name))
-        env = dict(os.environ, AWS_REGION="r", STEWARD_BUDGET_CAP="75", STEWARD_PRICES_JSON="{}", STEWARD_LEDGER_S3="s3://b/k",
-                   MODE="pilot", STEWARD_MONTHLY_CAP_USD="")
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "env"
+            env = dict(os.environ, AWS_REGION="r", STEWARD_PRICES_JSON="{}", STEWARD_LEDGER_S3="s3://b/k",
+                       MODE="pilot", EVENT="schedule", STEWARD_MONTHLY_CAP_USD="50",
+                       STEWARD_PILOT_CAP_USD="75", STEWARD_FIRST_RUN_CAP_USD="10", GITHUB_ENV=str(output))
+            # Simulate the former Actions fallback when exercising the reverted workflow.
+            if "STEWARD_BUDGET_CAP" in JOB["env"]:
+                env["STEWARD_BUDGET_CAP"] = "10"
+            env.update(overrides)
+            result = subprocess.run(["bash", "-c", JOB["steps"][at]["run"]], capture_output=True,
+                                    text=True, env=env, cwd=ROOT, check=False)
+            return result, output.read_text() if output.exists() else ""
 
-        def code(event, cap=""):
-            return subprocess.run(["bash", "-c", JOB["steps"][at]["run"]], capture_output=True,
-                                  env=dict(env, EVENT=event, STEWARD_MONTHLY_CAP_USD=cap)).returncode
-        self.assertEqual((code("schedule"), code("schedule", "50"), code("workflow_dispatch")), (2, 0, 0))
+    def test_scheduled_run_requires_a_positive_finite_monthly_limit(self):
+        for cap in ("", "  ", "0", "-1", "nan", "inf", "invalid"):
+            with self.subTest(cap=cap):
+                result, output = self.budget_preflight(STEWARD_MONTHLY_CAP_USD=cap)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("STEWARD_MONTHLY_CAP_USD", result.stderr)
+                self.assertEqual(output, "")
+        result, output = self.budget_preflight()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(output, "STEWARD_BUDGET_CAP=75.0\n")
+
+    def test_pilot_cannot_fall_back_to_the_first_run_cap(self):
+        for event in ("schedule", "workflow_dispatch"):
+            with self.subTest(event=event):
+                result, output = self.budget_preflight(EVENT=event, STEWARD_PILOT_CAP_USD="")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("STEWARD_PILOT_CAP_USD", result.stderr)
+                self.assertEqual(output, "")
+
+    def test_manual_first_run_and_smoke_use_the_first_run_cap(self):
+        for mode in ("first-run", "smoke"):
+            with self.subTest(mode=mode):
+                result, output = self.budget_preflight(EVENT="workflow_dispatch", MODE=mode,
+                                                       STEWARD_MONTHLY_CAP_USD="", STEWARD_PILOT_CAP_USD="")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output, "STEWARD_BUDGET_CAP=10.0\n")
 
     def test_every_enrolled_repository_has_one_day_a_week(self):
         plan = POLICY["steward"]["schedule"]
