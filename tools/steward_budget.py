@@ -397,18 +397,21 @@ def actual_cost(price, input_tokens, output_tokens, cache_read=0, cache_write=0)
             + cache_read * read + cache_write * write) / 1e6
 
 
-def cap_from_env(name="STEWARD_BUDGET_CAP"):
+def cap_from_env(name="STEWARD_BUDGET_CAP", *, required=False):
     raw = os.environ.get(name, "").strip()
-    if not raw:
+    if not raw and not required:
         return None
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError as exc:
-        raise BudgetConfigError(f"{name} is not a number: {raw!r}") from exc
+        raise BudgetConfigError(f"{name} must be a finite positive number") from exc
+    if not math.isfinite(value) or value <= 0:
+        raise BudgetConfigError(f"{name} must be a finite positive number")
+    return value
 
 
 def monthly_cap_from_env():
-    return cap_from_env("STEWARD_MONTHLY_CAP_USD")
+    return cap_from_env("STEWARD_MONTHLY_CAP_USD", required=os.environ.get("EVENT") == "schedule")
 
 
 def store_from_args(ledger=None, s3=None):
