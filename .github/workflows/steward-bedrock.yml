@@ -242,6 +242,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          STEWARD_BLOCKED_TERMS: ${{ secrets.STEWARD_BLOCKED_TERMS }}
           STEWARD_BOT_NAME: ${{ vars.STEWARD_BOT_NAME }}
           HARNESS_ENABLED: ${{ vars.HARNESS_ENABLED }}
           AUTOPILOT_ENABLED: ${{ vars.AUTOPILOT_ENABLED }}

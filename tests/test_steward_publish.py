@@ -59,7 +59,8 @@ class Publish(unittest.TestCase):
 
     def run_it(self, *more, writer=None, env=None, bot=BOT):
         writer = writer or Writer()
-        env = {**pub.SWITCHES, "STEWARD_BOT_NAME": "", "AUTOPILOT_STOP_REPOS": "", **(env or {})}
+        env = {**pub.SWITCHES, "STEWARD_BOT_NAME": "", "AUTOPILOT_STOP_REPOS": "",
+               "STEWARD_BLOCKED_TERMS": "private example", **(env or {})}
         with mock.patch.dict("os.environ", env), contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()):
             code = pub.main(["--records", str(self.tmp / "records"), "--out", str(self.tmp / "out"), "--run-url", "https://run",
@@ -123,6 +124,37 @@ class Publish(unittest.TestCase):
         for change in ({"planned": "wait"}, {"comment": " "}, {"comment": "key AKIAABCDEFGHIJKLMNOP"}):
             self.assertIsNone(pub.comment_body(self.record("pr", self.pr, **change), "u")[0], change)
 
+    def test_confidential_text_is_neither_posted_nor_recorded(self):
+        rec.save(self.record("pr", self.pr, comment="This mentions PRIVATE-example."), self.tmp / "records")
+        code, rows, sent = self.run_it("--apply")
+        self.assertEqual((code, rows[1]["result"]), (0, "skipped"))
+        self.assertIn("confidential term", rows[1]["reason"])
+        self.assertNotIn("body", rows[1])
+        self.assertFalse([path for _, path, _ in sent if "/issues/1/" in path])
+
+    def test_enabled_publisher_requires_a_valid_confidential_term_list(self):
+        for terms in ("", "abc"):
+            with self.subTest(terms=terms):
+                code, rows, sent = self.run_it("--apply", env={"STEWARD_BLOCKED_TERMS": terms})
+                self.assertEqual((code, rows, sent), (2, {}, []))
+
+    def test_human_comment_arriving_during_lookup_blocks_the_write(self):
+        transport = self.fake.transport
+
+        def comment_during_lookup(method, url, body):
+            response = transport(method, url, body)
+            if f"{BASE}/issues/1/comments" in url:
+                self.fake.history(1, comments=[
+                    {"id": 20, "body": "Evidence update", "created_at": "2099-01-01T00:00:00Z", "user": PERSON},
+                ])
+            return response
+
+        with mock.patch.object(self.fake, "transport", side_effect=comment_during_lookup):
+            code, rows, sent = self.run_it("--apply")
+        self.assertEqual((code, rows[1]["result"]), (0, "skipped"))
+        self.assertIn("person commented", rows[1]["reason"])
+        self.assertFalse([path for _, path, _ in sent if "/issues/1/" in path])
+
     def test_a_failed_write_is_recorded_once_and_fails_the_run(self):
         code, rows, sent = self.run_it("--apply", writer=Writer(500))
         self.assertEqual((code, rows[1]["result"], len(sent)), (1, "failed", 2))
@@ -150,6 +182,8 @@ class Publish(unittest.TestCase):
         self.assertEqual(JOB["permissions"], {"contents": "read"})
         self.assertNotIn("AWS", str(JOB))
         self.assertNotIn("STEWARD_APP", str(FLOW["jobs"]["run"]))
+        post = next(step for step in JOB["steps"] if step.get("name") == "Post the review comments")
+        self.assertEqual(post["env"]["STEWARD_BLOCKED_TERMS"], "${{ secrets.STEWARD_BLOCKED_TERMS }}")
         token = next(step for step in JOB["steps"] if "create-github-app-token" in step.get("uses", ""))
         asked = {key: value for key, value in token["with"].items() if key.startswith("permission-")}
         self.assertEqual(asked, {"permission-issues": "write", "permission-pull-requests": "write"})

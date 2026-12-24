@@ -55,7 +55,7 @@ def step(record, name):
     return next((entry for entry in reversed(record["steps"]) if entry["step"] == name), None)
 
 
-def comment_body(record, run_url):
+def comment_body(record, run_url, blocked=()):
     """The comment, or None with the reason there is none."""
     judge, gate = step(record, "judge"), step(record, "gate")
     if not judge or not gate:
@@ -73,7 +73,11 @@ def comment_body(record, run_url):
     if not inv.REVIEW_MARKER.fullmatch(marker):
         return None, "the head or the class does not fit the marker"
     what = f"commit {state[:9]}" if record["item"]["kind"] == "pr" else "the issue text at that time"
-    return f"{marker}\n{text}{FOOTER.format(run=run_url, state=what)}", ""
+    body = f"{marker}\n{text}{FOOTER.format(run=run_url, state=what)}"
+    normalized = steward_models.squeeze(body)
+    if any(term in normalized for term in blocked):
+        return None, "the comment contains a confidential term"
+    return body, ""
 
 
 def not_current(gh, org, record):
@@ -95,23 +99,23 @@ def not_current(gh, org, record):
     return ""
 
 
-def publish(record, gh, writer, org, policy, bot, run_url, apply, stopped=()):
+def publish(record, gh, writer, org, policy, bot, run_url, apply, stopped=(), blocked=()):
     """One item: its receipt."""
     item = record["item"]
     receipt = {"repository": item["repository"], "kind": item["kind"], "number": item["number"], "url": item["url"],
                "state_id": item["state_id"], "result": "skipped", "reason": "", "comment_url": None}
-    body, reason = comment_body(record, run_url)
+    body, reason = comment_body(record, run_url, blocked)
     if body is None:
         return dict(receipt, reason=reason)
     if item["repository"] not in policy["repositories"] or item["repository"] in stopped:
         return dict(receipt, reason="the repository is stopped or not enrolled")
     base = f"/repos/{org}/{item['repository']}"
     try:
+        mine = [comment for comment in gh.every(f"{base}/issues/{item['number']}/comments?per_page=100")
+                if hl.is_harness_comment(comment, bot) and inv.REVIEW_MARKER.match(comment.get("body") or "")]
         reason = not_current(gh, org, record)
         if reason:
             return dict(receipt, reason=reason)
-        mine = [comment for comment in gh.every(f"{base}/issues/{item['number']}/comments?per_page=100")
-                if hl.is_harness_comment(comment, bot) and inv.REVIEW_MARKER.match(comment.get("body") or "")]
     except inv.READ_ERRORS as exc:
         return dict(receipt, reason=f"not read: {type(exc).__name__}")
     receipt.update(action="edit" if mine else "create", body=body)
@@ -155,10 +159,18 @@ def main(argv=None, gh=None, writer=None):
         return 2
     if args.apply and off:
         print(f"dry run, not switched on: {', '.join(off)}", file=sys.stderr)
+    try:
+        blocked = steward_models.blocked_terms()
+    except steward_models.ModelConfigError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if apply and not blocked:
+        print("STEWARD_BLOCKED_TERMS must be configured before posting", file=sys.stderr)
+        return 2
     stopped = {name.strip() for name in os.environ.get("AUTOPILOT_STOP_REPOS", "").split(",") if name.strip()}
     gh, writer = gh or inv.ReadOnly(), writer or (CommentsOnly() if apply else None)
     records = [record for record in steward_record.load(args.records) if step(record, "snapshot")]
-    receipts = [publish(record, gh, writer, args.org, policy, bot, args.run_url, apply, stopped) for record in records]
+    receipts = [publish(record, gh, writer, args.org, policy, bot, args.run_url, apply, stopped, blocked) for record in records]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "receipts.json").write_text(json.dumps(receipts, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
