@@ -15,6 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import steward_budget as sb  # noqa: E402
+import steward_run  # noqa: E402
 
 PRICE = {"input_per_mtok": 1_000_000.0, "output_per_mtok": 2_000_000.0}  # 1 unit/token in, 2 out
 
@@ -102,6 +103,40 @@ class StewardBudgetTest(unittest.TestCase):
         self.assertEqual(list(prices), ["m"])
         with self.assertRaises(sb.BudgetConfigError):
             sb.price_for(prices, "other")
+
+    def test_the_monthly_cap_counts_this_month_and_every_open_reservation(self):
+        store = sb.FileStore(self.tmp / "month.json")
+        sb.create(store, 0)
+        lg = sb.Ledger(store, 100, monthly_cap=10)
+        with mock.patch.object(sb, "now_iso", return_value="2026-12-31T23:00:00Z"):
+            lg.settle(lg.reserve(6, model_id="m", run_id="r", purpose="t"), 6)
+            lg.reserve(3, model_id="m", run_id="r", purpose="its outcome is not known")
+            with self.assertRaisesRegex(sb.BudgetExceeded, "monthly cap"):
+                lg.reserve(2, model_id="m", run_id="r", purpose="t")
+        with mock.patch.object(sb, "now_iso", return_value="2027-01-01T00:00:00Z"):
+            self.assertEqual(lg.status()["month_committed"], 3)      # the settled 6 stays in December
+            with self.assertRaises(sb.BudgetExceeded):
+                lg.reserve(8, model_id="m", run_id="r", purpose="t")
+            lg.reserve(7, model_id="m", run_id="r", purpose="t")
+        undated = {"entries": [{"id": "x", "status": "settled", "reserved": 4, "actual": 4}]}
+        self.assertEqual(sb.committed_in_month(undated, "2027-01"), 4)
+
+    def test_the_total_cap_still_holds_next_to_the_monthly_one(self):
+        store = sb.FileStore(self.tmp / "both.json")
+        sb.create(store, 9)
+        with self.assertRaisesRegex(sb.BudgetExceeded, "of cap"):
+            sb.Ledger(store, 10, monthly_cap=50).reserve(2, model_id="m", run_id="r", purpose="t")
+        for cap in (0, -1, float("nan")):
+            with self.assertRaises(sb.BudgetConfigError):
+                sb.Ledger(store, 10, monthly_cap=cap)
+
+    def test_a_model_call_gets_the_monthly_cap_of_the_environment(self):
+        sb.create(sb.FileStore(self.tmp / "env.json"), 0)
+        env = {"STEWARD_LEDGER": str(self.tmp / "env.json"), "STEWARD_LEDGER_S3": "", "STEWARD_BUDGET_CAP": "75",
+               "STEWARD_MONTHLY_CAP_USD": "50",
+               "STEWARD_PRICES_JSON": json.dumps({"m": {"input_per_mtok": 1, "output_per_mtok": 2}})}
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(steward_run.build(self.tmp / "e.jsonl", client=object()).ledger.monthly_cap, 50)
 
     def test_reservation_refused_when_worst_case_would_exceed_cap(self):
         lg = self.ledger(cap=10)

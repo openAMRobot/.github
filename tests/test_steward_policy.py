@@ -156,9 +156,9 @@ class StewardSection(unittest.TestCase):
     def test_budget_names_the_variables_of_the_ledger_and_the_freeze_follows_the_release_plan(self):
         budget = STEWARD["budget"]
         flow = (ROOT / ".github" / "workflows" / "steward-bedrock.yml").read_text(encoding="utf-8")
-        for name in ("first_run_cap_variable", "pilot_cap_variable", "prices_variable", "ledger_variable"):
+        for name in ("first_run_cap_variable", "pilot_cap_variable", "monthly_cap_variable", "prices_variable",
+                     "ledger_variable"):
             self.assertIn(f"vars.{budget[name]}", flow, name)
-        self.assertEqual(budget["monthly_cap"], "not-built")
         window = STEWARD["freeze_windows"][0]
         self.assertEqual((window["name"], window["merge_tiers"], window["allow_labels"]), ("rc.2", ["A"], ["rc.2"]))
         self.assertLess(window["from"], window["to"])
