@@ -139,6 +139,7 @@ class Container(unittest.TestCase):
         text = " ".join(args)
         for part in ("--network none", "--cap-drop ALL", "--security-opt no-new-privileges", "/h:/harness:ro", "--rm"):
             self.assertIn(part, text)
+        self.assertIn("--read-only --tmpfs /tmp:rw,nosuid,nodev,size=512m --log-driver none", text)
         self.assertEqual(args.count("-v"), 2)
         self.assertFalse({"-e", "--env", "--env-file", "--privileged"} & set(args))
         self.assertNotIn("docker.sock", text)
@@ -222,7 +223,19 @@ class Workflow(unittest.TestCase):
         self.assertIn("!cancelled()", JOBS["run"]["if"])
         # Without a status function GitHub skips a job when any job before it was skipped.
         self.assertIn("!cancelled() && needs.run.result == 'success'", JOBS["publish"]["if"])
-        self.assertIn('--proofs "$RUNNER_TEMP/proofs"', json.dumps(JOBS["run"]).replace('\\"', '"'))
+        download = next(step for step in JOBS["run"]["steps"] if step.get("id") == "proofs")
+        self.assertTrue(download["continue-on-error"])
+        review = next(step for step in JOBS["run"]["steps"] if step.get("name") == "First run or pilot")
+        self.assertEqual(review["env"]["PROOF_DOWNLOAD_OUTCOME"], "${{ steps.proofs.outcome }}")
+        self.assertIn('if [ "$PROOF_DOWNLOAD_OUTCOME" = success ]; then', review["run"])
+        self.assertIn('"${proof_args[@]}"', review["run"])
+
+    def test_host_checkout_is_on_a_bounded_filesystem(self):
+        step = next(step for step in JOBS["prove"]["steps"] if "steward_prove.py merge" in step.get("run", ""))
+        self.assertIn("sudo mount -t tmpfs", step["run"])
+        self.assertIn("size=2g,nr_inodes=200000", step["run"])
+        self.assertIn('export TMPDIR="$proof_work"', step["run"])
+        self.assertIn('sudo umount "$proof_work"', step["run"])
 
 
 if __name__ == "__main__":

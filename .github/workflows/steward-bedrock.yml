@@ -160,6 +160,10 @@ jobs:
           DEFAULT_SHA: ${{ matrix.target.default_sha }}
         run: |
           set -euo pipefail
+          proof_work="$(mktemp -d "$RUNNER_TEMP/proof-work.XXXXXXXX")"
+          sudo mount -t tmpfs -o "size=2g,nr_inodes=200000,nodev,nosuid,uid=$(id -u),gid=$(id -g),mode=0700" tmpfs "$proof_work"
+          trap 'sudo umount "$proof_work"' EXIT
+          export TMPDIR="$proof_work"
           code=0
           python3 tools/steward_prove.py merge --repository "$REPOSITORY" --number "$NUMBER" --head "$HEAD_SHA" \
             --default-sha "$DEFAULT_SHA" --out "$RUNNER_TEMP/proof" | tee -a "$GITHUB_STEP_SUMMARY" || code=$?
@@ -276,6 +280,8 @@ jobs:
           python3 tools/steward_context.py --inventory "$RUNNER_TEMP/steward/inventory.json" --clones "$RUNNER_TEMP/clones" \
             --out "$RUNNER_TEMP/steward/context" --repos "$REPOSITORIES"
       - name: The proofs of this run
+        id: proofs
+        continue-on-error: true
         if: needs.prove.result != 'skipped'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -297,12 +303,17 @@ jobs:
         timeout-minutes: 45          # less than the one hour the AWS session lasts
         env:
           ITEMS: ${{ steps.day.outputs.items || inputs.items }}
+          PROOF_DOWNLOAD_OUTCOME: ${{ steps.proofs.outcome }}
           GITHUB_TOKEN: ${{ github.token }}
           STEWARD_BLOCKED_TERMS: ${{ secrets.STEWARD_BLOCKED_TERMS }}
         run: |
           set -euo pipefail
+          proof_args=()
+          if [ "$PROOF_DOWNLOAD_OUTCOME" = success ]; then
+            proof_args=(--proofs "$RUNNER_TEMP/proofs")
+          fi
           python3 tools/steward_shadow.py --run "$RUNNER_TEMP/steward" --clones "$RUNNER_TEMP/clones" --limit "$ITEMS" --minutes 30 \
-            --proofs "$RUNNER_TEMP/proofs"
+            "${proof_args[@]}"
           cat "$RUNNER_TEMP/steward/shadow_report.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Ledger after
         if: always()

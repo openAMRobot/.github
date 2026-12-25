@@ -81,6 +81,7 @@ def checkout(clone, sha, default_sha, target):
 def command(name, repo, harness, image=IMAGE):
     return ["docker", "run", "--rm", "--init", "--name", name, "--network", "none", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges", "--pids-limit", "2048", "--memory", "6g",
+            "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=512m", "--log-driver", "none",
             "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{harness}:/harness:ro", "-v", f"{repo}:/repo", "-w", "/repo",
             image, "bash", "/harness/rollout/verify.sh", "/repo"]
 
