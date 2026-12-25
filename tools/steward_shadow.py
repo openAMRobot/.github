@@ -69,6 +69,15 @@ def work_list(decisions, stopped=(), limit=None):
     return sorted(queued, key=lambda decision: (order[decision["repository"]], decision["position"]))
 
 
+def read_proofs(folder):
+    """{(repository, number): proof} from the files of the proof job (tools/steward_prove.py)."""
+    found = {}
+    for path in sorted(Path(folder).rglob("proof-*.json")) if folder else []:
+        proof = json.loads(path.read_text(encoding="utf-8"))
+        found[proof["repository"], proof["number"]] = proof
+    return found
+
+
 def add_models(record, cycle, now):
     """One step per model that was asked, with its answer and its receipts. The last step carries
     the outcome of the cycle. A hand-over without a judge's answer (an invalid answer, a refusal)
@@ -85,12 +94,12 @@ def add_models(record, cycle, now):
 
 
 class Run:
-    def __init__(self, gh, org, policy, folder, clones, caller, now, clock=utc_now, root=hl.ROOT):
+    def __init__(self, gh, org, policy, folder, clones, caller, now, clock=utc_now, root=hl.ROOT, proofs=None):
         self.gh, self.org, self.policy, self.folder, self.clones = gh, org, policy, Path(folder), Path(clones)
         self.caller, self.clock, self.root = caller, clock, root
         self.entries = json.loads((self.folder / "inventory.json").read_text(encoding="utf-8"))["entries"]
         self.info = rec.run_info(now, f"{now.strftime('%Y%m%dT%H%M%SZ')}-shadow", root)
-        self.packs = {}
+        self.packs, self.proofs = {}, read_proofs(proofs)
 
     def items(self, repo):
         return [entry["item"] for entry in self.entries if entry["item"]["repository"] == repo]
@@ -104,6 +113,11 @@ class Run:
     def clone(self, repo):
         return self.clones / f"{repo}.bare"
 
+    def proof(self, item):
+        """The proof of this head. The gate checks that it is also of today's default branch."""
+        found = self.proofs.get((item["repository"], item["number"]))
+        return found if found and item["kind"] == "pr" and found["head_sha"] == item["head_sha"] else None
+
     def start(self, decision):
         entry = next(entry for entry in self.entries if entry["item"]["repository"] == decision["repository"]
                      and entry["item"]["number"] == decision["number"])
@@ -116,7 +130,7 @@ class Run:
         """The snapshot, or None with the reason in the record."""
         try:
             found = snap.build(self.gh, self.org, item, self.pack(item["repository"]), self.clone(item["repository"]),
-                               self.policy, self.items(item["repository"]), self.clock(), self.root)
+                               self.policy, self.items(item["repository"]), self.clock(), self.root, proof=self.proof(item))
         except snap.Changed as exc:
             rec.add_step(record, "snapshot", "changed", [exc], self.clock())
             return None
@@ -143,7 +157,7 @@ class Run:
         else:
             switches = dict(SHADOW, stop_repositories=os.environ.get("AUTOPILOT_STOP_REPOS", ""))
             staleness = (self.pack(repo).get("staleness") or {}).get(str(item["number"]))
-            outcome = gate.decide(item, verdict, staleness, None, live, self.policy, switches, now,
+            outcome = gate.decide(item, verdict, staleness, self.proof(item), live, self.policy, switches, now,
                                   steward_live.usage(self.entries, self.policy, now))
         rec.add_gate(record, dict(outcome, live=live), now)
 
@@ -197,6 +211,7 @@ def main(argv=None, gh=None, client=None, clock=utc_now):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run", required=True)
     parser.add_argument("--clones", required=True)
+    parser.add_argument("--proofs", help="folder with the proof-*.json files of the proof job")
     parser.add_argument("--limit", type=int, help="judge at most this many items")
     parser.add_argument("--minutes", type=float, help="start no new item after this many minutes")
     parser.add_argument("--org", default=inv.ORG)
@@ -207,7 +222,7 @@ def main(argv=None, gh=None, client=None, clock=utc_now):
     stopped = {name.strip() for name in os.environ.get("AUTOPILOT_STOP_REPOS", "").split(",") if name.strip()}
     work = work_list(json.loads((Path(args.run) / "queue.json").read_text(encoding="utf-8")), stopped, args.limit)
     if args.prepare_only:
-        run = Run(gh, args.org, policy, args.run, args.clones, None, now, clock, args.root)
+        run = Run(gh, args.org, policy, args.run, args.clones, None, now, clock, args.root, args.proofs)
         sizes = []
         for decision in work:
             item, record = run.start(decision)
@@ -233,7 +248,7 @@ def main(argv=None, gh=None, client=None, clock=utc_now):
     except (steward_budget.BudgetError, steward_models.ModelConfigError) as exc:
         print(f"no model was called; {exc}", file=sys.stderr)
         return 3
-    run = Run(gh, args.org, policy, args.run, args.clones, caller, now, clock, args.root)
+    run = Run(gh, args.org, policy, args.run, args.clones, caller, now, clock, args.root, args.proofs)
     done, left, stopped = [], 0, None
     for position, decision in enumerate(work):
         if args.minutes and (clock() - now).total_seconds() >= args.minutes * 60:

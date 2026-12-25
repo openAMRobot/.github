@@ -124,6 +124,22 @@ class ShadowRun(World):
         self.assertTrue(all(method == "GET" for method, _ in self.fake.sent))
         self.assertIn("Nothing was written", (self.folder / "shadow_report.md").read_text())
 
+    def test_a_proof_reaches_the_models_and_the_gate(self):
+        entry = next(e["item"] for e in json.loads((self.folder / "inventory.json").read_text())["entries"]
+                     if e["item"]["kind"] == "pr")
+        found = {"repository": entry["repository"], "number": entry["number"], "head_sha": entry["head_sha"],
+                 "default_sha": "d" * 40, "default": {"result": "PASS", "tests_executed": 41},
+                 "merged": {"result": "FAIL", "tests_executed": 40}, "tests_lost": ["t.lost"]}
+        proofs = self.tmp / "proofs"
+        proofs.mkdir()
+        (proofs / f"proof-{entry['repository']}-{entry['number']}.json").write_text(json.dumps(found))
+        seen, decide = [], shadow.gate.decide
+        with mock.patch.object(shadow.gate, "decide", lambda *args: seen.append((args[0]["kind"], args[3])) or decide(*args)):
+            self.run_shadow(self.models(self.verdict(1), self.verdict(2)), None, "--proofs", str(proofs))
+        self.assertEqual(dict(seen), {"issue": None, "pr": found})
+        path = next((self.folder / "snapshots").rglob(f"pr-*-{entry['number']}.json"))
+        self.assertEqual(json.loads(path.read_text())["proof"], found)
+
     def test_stage_5_in_the_environment_changes_nothing(self):
         _, records = self.run_shadow(self.models(self.verdict(1), self.verdict(2)), {"AUTOPILOT_STAGE": "5"})
         self.assertEqual({r["steps"][-1]["evidence"]["dry_run"] for r in records.values()}, {True})
