@@ -81,7 +81,7 @@ def checkout(clone, sha, default_sha, target):
 def command(name, repo, harness, image=IMAGE):
     return ["docker", "run", "--rm", "--init", "--name", name, "--network", "none", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges", "--pids-limit", "2048", "--memory", "6g",
-            "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=512m", "--log-driver", "none",
+            "--read-only", "--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=512m", "--log-driver", "none",
             "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{harness}:/harness:ro", "-v", f"{repo}:/repo", "-w", "/repo",
             image, "bash", "/harness/rollout/verify.sh", "/repo"]
 
@@ -99,13 +99,17 @@ def contained(repo, harness, minutes=MINUTES):
 
 def collect(repo, target):
     """Copy summary.json and the log of the one run. The folder was written by untrusted code: a
-    link could point at a file of the runner, so no link is followed."""
+    link could point at a file of the runner, so no link is followed. A repository with its own
+    tools/verify.sh leaves a second folder, without a summary.json."""
     base = Path(repo) / ".verification"
     if base.is_symlink() or not base.is_dir():
         raise proof.NoProof("verify.sh left no evidence")
     runs = sorted(path for path in base.iterdir() if path.name.startswith("run."))
-    if len(runs) != 1 or runs[0].is_symlink() or not runs[0].is_dir():
-        raise proof.NoProof("the evidence is not exactly one run folder")
+    if any(path.is_symlink() or not path.is_dir() for path in runs):
+        raise proof.NoProof("the evidence is not a run folder")
+    runs = [path for path in runs if os.path.lexists(path / "summary.json")]
+    if len(runs) != 1:
+        raise proof.NoProof("the evidence is not exactly one run folder with a summary.json")
     target.mkdir(parents=True)
     for name in ("summary.json", "test.log", "verification.log"):
         try:
@@ -121,15 +125,15 @@ def collect(repo, target):
         if len(data) > MAX_BYTES:
             raise proof.NoProof(f"{name} is larger than {MAX_BYTES} bytes")
         (target / name).write_bytes(data)
-    if not (target / "summary.json").exists():
-        raise proof.NoProof("verify.sh wrote no summary.json")
     return target
 
 
 def one_run(clone, sha, default_sha, work, out, name, harness, runner):
     repo = checkout(clone, sha, default_sha, Path(work) / name)
     runner(repo, harness)
-    return proof.read_run(collect(repo, Path(out) / name))
+    found = proof.read_run(collect(repo, Path(out) / name))
+    shutil.rmtree(repo, ignore_errors=True)                  # the workflow gives this job 2 GB of disk
+    return found
 
 
 def prove(clone, head, default_sha, work, out, harness, runner=contained):

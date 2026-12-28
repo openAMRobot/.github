@@ -119,14 +119,31 @@ class Evidence(Origin):
             target = run.parent.parent / "moved"
             run.rename(target)
             run.symlink_to(target)
-        self.assertIn("one run folder", self.collect(folder))
+        self.assertIn("not a run folder", self.collect(folder))
 
     def test_a_pipe_does_not_hang_and_a_second_run_is_refused(self):
         def pipe(run):
             (run / "test.log").unlink()
             os.mkfifo(run / "test.log")
         self.assertIn("not a regular file", self.collect(pipe))
-        self.assertIn("one run folder", self.collect(lambda run: (run.parent / "run.y").mkdir()))
+
+        def second(run):
+            (run.parent / "run.y").mkdir()
+            (run.parent / "run.y" / "summary.json").write_text("{}")
+        self.assertIn("exactly one run folder", self.collect(second))
+        self.assertIn("exactly one run folder", self.collect(lambda run: (run / "summary.json").unlink()))
+
+    def test_the_folder_of_a_repositorys_own_verify_script_is_not_read(self):
+        def runner(repo, harness):
+            self.runner(repo, harness)
+            (repo / ".verification" / "run.own").mkdir()
+        self.assertEqual(self.merge(runner)[0], 0)
+
+    def test_only_one_copy_of_the_repository_is_on_disk_at_a_time(self):
+        def runner(repo, harness):
+            self.assertEqual([path.name for path in repo.parent.iterdir() if path != repo], ["trusted.bare"])
+            self.runner(repo, harness)
+        self.assertEqual(self.merge(runner)[0], 0)
 
     def test_a_huge_log_is_refused(self):
         with mock.patch.object(prove, "MAX_BYTES", 2000):
@@ -139,7 +156,7 @@ class Container(unittest.TestCase):
         text = " ".join(args)
         for part in ("--network none", "--cap-drop ALL", "--security-opt no-new-privileges", "/h:/harness:ro", "--rm"):
             self.assertIn(part, text)
-        self.assertIn("--read-only --tmpfs /tmp:rw,nosuid,nodev,size=512m --log-driver none", text)
+        self.assertIn("--read-only --tmpfs /tmp:rw,exec,nosuid,nodev,size=512m --log-driver none", text)
         self.assertEqual(args.count("-v"), 2)
         self.assertFalse({"-e", "--env", "--env-file", "--privileged"} & set(args))
         self.assertNotIn("docker.sock", text)
