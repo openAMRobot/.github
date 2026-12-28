@@ -191,6 +191,9 @@ sources:
   rev23-issue2-2026-12-13:
     title: "OpenAMRobot 2.0 rev23 issue 2, Product Owner decisions of 13 Dec 2026, data pack of 14 Dec 2026 (compute variants A and B, one compute fuse position, bridge ELB-01 rev L, LiDAR tongue, lower panel LWP-01, lift base joint, preliminary harness, rev22 kept as baseline)"
     evidence: "change note rev22 to rev23, calculations, fuse schedule draft and CAD extracts of the data pack, not held in any repository; provenance only, CI never reads it; documents and CAD only: nothing cut, printed, assembled or powered"
+  owner-decisions-2026-12-27:
+    title: Owner rulings of 27 Dec 2026
+    evidence: not held in any repository; provenance only
 
 # Never scanned: this register, checker fixtures, change logs and the Watchdog guide
 # (WATCHDOG.md quotes findings and its accepted-words table is generated from this register).
@@ -470,15 +473,16 @@ decisions:
     status: recorded
     values:
       - 8 x EVE LF105 LiFePO4 cells, 8S, 25.6 V, 105 Ah, in two removable trays of 4 cells in the rear side pockets, joined by the keyed main connector PWR-018
-      - "rear power module above the wireless-charging receiver position (see CHARGING): F0 (Blue Sea 5007100 holder with the 5112 110 A fuse) across the plate front next to pack +; QS1 (BS-6004B) through the rear panel; BUS+ (PWR-017), K1, K2 and FB-B in one line; short stud-to-stud links as insulated copper busbars"
+      - "rear power module: F0 (Blue Sea 5007100 holder with the 5112 110 A fuse) across the plate front next to pack +; QS1 (BS-6004B) through the rear panel; BUS+ (PWR-017), K1, K2 and FB-B in one line; short stud-to-stud links as insulated copper busbars"
       - "BMS (Daly M-series 8S 150 A, catalogue outline 164 x 66 x 21 mm, to verify on the delivered order code) on edge in the gap between the pack - tray (right) and the right side wall; serviced through the removable right side panel"
       - "FB-B (SAFE bus) is the Blue Sea 7748 SafetyHub 150: F-TRAC 40 A, F-ARM-L 30 A, F-ARM-R 30 A (MIDI), F-LIFT 15 A (ATO); FB-A (BAT bus) is a Blue Sea 5046 8-way blade block: F-J401 10 A, F-5V 5 A, F-24V 7.5 A, on a shelf above K1/K2, fuses up"
       - nothing on top of the cells
     unit: none
-    date: 2026-11-03
-    review_by: 2026-12-15
-    source: {document: Alex decision 2026-11-03, item: "builds on the decision of 2 Nov 2026; battery trays in the rear side pockets; rear power module per the rear power owner's layout report rev 2 (3 Nov 2026), modelled in openamrobot-docs #71; pack per P-03-rev18.7 item 9"}
+    date: 2026-12-27
+    review_by: 2027-02-07
+    source: {document: owner-decisions-2026-12-27, item: "no wireless charging, so the rear power module is no longer placed relative to a receiver position; all other values unchanged: decisions of 2 and 3 Nov 2026 (battery trays in the rear side pockets; rear power module per the rear power owner's layout report rev 2, modelled in openamrobot-docs #71); pack per P-03-rev18.7 item 9"}
     supersedes:
+      - {value: "rear power module above the wireless-charging receiver position (see CHARGING)", source: "platform decision of 3 Nov 2026; replaced by owner-decisions-2026-12-27 (receiver position excluded from 2.0)"}
       - {value: "BMS and power distribution on a plate above the wireless-charging receiver position", source: "Alex decision 2026-11-02; refined by the rear power owner's layout report rev 2 (3 Nov 2026)"}
       - {value: "One 8S1P EVE LF105 LiFePO4 pack, 25.6 V, 105 Ah, a single row of 8 cells across the robot, placed as close to the rear edge as practical while preserving enclosure, service and safety clearances", source: "P-03-rev18.7 item 9; replaced by Alex decision 2026-11-02"}
       - {value: fit the existing battery bay first, source: P-00-rev18.1 txt 77}
@@ -811,17 +815,18 @@ decisions:
     owner: platform-lead
 
   - id: DOCK-NO-CONTACTS
-    title: Release 2.0 docking has no dock contacts or dock pilot; wireless charging is prepared in 2.0
-    summary: "2.0 docking is positioning only: no dock contacts or pilot; wireless charging is prepared in 2.0."
-    fix_hint: "Say the dock has no contacts or pilot; describe wireless charging as prepared in 2.0 (see CHARGING), not 3.0."
+    title: Release 2.0 docking has no dock contacts, no dock pilot and no wireless charging
+    summary: "2.0 docking is positioning only: no dock contacts or pilot and no wireless charging, now or later."
+    fix_hint: "Say docking is positioning only, with no contacts, pilot or wireless charging; charging is manual (see CHARGING)."
     kind: exclusion
     status: recorded
-    value: Positioning only; no dock contacts or dock pilot; wireless charging is prepared in 2.0 and the receiver is installed later (see CHARGING); the docking approach for wireless charging turns 180 degrees at the station and reverses onto the transmitter
+    value: Positioning only; no dock contacts or dock pilot; no wireless charging, now or later (see CHARGING); the docking approach for wireless charging is excluded from 2.0
     unit: none
-    date: 2026-11-02
-    review_by: 2026-12-14
-    source: {document: Alex decision 2026-11-02, item: "wireless charging prepared, docking approach; exclusion per P-03-rev19.2 item 3 as changed by item 20"}
+    date: 2026-12-27
+    review_by: 2027-02-07
+    source: {document: owner-decisions-2026-12-27, item: "no wireless charging and no wireless docking approach, now or later; exclusion of contacts and pilot per P-03-rev19.2 item 3 as changed by item 20"}
     supersedes:
+      - {value: "Positioning only; no dock contacts or dock pilot; wireless charging is prepared in 2.0 and the receiver is installed later (see CHARGING); the docking approach for wireless charging turns 180 degrees at the station and reverses onto the transmitter", source: "platform decision of 2 Nov 2026; replaced by owner-decisions-2026-12-27"}
       - {value: "Positioning only; no dock contacts or dock pilot; wireless charging belongs to 2.0 (see CHARGING)", source: "P-03-rev19.2 item 3 as changed by item 20; refined by Alex decision 2026-11-02"}
       - value: Positioning only; manual wired charging via PWR-019 with independent charge-plug-presence inhibition; no dock contacts or dock pilot; wireless charging belongs to 3.0
         source: P-03-rev18.1 item 3 line 11
@@ -837,7 +842,7 @@ decisions:
         message: no dock or charge pilot in 2.0
       - pattern: '(?P<found>wireless charg\w*[^\n]{0,40}?\b(?:is|belongs to|deferred to|moved to|planned for|reserved for) (?:OpenAMRobot )?3\.0\b|(?:OpenAMRobot )?3\.0 wireless charg\w*)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|v0\.0\.1'
-        message: wireless charging belongs to 2.0, not 3.0 (P-03 rev19.2 item 20)
+        message: wireless charging is excluded, now and later; it is not deferred to 3.0 (owner ruling of 27 Dec 2026)
     verification:
       machine: charge contacts or pilots without a negation; wireless charging presented as 3.0 or deferred to 3.0
       human: {reviewer: platform-lead, evidence: dock drawing and harness list without contacts}
@@ -1030,31 +1035,34 @@ decisions:
     owner: electrical-owner
 
   - id: CHARGING
-    title: Wireless charging prepared in 2.0; manual SB50 charging at any time
-    summary: "TZBOT WCM-500-24 prepared in 2.0, receiver installed later; manual SB50 charging with the Daly charger at any time."
-    fix_hint: "Say the WCM-500-24 is prepared (receiver later) and the Daly charges through SB50 at any time; PWR-019/020 removed."
+    title: Manual charging only, through the SB50 inlet PWR-019; wireless charging excluded
+    summary: "Manual charging only: Daly 28.4 V / 20 A charger through the SB50 inlet PWR-019; no wireless charging, now or later."
+    fix_hint: "Say the Daly charges through the SB50 inlet PWR-019; label wireless charging and the WCM-500-24 as excluded."
     kind: configuration
     status: recorded
     values:
-      - TZBOT WCM-500-24 wireless charging is prepared in OpenAMRobot 2.0; output ordered at 28.4 V after written TZBOT confirmation
-      - "receiver (170 x 150 x 52 mm, about 1.5 kg, TZBOT manual V2.5) position reserved at the rear panel on the centre line, bottom 2 mm below the base sheet (about 50 mm above the floor), with the base-sheet cut-out; the 240 x 210 x 65 mm, 5 kg envelope is withdrawn"
+      - manual charging only, now and later, with the Daly charger (PWR-005) through the SB50 inlet PWR-019
+      - "excluded from OpenAMRobot 2.0, now and later: the TZBOT WCM-500-24 wireless charger, the receiver position, the base-sheet cut-out and the docking approach for wireless charging"
       - SB50 connector, F-CHG 30 A charge branch, KCHG charge relay and the start and fault lines are designed and wired
-      - "the charger is bought later (decision D-05): the robot is wired complete for it, and Build 1 charges manually through SB50"
-      - the receiver unit is installed physically later
-      - "charging air gap 20 +-10 mm between the floor transmitter and the receiver (TZBOT manual V2.5): it sets the receiver height above the floor and does not change the enclosure or the chassis"
-      - "no metal within 20 mm of the receiver sides (TZBOT manual V2.5, Figure 4, A >= 2 cm): the receiver sits in a plastic frame screwed to the steel base sheet that gives exactly 20 mm on every side (not above or below); the receiver is screwed or otherwise fixed in the frame; first iteration 3D printed, designed by the mechanical owner"
-      - "the receiver sits in the base-sheet cut-out (receiver plus the 20 mm frame), flush with the bottom surface, and takes 50 mm of the inside height"
-      - "parts above the receiver sit 15 mm above its top (owner decision 8 Nov 2026; TZBOT recommends 20 mm); the 15 mm applies above the receiver only, never to its sides"
-      - the release 001 build uses the same WCM-500-24 path (SHARED-BASE, Alex decision 20 Oct 2026); the WCM-300 on the release 001 robot today is an existing unit, not the design
       - the charge relay NC contact opens the PNOZ supply, so actuators cannot be enabled while charging and a RESET is needed after
-      - wired inlet PWR-019 and plug-presence switch PWR-020 are removed
+      - plug-presence switch PWR-020 is removed
       - manual charging through the SB50 connector with the Daly 28.4 V / 20 A charger (PWR-005) is available at any time
-      - docking for wireless charging approaches the station, turns 180 degrees and reverses onto the transmitter (see DOCK-NO-CONTACTS)
     unit: none
-    date: 2026-11-08
-    review_by: 2026-12-15
-    source: {document: P-03-rev20.5, item: "item 29 (owner decision 8 Nov 2026, supersedes item 28 on the receiver; decisions D-02, D-03, D-05, restated in P-03-rev20.6 item 30): receiver frame 20 mm on the sides, 15 mm above; builds on the decisions of 2 and 3 Nov 2026; receiver gap and flag rod guide 3 Nov 2026 (openamrobot-docs #71); wireless charging prepared, receiver installed later, manual SB50 charging, docking approach; charging path per P-03-rev19.2 item 20, detail in E-01-rev1.1"}
+    date: 2026-12-27
+    review_by: 2027-02-07
+    source: {document: owner-decisions-2026-12-27, item: "manual SB50 charging only, no wireless charging now or later; the lines on the charge branch, the charge relay KCHG, its start and fault lines and the PNOZ supply are kept word for word from P-03-rev19.2 item 20, detail in E-01-rev1.1; manual SB50 charging at any time per platform decision of 2 Nov 2026"}
     supersedes:
+      - {value: "TZBOT WCM-500-24 wireless charging is prepared in OpenAMRobot 2.0; output ordered at 28.4 V after written TZBOT confirmation", source: "platform decision of 2 Nov 2026; replaced by owner-decisions-2026-12-27"}
+      - {value: "receiver (170 x 150 x 52 mm, about 1.5 kg, TZBOT manual V2.5) position reserved at the rear panel on the centre line, bottom 2 mm below the base sheet (about 50 mm above the floor), with the base-sheet cut-out; the 240 x 210 x 65 mm, 5 kg envelope is withdrawn", source: "P-03-rev20.5 item 29; replaced by owner-decisions-2026-12-27"}
+      - {value: "the charger is bought later (decision D-05): the robot is wired complete for it, and Build 1 charges manually through SB50", source: "P-03-rev20.6 item 30 (decision D-05); replaced by owner-decisions-2026-12-27"}
+      - {value: "the receiver unit is installed physically later", source: "platform decision of 2 Nov 2026; replaced by owner-decisions-2026-12-27"}
+      - {value: "charging air gap 20 +-10 mm between the floor transmitter and the receiver (TZBOT manual V2.5): it sets the receiver height above the floor and does not change the enclosure or the chassis", source: "P-03-rev20.5 item 29; replaced by owner-decisions-2026-12-27"}
+      - {value: "no metal within 20 mm of the receiver sides (TZBOT manual V2.5, Figure 4, A >= 2 cm): the receiver sits in a plastic frame screwed to the steel base sheet that gives exactly 20 mm on every side (not above or below); the receiver is screwed or otherwise fixed in the frame; first iteration 3D printed, designed by the mechanical owner", source: "P-03-rev20.5 item 29; replaced by owner-decisions-2026-12-27"}
+      - {value: "the receiver sits in the base-sheet cut-out (receiver plus the 20 mm frame), flush with the bottom surface, and takes 50 mm of the inside height", source: "P-03-rev20.5 item 29; replaced by owner-decisions-2026-12-27"}
+      - {value: "parts above the receiver sit 15 mm above its top (owner decision 8 Nov 2026; TZBOT recommends 20 mm); the 15 mm applies above the receiver only, never to its sides", source: "P-03-rev20.5 item 29; replaced by owner-decisions-2026-12-27"}
+      - {value: "the release 001 build uses the same WCM-500-24 path (SHARED-BASE); the WCM-300 on the release 001 robot today is an existing unit, not the design", source: "platform decision of 20 Oct 2026; replaced by owner-decisions-2026-12-27"}
+      - {value: "wired inlet PWR-019 and plug-presence switch PWR-020 are removed", source: "P-03-rev19.2 item 20; replaced by owner-decisions-2026-12-27 for PWR-019 (now the SB50 inlet); PWR-020 stays removed"}
+      - {value: "docking for wireless charging approaches the station, turns 180 degrees and reverses onto the transmitter (see DOCK-NO-CONTACTS)", source: "platform decision of 2 Nov 2026; replaced by owner-decisions-2026-12-27"}
       - {value: "no metal within 15 mm of any side of the receiver", source: "P-03-rev20.4 item 28 (8 Nov 2026); replaced by P-03-rev20.5 item 29 the same day: the 20 mm plastic frame on the sides and 15 mm above"}
       - {value: "TZBOT WCM-500-24 wireless charger is the 2.0 charging path; receiver, SB50 connector, F-CHG 30 A, charge relay and fault input are designed in", source: "P-03-rev19.2 item 20; refined by Alex decision 2026-11-02 (prepared and wired, receiver installed later)"}
       - {value: "Daly 28.4 V / 20 A charger (PWR-005) is bench only, through the same SB50 connector with the E-stop pressed", source: "P-03-rev19.2 item 20; replaced by Alex decision 2026-11-02"}
@@ -1065,19 +1073,24 @@ decisions:
     check:
       - pattern: '(?P<found>\bno metal within 15 mm\b|\b15 mm (?:offset )?from any side\b|\bwithin 15 mm of any side\b)'
         unless: supersed|historical|\bwas\b|earlier|previous|replaced
-        message: no metal within 20 mm of the receiver sides (plastic frame); 15 mm applies above the receiver only (P-03 rev20.5 item 29)
+        message: the wireless receiver is excluded from 2.0, so no receiver clearance applies (owner ruling of 27 Dec 2026)
       - pattern: '(?P<found>\b(?:charge[- ])?plug[- ]presence\b)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|v0\.0\.1|\bno\b|\bnot\b|without'
-        message: the plug-presence switch PWR-020 is removed; charging is the TZBOT wireless path (P-03 rev19.2 item 20)
-      - pattern: '(?P<found>\bPWR-0?(?:19|20)\b)'
+        message: the plug-presence switch PWR-020 is removed (P-03 rev19.2 item 20); charging is manual through the SB50 inlet PWR-019
+      - pattern: '(?P<found>\bPWR-0?20\b)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|v0\.0\.1'
-        message: the wired inlet PWR-019 and plug-presence switch PWR-020 are removed (P-03 rev19.2 item 20)
+        message: the plug-presence switch PWR-020 is removed (P-03 rev19.2 item 20)
       - pattern: '(?P<found>\bDaly\b[^\n]{0,60}\bbench[- ]only\b|\bbench[- ]only\b[^\n]{0,40}\bDaly\b)'
         unless: 'supersed|legacy|historical|removed|dropped|no longer|earlier|previous|\bwas\b|\bnot\b'
         message: manual charging through SB50 with the Daly 28.4 V / 20 A charger is available at any time, not bench only (Alex decision 2026-11-02)
+      - pattern: '(?P<found>\bwireless(?:ly)?[- ]charg\w*|\bWCM-?500(?:-24)?\b)'
+        unless: 'supersed|legacy|historical|removed|dropped|excluded|withdrawn|replaced|no longer|earlier|previous|\bwas\b|\bwere\b|\bno\b|\bnot\b(?! yet)|\bnever\b|\bwithout\b'
+        unless_scope: sentence
+        message: wireless charging and the TZBOT WCM-500-24 are excluded from 2.0, now and later; charging is manual through the SB50 inlet PWR-019 (owner ruling of 27 Dec 2026)
     verification:
-      machine: a plug-presence input, PWR-019 or PWR-020 presented as a 2.0 requirement; the Daly charger presented as bench only
-      human: {reviewer: platform-lead, evidence: "written TZBOT confirmation of the 28.4 V output, E-01 rev1.1 charge-relay wiring into the PNOZ supply, the rear-panel drawing with the reserved receiver position and base-sheet cut-out"}
+      machine: wireless charging or the WCM-500 presented as current; a plug-presence input or PWR-020 presented as a 2.0 requirement; the Daly charger presented as bench only
+      human: {reviewer: platform-lead, evidence: "E-01 rev1.1 charge-relay wiring into the PNOZ supply, the rear-panel drawing with the SB50 inlet PWR-019 and without a receiver position or base-sheet cut-out"}
+    note: "Question to the electrical owner, raised with the change to manual charging only: do the charge relay KCHG, its start and fault lines and the charge-relay contact in the PNOZ supply stay with manual charging only? Until the electrical owner rules, those lines stay word for word; nothing in this entry changes them."
     owner: electrical-owner
 
   - id: SHARED-BASE
@@ -1089,19 +1102,21 @@ decisions:
     values:
       - "the base electrical design is designed once for the release 001 build and carried over to 2.0 as the same solution: safety chain (E-01), charging, E-stop wiring and logic, power distribution, battery and protection, and the near-field sensing approach (integration, mounting and wiring)"
       - "intended differences only: base controller (release 001 Teensy, 2.0 STM32H723ZG) and sensor types (release 001 JSN-SR04T ultrasonic and E18-D80NK IR; 2.0 MB7060 ultrasonic and TF-Luna ToF), plus changes that follow from those two"
-      - both robots use the TZBOT WCM-500-24 charging path (see CHARGING)
+      - both robots use manual charging through the SB50 inlet PWR-019 (see CHARGING)
       - test evidence from the release 001 build counts for 2.0 only where parts, revisions, wiring, configuration and acceptance criteria match
     unit: none
-    date: 2026-10-19
-    review_by: 2026-11-30
-    source: {document: Alex decision 2026-10-19, item: "shared base for release 001 and 2.0; WCM-500-24 on both robots added 20 Oct 2026"}
+    date: 2026-12-27
+    review_by: 2027-02-07
+    source: {document: owner-decisions-2026-12-27, item: "manual charging only on the shared base; shared base for release 001 and 2.0 per platform decision of 19 Oct 2026"}
+    supersedes:
+      - {value: "both robots use the TZBOT WCM-500-24 charging path (see CHARGING)", source: "platform decision of 20 Oct 2026; replaced by owner-decisions-2026-12-27"}
     applies_to:
       repositories: ["openamr-platform-*", "openamrobot-docs"]
       files: ["**/*.md", "**/*.yaml", "**/*.yml", "**/*.html"]
     check:
       - pattern: '(?P<found>(?:charg\w*|receiver)[^\n]{0,40}\bWCM-300\b|\bWCM-300\b[^\n]{0,20}\bcharg\w*)'
         unless: 'existing|today|legacy|historical|replaced|supersed|not the design|current unit|manual|instruction'
-        message: both robots use the TZBOT WCM-500-24 charging path; the WCM-300 is only the existing unit on the release 001 robot (SHARED-BASE)
+        message: both robots use manual charging through the SB50 inlet PWR-019; the WCM-300 is only the existing unit on the release 001 robot (SHARED-BASE)
     verification:
       machine: the WCM-300 presented as the release 001 or 2.0 design
       human: {reviewer: electrical-owner, evidence: "Sheet A and Sheet B and the wire list showing the shared parts; equivalence table per shared subsystem"}
