@@ -65,13 +65,16 @@ def tests_line(record):
         return ""
     ran = step(record, "proof")
     if not ran:
-        return "\n\n**Tests:** NOT RUN by the Steward for this commit."
+        return "\n\n**Tests:** NOT RUN by the Steward for the current merge."
     found = ran["evidence"]["result"]
 
     def side(name):
         good = found[name]["result"] == "PASS"
         return f"PASS ({found[name]['tests_executed']} tests)" if good else "FAIL"
     text = f"\n\n**Tests**, run by the Steward: default branch {side('default')}, with this pull request merged {side('merged')}."
+    default_sha = found.get("default_sha", "")
+    if re.fullmatch(r"[0-9a-f]{40}", default_sha):
+        text += f" Tested base: `{default_sha[:9]}`."
     if found["merged"]["result"] == "PASS" and found.get("tests_lost"):
         text += f" Tests that ran before and no longer run: {len(found['tests_lost'])}."
     if set(TEST_SETUP) & set(record["facts"].get("files") or []) or record["facts"].get("files_complete") is False:

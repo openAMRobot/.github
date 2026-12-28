@@ -200,17 +200,20 @@ class Ready(Origin):
 class Use(unittest.TestCase):
     """The judging job hands the proof to the models and to the gate."""
 
-    def test_a_proof_counts_for_its_own_head_only(self):
+    def test_a_proof_counts_for_its_own_head_and_default_branch(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "steward-proof-x-7").mkdir()
             (Path(tmp) / "steward-proof-x-7" / "proof-x-7.json").write_text(
-                json.dumps({"repository": "x", "number": 7, "head_sha": "h1"}))
+                json.dumps({"repository": "x", "number": 7, "head_sha": "h1", "default_sha": "base1"}))
             run = shadow.Run.__new__(shadow.Run)
             run.proofs = shadow.read_proofs(tmp)
         item = {"repository": "x", "number": 7, "kind": "pr", "head_sha": "h1"}
+        run.packs = {"x": {"default_sha": "base1"}}
         self.assertEqual(run.proof(item)["head_sha"], "h1")
         self.assertIsNone(run.proof(dict(item, head_sha="h2")))
         self.assertIsNone(run.proof(dict(item, number=8)))
+        run.packs["x"]["default_sha"] = "base2"
+        self.assertIsNone(run.proof(item))
         self.assertEqual((shadow.read_proofs(None), shadow.read_proofs("/no/such/folder")), ({}, {}))
 
 

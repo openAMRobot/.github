@@ -114,9 +114,12 @@ class Run:
         return self.clones / f"{repo}.bare"
 
     def proof(self, item):
-        """The proof of this head. The gate checks that it is also of today's default branch."""
+        """Only report evidence for the head and default branch fetched by this review."""
         found = self.proofs.get((item["repository"], item["number"]))
-        return found if found and item["kind"] == "pr" and found["head_sha"] == item["head_sha"] else None
+        if not found or item["kind"] != "pr" or found["head_sha"] != item["head_sha"]:
+            return None
+        default_sha = self.pack(item["repository"]).get("default_sha")
+        return found if default_sha and found.get("default_sha") == default_sha else None
 
     def start(self, decision):
         entry = next(entry for entry in self.entries if entry["item"]["repository"] == decision["repository"]
