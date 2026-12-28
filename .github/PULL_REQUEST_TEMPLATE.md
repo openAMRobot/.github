@@ -67,6 +67,7 @@ platform lead. Telemetry and fixtures are not safety evidence. -->
 
 - [ ] Every commit is signed off under the [DCO](https://github.com/openAMRobot/.github/blob/main/DCO.md).
 - [ ] I am covered by an accepted [Contributor Agreement](https://github.com/openAMRobot/.github/blob/main/CLA.md).
+- [ ] If an employer, university, client or sponsor may have rights in this work, I have their written permission to contribute it, or a Corporate Contributor Agreement covers me.
 - [ ] Third-party and background material is identified with source and licence, and nothing included or required is under non-commercial, copyleft or other restricted terms ([policy](https://github.com/openAMRobot/.github/blob/main/THIRD_PARTY_POLICY.md)).
 - [ ] Any dataset, simulation asset, model or weights comes with its provenance card.
 - [ ] No confidential, personal, credential or export-controlled information is included.

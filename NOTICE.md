@@ -15,4 +15,4 @@ Accepted external contributions are governed by the contributor agreement versio
 
 Botshare LTD does not claim ownership of third-party materials. Each repository or file may contain additional licence and attribution notices that control that material.
 
-OpenAMRobot, OpenAMR, associated logos, and official visual identity are brand assets controlled by Botshare LTD. Repository licences do not grant official status, endorsement, or a general licence to use project branding.
+Botshare, OpenAMRobot, the former name OpenAMR, their logos, and official visual identity are brand assets controlled by Botshare LTD. Repository licences do not grant official status, endorsement, or a general licence to use project branding.

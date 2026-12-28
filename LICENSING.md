@@ -19,7 +19,7 @@ No OpenAMRobot licence relicenses third-party material. Third-party material rem
 
 ## Ownership and branding
 
-Public licensing grants the permissions in the applicable licence; it does not transfer ownership of the underlying intellectual property. Botshare LTD may also offer the same material under other terms, including proprietary terms, as the contributor agreements allow. OpenAMRobot, OpenAMR, associated logos, visual identity, and claims of official affiliation or certification are not licensed under MIT, CC BY 4.0, or CERN-OHL-P-2.0. See the organization [Trademark Policy](https://github.com/openAMRobot/.github/blob/main/TRADEMARK_POLICY.md).
+Public licensing grants the permissions in the applicable licence; it does not transfer ownership of the underlying intellectual property. Botshare LTD may also offer the same material under other terms, including proprietary terms, as the contributor agreements allow. Botshare, OpenAMRobot, the former name OpenAMR, their logos, visual identity, and claims of official affiliation or certification are not licensed under MIT, CC BY 4.0, or CERN-OHL-P-2.0. See the organization [Trademark Policy](https://github.com/openAMRobot/.github/blob/main/TRADEMARK_POLICY.md).
 
 ## Earlier distributions
 
