@@ -143,7 +143,7 @@ def prove(clone, head, default_sha, work, out, harness, runner=contained):
     return proof.compare(clone, head, default_sha, before, after)
 
 
-def choose(folder, limit, policy, now, stopped=()):
+def choose(folder, limit, policy, stopped=()):
     """[{"repository", "number", "head_sha", "default_sha", "needed", "reasons"}] of the pull
     requests that this run will judge."""
     import steward_shadow                                    # the same selection as the judging job
@@ -154,10 +154,10 @@ def choose(folder, limit, policy, now, stopped=()):
                if (entry["item"]["repository"], entry["item"]["number"]) in chosen]
     contexts = {pack["repository"]: pack for pack in (json.loads(path.read_text(encoding="utf-8"))
                                                       for path in sorted((folder / "context").glob("context-*.json")))}
-    return proof.plan(entries, contexts, policy, now)
+    return proof.plan(entries, contexts, policy)
 
 
-def main(argv=None, runner=contained, url=None, now=None):
+def main(argv=None, runner=contained, url=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     modes = parser.add_subparsers(dest="mode", required=True)
     names = modes.add_parser("repositories")
@@ -183,9 +183,8 @@ def main(argv=None, runner=contained, url=None, now=None):
                                           if name in asked and cfg.get("proof_ready")))
         return 0
     if args.mode == "choose":
-        import steward_shadow
         stopped = {name.strip() for name in os.environ.get("AUTOPILOT_STOP_REPOS", "").split(",") if name.strip()}
-        rows = choose(args.run, args.limit, policy, now or steward_shadow.utc_now(), stopped)
+        rows = choose(args.run, args.limit, policy, stopped)
         for row in rows:
             print(f"{row['repository']} {row['number']}: {'; '.join(row['reasons']) or 'needs a proof'}", file=sys.stderr)
         keys = ("repository", "number", "head_sha", "default_sha")

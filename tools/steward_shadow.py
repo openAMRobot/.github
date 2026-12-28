@@ -164,6 +164,9 @@ class Run:
     def judge(self, decision):
         """One item from snapshot to saved record: (record, cycle outcome or None)."""
         item, record = self.start(decision)
+        found = self.proof(item)
+        if found:
+            rec.add_step(record, "proof", "ran", [], self.clock(), result=found)
         frozen = rec.stamp(self.clock())
         snapshot, cycle = self.snapshot(item, record), None
         if snapshot is not None:

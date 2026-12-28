@@ -20,7 +20,6 @@ files, also when the number of tests stayed the same; it is null when the logs n
 """
 import argparse
 import collections
-import datetime as dt
 import json
 import re
 import sys
@@ -28,7 +27,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harness_lib as hl  # noqa: E402
-import steward_gate as gate  # noqa: E402
 import steward_inventory as inv  # noqa: E402
 import steward_staleness as staleness  # noqa: E402
 
@@ -106,17 +104,16 @@ def compare(root, head, default_sha, before, after):
             "harness_sha": first["harness_sha"], "merged_sha": second["head_sha"]}
 
 
-def needs_proof(item, record, policy, now):
-    """Reasons why a proof run would be wasted on this pull request; an empty list means run it."""
-    cfg, steward, reasons = policy["repositories"][item["repository"]], policy["steward"], []
+def needs_proof(item, record, policy):
+    """Reasons why there can be no proof run for this pull request; an empty list means run it.
+    Tier, age and reserved paths do not matter: a person who decides needs the result too, and
+    the gate checks them on its own before any merge."""
+    cfg, reasons = policy["repositories"][item["repository"]], []
     missing = inv.missing_facts(item)
     if missing:
         return ["not fully read: " + ", ".join(missing)]
     if not cfg.get("proof_ready"):
         reasons.append("the repository has no proof job yet (proof_ready)")
-    reasons += inv.handover_reasons(item, policy, now)[2]
-    if gate.age_seconds(item, now) < steward["age_bands"]["autonomous_from_days"] * gate.DAY:
-        reasons.append("too young: the author decides")
     if item["base_ref"] != item["default_branch"]:
         reasons.append("based on another branch")
     if not record or record.get("head_sha") != item["head_sha"]:
@@ -128,11 +125,11 @@ def needs_proof(item, record, policy, now):
     return reasons
 
 
-def plan(entries, contexts, policy, now):
+def plan(entries, contexts, policy):
     out = []
     for item in (entry["item"] for entry in entries if entry["item"]["kind"] == "pr"):
         record = ((contexts.get(item["repository"]) or {}).get("staleness") or {}).get(str(item["number"]))
-        reasons = needs_proof(item, record, policy, now)
+        reasons = needs_proof(item, record, policy)
         out.append({"repository": item["repository"], "number": item["number"], "head_sha": item.get("head_sha"),
                     "default_sha": (record or {}).get("default_sha"), "needed": not reasons, "reasons": reasons})
     return out
@@ -156,7 +153,7 @@ def main(argv=None):
             pack = json.loads(path.read_text(encoding="utf-8"))
             contexts[pack["repository"]] = pack
         entries = json.loads(Path(args.inventory).read_text(encoding="utf-8"))["entries"]
-        print(json.dumps(plan(entries, contexts, hl.load_policy(Path(args.root)), dt.datetime.now(dt.timezone.utc)), indent=2))
+        print(json.dumps(plan(entries, contexts, hl.load_policy(Path(args.root))), indent=2))
         return 0
     try:
         proof = compare(args.repo_root, args.head, args.default_sha, read_run(args.default_run), read_run(args.merged_run))

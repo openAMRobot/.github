@@ -41,6 +41,9 @@ FOOTER = ("\n\n---\nReview by the openAMRobot Steward (three AI models), [run]({
           "It did not merge, close or change anything: people decide. To get a new review, push a commit or comment.")
 
 
+TEST_SETUP = (".openamrobot/verify.env", "tools/verify.sh")       # a pull request decides here how its tests run
+
+
 class CommentsOnly(harness_gh.GitHub):
     """The writing client. The App token could do more; this client cannot."""
 
@@ -53,6 +56,27 @@ class CommentsOnly(harness_gh.GitHub):
 
 def step(record, name):
     return next((entry for entry in reversed(record["steps"]) if entry["step"] == name), None)
+
+
+def tests_line(record):
+    """The measured test result, in fixed words: the models do not write it, and no text of a test
+    is in it. A failed run gets no count, because a failure can print other counts."""
+    if record["item"]["kind"] != "pr":
+        return ""
+    ran = step(record, "proof")
+    if not ran:
+        return "\n\n**Tests:** NOT RUN by the Steward for this commit."
+    found = ran["evidence"]["result"]
+
+    def side(name):
+        good = found[name]["result"] == "PASS"
+        return f"PASS ({found[name]['tests_executed']} tests)" if good else "FAIL"
+    text = f"\n\n**Tests**, run by the Steward: default branch {side('default')}, with this pull request merged {side('merged')}."
+    if found["merged"]["result"] == "PASS" and found.get("tests_lost"):
+        text += f" Tests that ran before and no longer run: {len(found['tests_lost'])}."
+    if set(TEST_SETUP) & set(record["facts"].get("files") or []) or record["facts"].get("files_complete") is False:
+        text += " This pull request can change how the tests are run, so check that change first."
+    return text
 
 
 def comment_body(record, run_url, blocked=()):
@@ -73,7 +97,7 @@ def comment_body(record, run_url, blocked=()):
     if not inv.REVIEW_MARKER.fullmatch(marker):
         return None, "the head or the class does not fit the marker"
     what = f"commit {state[:9]}" if record["item"]["kind"] == "pr" else "the issue text at that time"
-    body = f"{marker}\n{text}{FOOTER.format(run=run_url, state=what)}"
+    body = f"{marker}\n{text}{tests_line(record)}{FOOTER.format(run=run_url, state=what)}"
     normalized = steward_models.squeeze(body)
     if any(term in normalized for term in blocked):
         return None, "the comment contains a confidential term"

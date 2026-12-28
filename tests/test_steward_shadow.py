@@ -139,6 +139,9 @@ class ShadowRun(World):
         self.assertEqual(dict(seen), {"issue": None, "pr": found})
         path = next((self.folder / "snapshots").rglob(f"pr-*-{entry['number']}.json"))
         self.assertEqual(json.loads(path.read_text())["proof"], found)
+        record = rec.load(self.folder / "records")
+        kept = {r["item"]["kind"]: [s["evidence"]["result"] for s in r["steps"] if s["step"] == "proof"] for r in record}
+        self.assertEqual(kept, {"issue": [], "pr": [found]})
 
     def test_stage_5_in_the_environment_changes_nothing(self):
         _, records = self.run_shadow(self.models(self.verdict(1), self.verdict(2)), {"AUTOPILOT_STAGE": "5"})

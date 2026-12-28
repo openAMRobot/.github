@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import steward_inventory as inv  # noqa: E402
 import steward_proof as proof  # noqa: E402
 from test_steward_context import commit, git  # noqa: E402
-from test_steward_inventory import FW, HEAD, NOW, REPO, ago, policy  # noqa: E402
+from test_steward_inventory import FW, HEAD, REPO, ago, policy  # noqa: E402
 
 LOG = """test_a (tests.test_x.T.test_a) ... ok
 test_b (tests.test_x.T.test_b)
@@ -134,13 +134,14 @@ class Plan(unittest.TestCase):
         rules = copy.deepcopy(policy())
         rules["repositories"][item["repository"]]["proof_ready"] = ready
         contexts = {item["repository"]: {"staleness": {"1": dict(self.RECORD, **(record or {}))}}}
-        return proof.plan([{"item": item}], contexts, rules, NOW)[0]["needed"]
+        return proof.plan([{"item": item}], contexts, rules)[0]["needed"]
 
-    def test_only_a_pull_request_the_gate_could_merge_is_proven(self):
-        self.assertTrue(self.needed())
-        self.assertTrue(self.needed({"created_at": ago(14)}))
-        for change in ({"created_at": ago(14, -1)}, {"base_ref": "dev"}, {"files": [".github/workflows/x.yml"]},
-                       {"files": ["LICENSE"]}, {"files_complete": False}, {"repository": FW}):
+    def test_every_pull_request_that_merges_cleanly_is_proven(self):
+        for change in ({}, {"created_at": ago(1)}, {"files": [".github/workflows/x.yml"]}, {"files": ["LICENSE"]},
+                       {"repository": FW}, {"draft": True}, {"files_complete": False}):       # people decide on these, with the result
+            with self.subTest(change=change):
+                self.assertTrue(self.needed(change))
+        for change in ({"base_ref": "dev"},):
             with self.subTest(change=change):
                 self.assertFalse(self.needed(change))
         for record in ({"applies": "conflicts"}, {"net_change": False}, {"head_sha": "c" * 40}):
@@ -150,8 +151,8 @@ class Plan(unittest.TestCase):
 
     def test_an_item_that_was_not_read_is_not_proven(self):
         item = {name: value for name, value in self.ITEM.items() if name != "files"}
-        self.assertIn("not fully read", proof.needs_proof(item, self.RECORD, policy(), NOW)[0])
-        self.assertFalse(proof.plan([{"item": self.ITEM}], {}, policy(), NOW)[0]["needed"])
+        self.assertIn("not fully read", proof.needs_proof(item, self.RECORD, policy())[0])
+        self.assertFalse(proof.plan([{"item": self.ITEM}], {}, policy())[0]["needed"])
 
 
 if __name__ == "__main__":
