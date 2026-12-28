@@ -366,11 +366,12 @@ private:
 # proof_ready: true only after `bash rollout/verify.sh` passed on that repository's default
 # branch with a nonzero executed test count in the steward's isolated proof job; the CI owner
 # flips it in a reviewed PR. While it is false the steward never merges there (it still
-# reviews, salvages and closes). Checked on 5 Dec 2026: .github only (444 tests).
+# reviews, salvages and closes). Checked on 28 Dec 2026 with tools/steward_prove.py ready:
+# .github, interfaces, manifest, platform-fw and platform-hw pass.
 repositories:
   .github:                  {review: true,  build: false, steward: full,   proof_ready: true}
-  openamrobot-interfaces:   {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
-  openamrobot-manifest:     {review: true,  build: true,  steward: full,   proof_ready: false}
+  openamrobot-interfaces:   {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: true}
+  openamrobot-manifest:     {review: true,  build: true,  steward: full,   proof_ready: true}
   openamr-platform-sw:      {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
   openamrobot-embodied-ai:  {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
   openamr-upperbody-sw:     {review: true,  build: false, ros: jazzy, steward: full,   proof_ready: false}
@@ -379,9 +380,9 @@ repositories:
   openamrobot-comm:         {review: true,  build: false, steward: full,   proof_ready: false}
   openamrobot-docs:         {review: true,  build: false, steward: full,   proof_ready: false}
   openamrobot-release:      {review: true,  build: false, steward: full,   proof_ready: false}
-  openamr-platform-fw:      {review: true,  build: false, steward: full,   proof_ready: false}
+  openamr-platform-fw:      {review: true,  build: false, steward: full,   proof_ready: true}
   openamr-upperbody-fw:     {review: true,  build: false, steward: full,   proof_ready: false}
-  openamr-platform-hw:      {review: false, build: false, steward: full,   proof_ready: false}
+  openamr-platform-hw:      {review: false, build: false, steward: full,   proof_ready: true}
   openamr-upperbody-hw:     {review: false, build: false, steward: full,   proof_ready: false}
 
 # ---------------------------------------------------------------------------------------------
