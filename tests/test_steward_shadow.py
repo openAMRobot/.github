@@ -130,6 +130,10 @@ class ShadowRun(World):
         found = {"repository": entry["repository"], "number": entry["number"], "head_sha": entry["head_sha"],
                  "default_sha": "d" * 40, "default": {"result": "PASS", "tests_executed": 41},
                  "merged": {"result": "FAIL", "tests_executed": 40}, "tests_lost": ["t.lost"]}
+        context = self.folder / "context" / f"context-{entry['repository']}.json"
+        pack = json.loads(context.read_text())
+        pack["default_sha"] = found["default_sha"]
+        context.write_text(json.dumps(pack))
         proofs = self.tmp / "proofs"
         proofs.mkdir()
         (proofs / f"proof-{entry['repository']}-{entry['number']}.json").write_text(json.dumps(found))
