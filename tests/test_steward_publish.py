@@ -69,6 +69,27 @@ class Publish(unittest.TestCase):
         rows = {row["number"]: row for row in json.loads(path.read_text())} if path.exists() else {}
         return code, rows, writer.sent
 
+    def test_the_test_result_is_a_fixed_line(self):
+        def body(files=(), **found):
+            record = self.record("pr", self.pr)
+            record["facts"]["files"] = list(files)
+            if found:
+                rec.add_step(record, "proof", "ran", [], NOW, result=dict({"tests_lost": []}, **found))
+            return pub.comment_body(record, "https://run")[0]
+        good, bad = {"result": "PASS", "tests_executed": 29}, {"result": "FAIL", "tests_executed": 58}
+        self.assertIn("**Tests:** NOT RUN by the Steward", body())
+        text = body(default=good, merged=good)
+        self.assertIn("default branch PASS (29 tests), with this pull request merged PASS (29 tests).", text)
+        self.assertNotIn("check that change first", text)
+        self.assertTrue(inv.REVIEW_MARKER.match(text))
+        text = body(default=good, merged=bad, tests_lost=["@evil"])
+        self.assertIn("merged FAIL.", text)
+        self.assertNotIn("58", text)
+        text = body(["tools/verify.sh"], default=good, merged=good, tests_lost=["@evil test"])
+        self.assertIn("no longer run: 1. This pull request can change how the tests are run", text)
+        self.assertNotIn("evil", text)
+        self.assertNotIn("**Tests", pub.comment_body(self.record("issue", self.issue), "https://run")[0])
+
     def test_one_comment_per_item_with_the_marker_the_inventory_reads(self):
         code, rows, sent = self.run_it("--apply")
         self.assertEqual((code, rows[1]["result"], rows[2]["result"]), (0, "posted", "posted"))

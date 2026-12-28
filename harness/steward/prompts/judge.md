@@ -53,6 +53,7 @@ Do this in order. Write the evidence before you choose the class and the action.
     the class and the next step in one sentence. Then at most 10 findings with file and line,
     why it matters on the robot, and the fix or test. Then, for a close, the list of where
     each valuable part went. Then what was not verified. No mentions, no closing keywords.
+    A fixed line with the proof result is added below your comment, so do not repeat it.
 11. confidence: high only when every element of your decision rests on a quote or a
     measurement.
 

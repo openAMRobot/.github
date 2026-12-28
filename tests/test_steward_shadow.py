@@ -130,6 +130,10 @@ class ShadowRun(World):
         found = {"repository": entry["repository"], "number": entry["number"], "head_sha": entry["head_sha"],
                  "default_sha": "d" * 40, "default": {"result": "PASS", "tests_executed": 41},
                  "merged": {"result": "FAIL", "tests_executed": 40}, "tests_lost": ["t.lost"]}
+        context = self.folder / "context" / f"context-{entry['repository']}.json"
+        pack = json.loads(context.read_text())
+        pack["default_sha"] = found["default_sha"]
+        context.write_text(json.dumps(pack))
         proofs = self.tmp / "proofs"
         proofs.mkdir()
         (proofs / f"proof-{entry['repository']}-{entry['number']}.json").write_text(json.dumps(found))
@@ -139,6 +143,9 @@ class ShadowRun(World):
         self.assertEqual(dict(seen), {"issue": None, "pr": found})
         path = next((self.folder / "snapshots").rglob(f"pr-*-{entry['number']}.json"))
         self.assertEqual(json.loads(path.read_text())["proof"], found)
+        record = rec.load(self.folder / "records")
+        kept = {r["item"]["kind"]: [s["evidence"]["result"] for s in r["steps"] if s["step"] == "proof"] for r in record}
+        self.assertEqual(kept, {"issue": [], "pr": [found]})
 
     def test_stage_5_in_the_environment_changes_nothing(self):
         _, records = self.run_shadow(self.models(self.verdict(1), self.verdict(2)), {"AUTOPILOT_STAGE": "5"})
