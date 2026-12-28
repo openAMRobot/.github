@@ -15,7 +15,7 @@ when they want findings to block their own pull requests.
 
 | Item | What the repository does | Checked by, once installed and required |
 |---|---|---|
-| AGENTS.md, CLAUDE.md | Copy the shared block v2 verbatim from `agent-rules/SHARED_RULES.md`, add a short repository-specific section; CLAUDE.md contains only `@AGENTS.md` | drift step in the reusable workflow |
+| AGENTS.md, CLAUDE.md | Copy the shared block v4 verbatim from `agent-rules/SHARED_RULES.md`, add a short repository-specific section; CLAUDE.md contains only `@AGENTS.md` | drift step in the reusable workflow |
 | STATE.md | Copy `STATE.md.example`, fill it, keep it current | `check_pr_evidence.py` STATE.md rule |
 | PR template | Delete the local `.github/PULL_REQUEST_TEMPLATE.md` so the organization template applies, or replace it with a copy that keeps every heading | `check_pr_evidence.py` sections |
 | verify.sh | Keep an existing `tools/verify.sh`; otherwise enable `verify: true` in the caller (the harness `rollout/verify.sh` runs), with `.openamrobot/verify.env` if the layout needs it | `quality/test` job |
@@ -41,11 +41,12 @@ A step starts only after the previous one is merged.
 
 | Step | Change in the repository | Done when |
 |---|---|---|
-| (a) Shared rules v2 | AGENTS.md carries the shared block v2 verbatim; CLAUDE.md is `@AGENTS.md`; STATE.md added; local PR template removed or aligned | the drift checker passes on the repository's AGENTS.md |
+| (a) Shared rules v4 | AGENTS.md carries the shared block v4 verbatim; CLAUDE.md is `@AGENTS.md`; STATE.md added; local PR template removed or aligned | the drift checker passes on the repository's AGENTS.md |
 | (b) Pin the harness | caller `uses: openAMRobot/.github/...@<HARNESS_SHA>` and `harness_ref: <HARNESS_SHA>`; `harness_checks` stays unset (false) | the caller runs the baseline steps at the pinned SHA |
 | (c) Warn-only | add `harness_warn: true`; the decisions, public-extract and drift steps run and report findings as warnings, never failing | one push run on main is green with every remaining warning either fixed, tracked in an issue, or marked `decision-allow` |
 | (d) Enforce | replace `harness_warn: true` with `harness_checks: true` | one enforced run on main is green and one PR passes with the checks enforced |
 | (e) Require | the ruleset requires `repository-quality / repository-quality` (and `quality/pr-evidence`, `quality/test` once installed), per SETUP.md section 6 | a PR merges through the ruleset |
+| (f) Shared-module sync (openamr-upperbody-fw only) | install the sync workflow of the shared rules exception: it copies only the files listed in openamr-platform-fw `tools/sync/shared_modules.txt` from a commit merged on platform-fw main, names the source SHA with a content hash, and the copied tests and the repository's own tests are required checks | the workflow and its required checks are installed and one sync PR passes them; until then the exception is not in force and sync PRs get normal review |
 
 Only from step (e) does a failing check block a merge in that repository. Safety-path
 approvals come from the ruleset and CODEOWNERS, not from a check.
