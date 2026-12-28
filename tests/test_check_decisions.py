@@ -835,9 +835,26 @@ class RealRegister(unittest.TestCase):
                                   repo), [])
 
     def test_release_milestones(self):
-        self.assertEqual(self.ids("docs/a.md", "OpenAMRobot 2.0 final release: 18 December 2026.\n", "x"), [])
-        self.assertEqual(self.ids("docs/a.md", "OpenAMRobot 2.0 final release: 30 November 2026.\n", "x"),
-                         ["RELEASE-MILESTONES"])
+        # Owner plan of 30 Nov 2026: v2.0.0 target 22 January 2027, at the latest 29 January 2027.
+        for text in ("OpenAMRobot 2.0 final release: 18 December 2026.\n", "OpenAMRobot 2.0 final release: 30 November 2026.\n",
+                     "Then v2.0.0 follows on 18 December 2026.\n", "- 18 Dec 2026: v2.0.0\n",
+                     "v2.0.0-rc.1 comes first and v2.0.0 on 18 December 2026.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), ["RELEASE-MILESTONES"], text)
+        for text in ("v2.0.0 target: 22 January 2027 (at the latest 29 January 2027).\n",
+                     "The v2.0.0 date of 18 December 2026 is superseded.\n",
+                     "Archive check of v2.0.0-rc.2 on 18 December 2026.\n",
+                     "rc.2 target 18 Dec 2026 (conditional), v2.0.0 target 22 January 2027.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
+
+    def test_release_milestones_owner_plan_of_30_november_recorded(self):
+        entry = {d["id"]: d for d in self.decisions}["RELEASE-MILESTONES"]
+        self.assertEqual(entry["source"]["document"], "owner-plan-2026-11-30")
+        self.assertEqual(entry["date"], cd.as_date("2026-11-30"))
+        for text in ("8 January 2027: M1, first physical drive of the base", "15 January 2027: M2, whole robot with arms and lift",
+                     "v2.0.0 target: 22 January 2027 (at the latest 29 January 2027)"):
+            self.assertIn(text, entry["values"])
+        self.assertNotIn("18 December 2026", " ".join(entry["values"]))
+        self.assertTrue(any("18 December 2026: OpenAMRobot 2.0 final release" in s["value"] for s in entry["supersedes"]))
 
     def test_base_controller_io(self):
         repo = "openamrobot-docs"
