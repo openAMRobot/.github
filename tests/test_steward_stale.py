@@ -65,10 +65,11 @@ class Config(unittest.TestCase):
                 st.load_config(path, POLICY)
 
     def test_policy_is_not_changed(self):
-        # The tool lives outside harness/policy.yaml and the tier D paths.
+        # The proposal is not in force: the steward section of the policy lowers no tier by age. The
+        # tool itself is tier D like every tool of this repository.
         for rel in ("tools/steward_stale.py", "tools/steward_stale.yaml"):
-            self.assertNotEqual(hl.tier_of(rel, ".github", POLICY), "D", rel)
-        self.assertNotIn("steward", hl.load_yaml(ROOT / "harness" / "policy.yaml"))
+            self.assertEqual(hl.tier_of(rel, ".github", POLICY), "D", rel)
+        self.assertEqual(hl.load_yaml(ROOT / "harness" / "policy.yaml")["steward"]["stale_drafts"]["demote_tiers"], [])
 
     def test_tool_makes_no_github_write(self):
         text = (ROOT / "tools" / "steward_stale.py").read_text(encoding="utf-8")

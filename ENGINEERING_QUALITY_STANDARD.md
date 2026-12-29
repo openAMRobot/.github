@@ -382,8 +382,9 @@ The standard is operational, not merely published, when:
 
 The phases above map onto development cycle 2 as workstream H. The cycle
 opened 14 September and ends 20 November 2026 with the v2.0.0-rc.1 GitHub
-pre-release; v2.0.0 follows on 18 December 2026 after physical integration,
-testing and acceptance (register entry RELEASE-MILESTONES in decisions.yaml).
+pre-release; the v2.0.0 target is 22 January 2027 (at the latest 29 January
+2027), after physical integration, testing and acceptance (register entry
+RELEASE-MILESTONES in decisions.yaml).
 Lead: Documentation & Release Lead, executed by the DevOps members of that
 team.
 
@@ -405,8 +406,8 @@ go to ROADMAP-v0.3.md. Saying so now is cheaper than discovering it on
 10 November.
 
 **Release readiness.** Development cycle 2 ends 20 November 2026 with
-v2.0.0-rc.1; v2.0.0 follows on 18 December 2026 (RELEASE-MILESTONES). The
-earlier v0.2 readiness declaration is superseded by those milestones.
+v2.0.0-rc.1; the v2.0.0 target is 22 January 2027, at the latest 29 January
+2027 (RELEASE-MILESTONES). The earlier v0.2 readiness declaration is superseded by those milestones.
 Readiness levels are evidence, not targets: a component that builds is R1,
 building has never been the difficult part, and a release built from
 immutable component refs is the precondition for R3, not the evidence for it.

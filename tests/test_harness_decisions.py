@@ -320,25 +320,25 @@ class HookCommands(unittest.TestCase):
 
     def test_reviewer_bypasses_are_closed(self):
         project = tempfile.mkdtemp()
-        Path(project, "firmware").mkdir()
-        Path(project, "firmware", "a.c").write_text("x")
+        Path(project, "urdf").mkdir()
+        Path(project, "urdf", "a.c").write_text("x")
         Path(project, ".harness-out").mkdir()
         env = dict(os.environ, CLAUDE_PROJECT_DIR=project, HARNESS_REPOSITORY="openamr-platform-sw", HARNESS_READ_ONLY="0")
         call = lambda tool, data, ro="0": subprocess.run([sys.executable, str(HOOK)], input=json.dumps(  # noqa: E731
             {"tool_name": tool, "tool_input": data}), capture_output=True, text=True, env=dict(env, HARNESS_READ_ONLY=ro)).returncode
-        for command in ["python3 -c \"open('firmware/a.c','w')\"", "echo x>firmware/a.c", "cd firmware && echo x > a.c",
+        for command in ["python3 -c \"open('urdf/a.c','w')\"", "echo x>urdf/a.c", "cd urdf && echo x > a.c",
                         "cat /proc/$PPID/environ", "env | grep TOKEN", "\"curl\" -s x", "c\\url x",
                         "cp evil.py .harness/tools/harness_guard.py", "sed -i s/a/b/ .harness/harness/policy.yaml"]:
             self.assertEqual(call("Bash", {"command": command}), 2, command)
-        os.symlink(os.path.join(project, "firmware", "a.c"), os.path.join(project, ".harness-out", "l"))
+        os.symlink(os.path.join(project, "urdf", "a.c"), os.path.join(project, ".harness-out", "l"))
         self.assertEqual(call("Write", {"file_path": ".harness-out/l"}), 2, "symlink judged by its target")
         self.assertEqual(call("Write", {"file_path": ".harness-out/l"}, ro="1"), 2)
-        for command in ["python3 -c \"import pathlib; pathlib.Path('firmware/a.c').write_text('x')\"",
-                        "echo x > firmware/a.c; cd src", "cp -t firmware src/a.py", "tar -C firmware -xf a.tar",
+        for command in ["python3 -c \"import pathlib; pathlib.Path('urdf/a.c').write_text('x')\"",
+                        "echo x > urdf/a.c; cd src", "cp -t urdf src/a.py", "tar -C urdf -xf a.tar",
                         "git apply x.patch", "patch -p1 < x.patch", "env -0", "cat /proc/$PPID/env*ron",
                         "python3 -c \"import os;print(os.environ)\"", "C=c; ${C}url x", "$(echo curl) x"]:
             self.assertEqual(call("Bash", {"command": command}), 2, command)
-        for command in ["python3 .harness/tools/check_decisions.py --help", "pytest firmware/test_x.py > .harness-out/log 2>&1",
+        for command in ["python3 .harness/tools/check_decisions.py --help", "pytest urdf/test_x.py > .harness-out/log 2>&1",
                         "rm -rf build install log", "set -euo pipefail", "colcon test 2>&1 | tee .harness-out/t.log",
                         "for target in a b; do echo $target; done", "echo $hash $commit $limit",
                         "mkdir -p build && cd build && cmake ..", "xacro model.xacro > /tmp/x.urdf",

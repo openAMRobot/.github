@@ -44,9 +44,9 @@ def bedrock_client():
 
 def build(evidence, client=None):
     ledger = sb.Ledger(sb.store_from_args(os.environ.get("STEWARD_LEDGER"), os.environ.get("STEWARD_LEDGER_S3")),
-                       sb.cap_from_env())
+                       sb.cap_from_env(), monthly_cap=sb.monthly_cap_from_env())
     prices = sb.load_prices()
-    return sm.Steward(client or bedrock_client(), ledger, prices, evidence)
+    return sm.Steward(client or bedrock_client(), ledger, prices, evidence, blocked=sm.blocked_terms())
 
 
 def smoke(steward):

@@ -192,6 +192,29 @@ class StewardModelsTest(unittest.TestCase):
             self.assertNotIn(key, str(caught.exception))
         self.assertEqual((client.calls, st.ledger.status()["committed"]), ([], 0))
 
+    def test_a_whole_body_is_checked_before_it_is_sent(self):
+        class Client:
+            def invoke_model(self, **request):
+                raise AssertionError("sent")
+        st = self.steward(Client())
+        st.blocked = ("fixturecorp",)
+        key = "AKIA" + "ABCDEFGHIJKLMNOP"
+        for text in (f"see {key}", "for Fixture\nCorp", "FIXTURE_CORP"):
+            body = {"messages": [{"role": "user", "content": [{"type": "text", "text": text}]}], "max_tokens": 5}
+            with self.subTest(text=text), self.assertRaises(sm.PromptRefused):
+                st.invoke("kimi", body)
+        for limit in (None, 0, -1, "5", True):
+            with self.assertRaises(sm.ModelConfigError):
+                st.invoke("kimi", {"messages": [], "max_tokens": limit})
+        self.assertEqual(st.ledger.status()["committed"], 0)
+
+    def test_confidential_names_come_one_per_line_and_are_not_too_short(self):
+        self.assertEqual(sm.blocked_terms({"STEWARD_BLOCKED_TERMS": " Fixture Corp \n\nOther-Name\n"}), ("fixturecorp", "othername"))
+        self.assertEqual(sm.blocked_terms({}), ())
+        with self.assertRaises(sm.ModelConfigError) as caught:
+            sm.blocked_terms({"STEWARD_BLOCKED_TERMS": "Fixture Corp\nQ-Z"})
+        self.assertNotIn("Q-Z", str(caught.exception))
+
     def test_the_aws_library_never_retries_by_itself(self):
         seen = {}
         boto3, config = types.ModuleType("boto3"), types.ModuleType("botocore.config")
@@ -210,6 +233,22 @@ class StewardModelsTest(unittest.TestCase):
             st.call("kimi", "p", max_tokens=10)
         self.assertEqual(len(client.calls), 3)
         self.assertEqual(st.max_attempts, 3)
+
+    def test_a_busy_provider_gets_time_before_each_retry(self):
+        # First run, interfaces#36: three ServiceUnavailableException within 11 seconds (waits of 2 and 4).
+        waits = []
+        st = self.steward(FakeBedrock([ClientError("ServiceUnavailableException")] * 3))
+        st.sleep = waits.append
+        with self.assertRaises(ClientError):
+            st.call("claude", "p", max_tokens=10)
+        self.assertEqual(waits, [15, 45])
+
+    def test_the_default_wait_is_looked_up_when_it_is_used(self):
+        st = self.steward(FakeBedrock([ClientError("ThrottlingException"), response()]))
+        st.sleep = sm.Steward(None, None, PRICES, self.tmp / "e.jsonl", models={}).sleep
+        with mock.patch("time.sleep") as sleep:
+            st.call("kimi", "p", max_tokens=10)
+        sleep.assert_called_once_with(15)
 
     # ----------------------------------------------------------------- routing
     def test_review_never_routes_to_the_author_family(self):

@@ -1013,6 +1013,7 @@ records:
 - id: RP-CMP-002
   group: compute
   name: Compute carrier
+  # decision-allow: COMPUTE imported review evidence quoting a historical, disputed or proposed value; not a current value
   value: Seeed reComputer Robotics 104
   unit: none
   tolerance: null
@@ -1039,8 +1040,10 @@ records:
   registry_status: PROPOSED
   enforcement: unarmed
   conflict:
+    # decision-allow: COMPUTE imported review evidence quoting a historical, disputed or proposed value; not a current value
     detail: The register names the Robotics 104 carrier; BOM 7.17-F and 7.17-G name the complete system J4011 with one SKU. Whether these are one product is not verified.
     values:
+    # decision-allow: COMPUTE imported review evidence quoting a historical, disputed or proposed value; not a current value
     - reComputer Robotics 104 (register)
     - reComputer Robotics J4011, SKU 114110309 (BOM 7.17-F, 7.17-G)
     who_confirms: '[founder] with [ci-owner]'
