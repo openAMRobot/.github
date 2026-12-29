@@ -185,6 +185,8 @@ identical to the register.
 | CONNECTOR-TYPES | open | not scanned until the decision is taken |
 | REAR-TOWER-TERMINALS | open | not scanned until the decision is taken |
 | BATTERY-RESTRAINT | open | not scanned until the decision is taken |
+| HOST-HEARTBEAT-TIMEOUT | recorded | *the host heartbeat default is 500 ms*: no label; correct the line or add a decision-allow marker<br>*the host heartbeat timeout is 500 ms*: no label; correct the line or add a decision-allow marker |
+| CMD-VEL-TIMEOUT | recorded | *the /cmd_vel timeout default is 200 ms*: no label; correct the line or add a decision-allow marker<br>*the /cmd_vel timeout is 200 ms*: no label; correct the line or add a decision-allow marker |
 <!-- END ACCEPTED WORDS -->
 
 ## Approved public contacts
