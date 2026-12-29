@@ -185,6 +185,9 @@ sources:
   DOCK-WP:
     title: 2.0 docking work package
     evidence: plan-set work package, not held in any repository
+  owner-plan-2026-11-30:
+    title: Owner plan of 30 Nov 2026 (milestones M1 and M2, v2.0.0 target)
+    evidence: not held in any repository; provenance only
   PO-decision-2026-12-14:
     title: "Product Owner decision of 14 December 2026: colour scheme of the robot (target look, shown on the roadmap; not yet in the rev23 drawings and BOM)"
     evidence: decision record, not held in any repository; provenance only, CI never reads it
@@ -1292,33 +1295,40 @@ decisions:
 
   - id: RELEASE-MILESTONES
     title: OpenAMRobot 2.0 release milestones
-    summary: "v2.0.0-rc.1 on 20 November 2026; v2.0.0 final release on 18 December 2026."
-    fix_hint: "Use 20 November (v2.0.0-rc.1) and 18 December 2026 (v2.0.0); label v0.2 or 13 November as superseded."
+    summary: "M1 8 January 2027; M2 15 January 2027; v2.0.0 target: 22 January 2027 (at the latest 29 January 2027)."
+    fix_hint: "Write v2.0.0 target: 22 January 2027 (at the latest 29 January 2027); label 18 December 2026 as superseded."
     kind: value
     status: recorded
     values:
       - "20 November 2026: OpenAMRobot 2.0 pre-release, version v2.0.0-rc.1 (GitHub pre-release; full readiness, frozen platform baseline, end of development cycle 2)"
-      - "23 November to 18 December 2026: physical integration, testing and acceptance"
-      - "18 December 2026: OpenAMRobot 2.0 final release, version v2.0.0"
+      - "8 January 2027: M1, first physical drive of the base"
+      - "15 January 2027: M2, whole robot with arms and lift"
+      - "v2.0.0 target: 22 January 2027 (at the latest 29 January 2027)"
     unit: none
-    date: 2026-10-01
-    review_by: 2026-11-12
-    source: {document: P-03-rev18.6, item: item 12}
+    date: 2026-11-30
+    review_by: 2027-01-11
+    source: {document: owner-plan-2026-11-30, item: "M1, M2 and the v2.0.0 target; the v2.0.0-rc.1 line and the end of development cycle 2 are kept from P-03-rev18.6 item 12"}
+    supersedes:
+      - {value: "23 November to 18 December 2026: physical integration, testing and acceptance", source: "P-03-rev18.6 item 12; replaced by owner-plan-2026-11-30"}
+      - {value: "18 December 2026: OpenAMRobot 2.0 final release, version v2.0.0", source: "P-03-rev18.6 item 12; replaced by owner-plan-2026-11-30"}
     applies_to: {repositories: ["*"], files: ["**/*.md", "**/*.html", "**/*.yaml", "**/*.yml"]}
     check:
-      # The schema requires at least one check: a 2.0 final release given another date.
-      - pattern: '(?P<found>2\.0 final release[^\n]{0,20}?\b(?!18 December 2026)\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4})'
+      # A 2.0 final release given a date outside the plan, then v2.0.0 still tied to the replaced date.
+      - pattern: '(?P<found>2\.0 final release[^\n]{0,20}?\b(?!(?:22|29) January 2027)\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4})'
         unless: 'supersed|previous|earlier|historical'
-        message: the OpenAMRobot 2.0 final release is 18 December 2026
+        message: the v2.0.0 target is 22 January 2027, at the latest 29 January 2027 (owner plan of 30 Nov 2026)
+      - pattern: '(?P<found>\bv2\.0\.0\b(?!-)(?:(?!\brc\b|;|\d{4})[^\n]){0,40}\b18 Dec(?:ember)? 2026\b|\b18 Dec(?:ember)? 2026\b\s*[:|]\s*v2\.0\.0\b(?!-))'
+        unless: 'supersed|previous|earlier|historical|replaced'
+        message: v2.0.0 is no longer planned for 18 December 2026; the target is 22 January 2027, at the latest 29 January 2027 (owner plan of 30 Nov 2026)
       - pattern: '(?P<found>\bv0\.2\b[^\n]{0,40}\brelease\b|\brelease\b[^\n]{0,20}\bv0\.2\b|\breadiness declaration for v0\.2\b)'
         unless: 'supersed|historical|earlier|previous'
-        message: there is no v0.2 release; development cycle 2 ends 20 November 2026 with v2.0.0-rc.1, and v2.0.0 follows on 18 December 2026
+        message: there is no v0.2 release; development cycle 2 ends 20 November 2026 with v2.0.0-rc.1, and the v2.0.0 target is 22 January 2027
       - pattern: '(?P<found>\bcycle\b[^\n]{0,60}\b13 November(?: 2026)?\b|\b13 November(?: 2026)?\b[^\n]{0,60}\bcycle\b)'
         unless: 'supersed|historical|earlier|previous'
         message: development cycle 2 ends 20 November 2026 with v2.0.0-rc.1, not 13 November
     verification:
-      machine: text giving the 2.0 final release a date other than 18 December 2026; a v0.2 release or a development cycle ending 13 November 2026 without a superseded label
-      human: {reviewer: platform-lead, evidence: the release plan and versions in P-03 rev18.6 item 12}
+      machine: text giving the 2.0 final release a date other than 22 or 29 January 2027, or v2.0.0 the replaced date 18 December 2026; a v0.2 release or a development cycle ending 13 November 2026 without a superseded label
+      human: {reviewer: platform-lead, evidence: "the owner plan of 30 Nov 2026; for v2.0.0-rc.1 the versions in P-03 rev18.6 item 12"}
     owner: platform-lead
 
   - id: LIFT
