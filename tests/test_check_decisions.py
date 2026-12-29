@@ -578,10 +578,13 @@ class RealRegister(unittest.TestCase):
         for text in ("No metal within 20 mm of the receiver sides; parts above it sit 15 mm above its top.\n",
                      "The 15 mm from any side was replaced by the 20 mm plastic frame.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
-        values = " ".join({d["id"]: d for d in self.decisions}["CHARGING"]["values"])
+        # Owner ruling of 27 Dec 2026: the receiver is excluded; its clearances are history.
+        entry = {d["id"]: d for d in self.decisions}["CHARGING"]
+        history = " ".join(s["value"] for s in entry["supersedes"])
         for phrase in ("20 +-10 mm", "within 20 mm of the receiver sides", "plastic frame screwed to the steel base sheet", "designed by the mechanical owner",
                        "15 mm above its top"):
-            self.assertIn(phrase, values)
+            self.assertIn(phrase, history)
+            self.assertNotIn(phrase, " ".join(entry["values"]))
 
     def test_tof_pitch_is_10_degrees(self):
         # Alex decision 20 Oct 2026: ToF cliff pitch 10 degrees down; 20 degrees is superseded.
@@ -630,13 +633,14 @@ class RealRegister(unittest.TestCase):
 
     # P-03 rev19.2 item 20 (E-01 rev1.1): each check flags the stale wording and accepts a
     # sentence that labels it as superseded, removed or legacy.
-    def test_wireless_charging_is_2_0(self):
+    # Owner ruling of 27 Dec 2026: wireless charging is excluded, so a deferral to 3.0 contradicts CHARGING too.
+    def test_wireless_charging_is_not_deferred_to_3_0(self):
         repo = "openamrobot-docs"
         for text in ("Wireless charging (WCM-300) with auto-docking is OpenAMRobot 3.0.\n",
                      "Wireless charging is deferred to 3.0.\n", "OpenAMRobot 3.0 wireless charging.\n"):
-            expected = ["DOCK-NO-CONTACTS", "SHARED-BASE"] if "WCM-300" in text else ["DOCK-NO-CONTACTS"]
+            expected = ["CHARGING", "DOCK-NO-CONTACTS"] + (["SHARED-BASE"] if "WCM-300" in text else [])
             self.assertEqual(self.ids("docs/a.md", text, repo), expected, text)
-        for text in ("The TZBOT WCM-500-24 wireless charging path is part of 2.0.\n",
+        for text in ("There is no wireless charging, now or later.\n",
                      "Wireless charging is 3.0 (superseded by P-03 rev19.2 item 20).\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
 
@@ -690,16 +694,55 @@ class RealRegister(unittest.TestCase):
                      "Electronics reset button (removed in P-03 rev19.2).\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
 
-    def test_charging_plug_presence_and_wired_inlet_removed(self):
+    def test_charging_plug_presence_removed(self):
         repo = "openamr-platform-hw"
         for text in ("Charging is inhibited by the charge-plug-presence switch.\n", "Plug presence input on the STM32.\n",
-                     "Wired charge inlet PWR-019.\n"):
+                     "Plug switch PWR-020 on the rear panel.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), ["CHARGING"], text)
         for text in ("Plug-presence switch PWR-020 (removed, superseded by wireless charging).\n",
-                     "Charging uses the TZBOT WCM-500-24 at 28.4 V.\n"):
+                     "Manual charging through the SB50 inlet PWR-019.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
 
-    # Alex decision 2026-11-02: manual SB50 charging with the Daly charger at any time; wireless prepared.
+    def test_wireless_charging_presented_as_current(self):
+        """Owner ruling of 27 Dec 2026: manual charging only, no wireless charging now or later."""
+        repo = "openamr-platform-hw"
+        for text in ("Charging uses the TZBOT WCM-500-24 at 28.4 V.\n",
+                     "Wireless charging is prepared in 2.0.\n",
+                     "The robot supports wireless charging; the receiver is installed later.\n",
+                     "| Charger | WCM-500 | 1 |\n",
+                     "The receiver is not yet fitted for wireless charging.\n",
+                     "There is no lift controller. The robot charges with the WCM-500-24.\n"):   # a "no" in another sentence
+            self.assertEqual(self.ids("docs/a.md", text, repo), ["CHARGING"], text)
+        for text in ("There is no wireless charging, now or later.\n",
+                     "Wireless charging is not part of 2.0.\n",
+                     "The TZBOT WCM-500-24 was removed on 27 Dec 2026.\n",
+                     "| WCM-500-24 | superseded | manual charging through SB50 |\n",
+                     "Manual charging only: Daly charger through the SB50 inlet PWR-019.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
+
+    def test_public_offer_matches_manual_charging_decision(self):
+        offer = (ROOT / "profile" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("manual charging only through the SB50 inlet", offer)
+        self.assertNotRegex(offer, r"(?i)\bwireless(?:ly)?[- ]charg\w*|\bWCM-?500(?:-24)?\b")
+
+    def test_2026_12_27_manual_charging_only_recorded(self):
+        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(data["sources"]["owner-decisions-2026-12-27"],
+                         {"title": "Owner rulings of 27 Dec 2026", "evidence": "not held in any repository; provenance only"})
+        by_id = {d["id"]: d for d in self.decisions}
+        for did in ("CHARGING", "DOCK-NO-CONTACTS", "SHARED-BASE", "BATTERY-PLACEMENT"):
+            entry = by_id[did]
+            self.assertEqual(entry["source"]["document"], "owner-decisions-2026-12-27", did)
+            self.assertEqual((entry["date"], entry["review_by"]), (cd.as_date("2026-12-27"), cd.as_date("2027-02-07")), did)
+            self.assertTrue(any("replaced by owner-decisions-2026-12-27" in s["source"] for s in entry["supersedes"]), did)
+        for did in ("SHARED-BASE", "BATTERY-PLACEMENT"):
+            self.assertNotRegex(" ".join(by_id[did]["values"]), "(?i)wireless|WCM|receiver")
+        # Kept word for word until the electrical owner rules (charge relay KCHG, start and fault lines, PNOZ supply).
+        for text in ("SB50 connector, F-CHG 30 A charge branch, KCHG charge relay and the start and fault lines are designed and wired",
+                     "the charge relay NC contact opens the PNOZ supply, so actuators cannot be enabled while charging and a RESET is needed after"):
+            self.assertIn(text, by_id["CHARGING"]["values"])
+
+    # Platform decision of 2 Nov 2026: manual SB50 charging with the Daly charger at any time.
     def test_daly_charger_is_not_bench_only(self):
         repo = "openamr-platform-hw"
         for text in ("The Daly 28.4 V / 20 A charger is bench only.\n",
@@ -710,10 +753,16 @@ class RealRegister(unittest.TestCase):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
         by_id = {d["id"]: d for d in self.decisions}
         values = " ".join(by_id["CHARGING"]["values"])
-        for phrase in ("prepared in OpenAMRobot 2.0", "170 x 150 x 52 mm", "bottom 2 mm below the base sheet (about 50 mm above the floor)",
-                       "KCHG", "installed physically later", "available at any time", "turns 180 degrees"):
+        for phrase in ("KCHG", "available at any time", "PWR-019"):
             self.assertIn(phrase, values)
-        self.assertIn("turns 180 degrees", by_id["DOCK-NO-CONTACTS"]["value"])
+        # Owner ruling of 27 Dec 2026: the wireless values are kept as history only.
+        history = " ".join(s["value"] for s in by_id["CHARGING"]["supersedes"])
+        for phrase in ("prepared in OpenAMRobot 2.0", "170 x 150 x 52 mm", "bottom 2 mm below the base sheet (about 50 mm above the floor)",
+                       "installed physically later", "turns 180 degrees"):
+            self.assertIn(phrase, history)
+            self.assertNotIn(phrase, values)
+        self.assertNotIn("turns 180 degrees", by_id["DOCK-NO-CONTACTS"]["value"])
+        self.assertTrue(any("turns 180 degrees" in s["value"] for s in by_id["DOCK-NO-CONTACTS"]["supersedes"]))
 
     def test_battery_in_two_trays(self):
         for text in ("Battery: a single row of 8 cells across the robot.\n",
@@ -751,10 +800,13 @@ class RealRegister(unittest.TestCase):
                    "SAFETY-PROCUREMENT", "BATTERY-PLACEMENT", "LIFT", "FRAMES-REP105")
         refined_3_nov = ("SAFETY-PROCUREMENT", "BATTERY-PLACEMENT")  # Alex decision 2026-11-03
         refined_8_nov = ("TABLET-MOUNT", "HEAD-CAMERA-IDENTITY", "CHARGING", "LIFT")  # P-03 rev20.4 item 28 to rev20.6 item 30 (8 Nov 2026)
-        doc_8_nov = {"CHARGING": "P-03-rev20.5", "LIFT": "P-03-rev20.6"}  # LIFT: D-20 and D-21 (rev20.6 item 30)
+        doc_8_nov = {"LIFT": "P-03-rev20.6"}  # LIFT: D-20 and D-21 (rev20.6 item 30)
+        refined_27_dec = ("CHARGING", "DOCK-NO-CONTACTS", "BATTERY-PLACEMENT")  # owner rulings of 27 Dec 2026
         for did in changed:
             day = "2026-11-08" if did in refined_8_nov else "2026-11-03" if did in refined_3_nov else "2026-11-02"
             doc = doc_8_nov.get(did, "P-03-rev20.4") if did in refined_8_nov else "Alex decision " + day
+            if did in refined_27_dec:
+                day, doc = "2026-12-27", "owner-decisions-2026-12-27"
             self.assertEqual(by_id[did]["source"]["document"], doc, did)
             self.assertEqual(by_id[did]["date"], cd.as_date(day), did)
             self.assertTrue(any("Alex decision 2026-11-02" in s["source"] for s in by_id[did]["supersedes"]), did)
@@ -786,7 +838,8 @@ class RealRegister(unittest.TestCase):
         battery = " ".join(by_id["BATTERY-PLACEMENT"]["values"])
         for phrase in ("164 x 66 x 21 mm", "right side wall", "SafetyHub 150", "Blue Sea 5046", "busbars", "nothing on top of the cells"):
             self.assertIn(phrase, battery)
-        self.assertIn("15 mm above its top", " ".join(by_id["CHARGING"]["values"]))   # 3 Nov gap above the receiver, kept on 8 Nov
+        # 3 Nov gap above the receiver, kept on 8 Nov; history since the owner ruling of 27 Dec 2026
+        self.assertIn("15 mm above its top", " ".join(s["value"] for s in by_id["CHARGING"]["supersedes"]))
         self.assertIn("open U-ring guide", " ".join(by_id["LIFT"]["values"]))
 
     def test_2026_11_08_item_30_values_recorded(self):

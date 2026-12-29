@@ -43,6 +43,7 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Release milestones (owner plan of 30 Nov 2026) | register/2026-11-30-release-milestones | draft PR (2026-12-28, base d40ea23): RELEASE-MILESTONES with M1 8 Jan 2027, M2 15 Jan 2027, v2.0.0 target 22 Jan 2027 (at the latest 29 Jan 2027); source owner-plan-2026-11-30; new check for v2.0.0 tied to the replaced December date; quality standard and profile dates follow | platform lead approves; overlaps #105 (RELEASE-MILESTONES) |
 | COLOUR-SCHEME (Product Owner decision of 14 Dec 2026) | claude/eloquent-archimedes-v1fmlf | draft PR: decisions.yaml entry and source PO-decision-2026-12-14, pattern test; decided, enters the hardware package with the next run (rev23 drawings and BOM keep the old finishes) | platform lead adopt; consumers: openamrobot-docs finish.json, platform-sw and upperbody-sw visual materials (same branch) |
 | rev23 decisions of 13 Dec 2026 (change request #116) | #115 (claude/eloquent-archimedes-v1fmlf) | draft: COMPUTE variants A/B, NAV-LIDAR mount to history, 7 new recorded and 5 open entries, source rev23-issue2-2026-12-13, tests (2026-12-14) | platform lead and electrical owner adopt; consumers docs #139, platform-sw #246, upperbody-sw hardware/rev23-frames |
+| Manual charging only (owner rulings of 27 Dec 2026) | register/2026-12-27-manual-charging | draft PR (2026-12-28, base d40ea23): CHARGING, DOCK-NO-CONTACTS, SHARED-BASE, BATTERY-PLACEMENT; source owner-decisions-2026-12-27; new check for wireless charging or WCM-500 presented as current; PWR-019 is the SB50 inlet and no longer flagged; public package offer aligned with the manual-only ruling and covered by a regression test; branch refreshed from main 23eba01 on 29 Dec; KCHG, start and fault lines and PNOZ supply lines unchanged | electrical owner approves CHARGING and rules on the KCHG lines; platform lead approves the others; merge after openamr-platform-hw #56 and openamrobot-docs #155; overlaps #105 (CHARGING) |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
 ## RC.2 ownership handoff
@@ -97,6 +98,7 @@ default branch. Otherwise the comment reports NOT RUN for the current merge.
 
 ## Not verified
 
+- Register values of 27 Dec 2026 against the owner's decision record (held outside any repository; not entered in P-03), since 2026-12-28
 - Register values against the P-03 rev20.2 source document (held outside any repository), since 2026-11-01
 - Scans of consumer repositories against the new patterns, since 2026-11-01
 - Register values of 2 Nov 2026 against the owner's decision record and P-03 (not yet entered there), since 2026-11-02
