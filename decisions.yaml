@@ -1036,7 +1036,7 @@ decisions:
 
   - id: CHARGING
     title: Manual charging only, through the SB50 inlet PWR-019; wireless charging excluded
-    summary: "Manual charging only: Daly 28.4 V / 20 A charger through the SB50 inlet PWR-019; no wireless charging, now or later."
+    summary: "Manual charging only: Daly charger (PWR-005) through the SB50 inlet PWR-019; no wireless charging, now or later."
     fix_hint: "Say the Daly charges through the SB50 inlet PWR-019; label wireless charging and the WCM-500-24 as excluded."
     kind: configuration
     status: recorded
@@ -1090,7 +1090,7 @@ decisions:
     verification:
       machine: wireless charging or the WCM-500 presented as current; a plug-presence input or PWR-020 presented as a 2.0 requirement; the Daly charger presented as bench only
       human: {reviewer: platform-lead, evidence: "E-01 rev1.1 charge-relay wiring into the PNOZ supply, the rear-panel drawing with the SB50 inlet PWR-019 and without a receiver position or base-sheet cut-out"}
-    note: "Question to the electrical owner, raised with the change to manual charging only: do the charge relay KCHG, its start and fault lines and the charge-relay contact in the PNOZ supply stay with manual charging only? Until the electrical owner rules, those lines stay word for word; nothing in this entry changes them."
+    note: "Questions to the electrical owner, raised with the change to manual charging only. (1) Do the charge relay KCHG, its start and fault lines and the charge-relay contact in the PNOZ supply stay with manual charging only? (2) The value line of 2 Nov 2026 gives the Daly charger as 28.4 V / 20 A; the input of the electrical lead of 24 December 2026 for hardware rev 4.6 gives 27.6 V at the charger and a BMS overvoltage limit of 3.50 V per cell (28.0 V for the pack). Which charger voltage stands? Until the electrical owner rules, those lines stay word for word; nothing in this entry changes them."
     owner: electrical-owner
 
   - id: SHARED-BASE
