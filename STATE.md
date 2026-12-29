@@ -102,3 +102,5 @@ default branch. Otherwise the comment reports NOT RUN for the current merge.
 - Register values of 2 Nov 2026 against the owner's decision record and P-03 (not yet entered there), since 2026-11-02
 - Milestones against the owner plan of 30 Nov 2026 (held outside any repository; not entered in P-03), since 2026-12-28
 - tools/steward_stale.py against live PR data (fixtures only), since 2026-12-13
+
+29 December: refreshed the proposed hard-stop test workflow branch from main. Live spending checks have not been dispatched as part of this update.
