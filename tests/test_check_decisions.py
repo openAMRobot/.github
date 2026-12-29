@@ -720,6 +720,11 @@ class RealRegister(unittest.TestCase):
                      "Manual charging only: Daly charger through the SB50 inlet PWR-019.\n"):
             self.assertEqual(self.ids("docs/a.md", text, repo), [], text)
 
+    def test_public_offer_matches_manual_charging_decision(self):
+        offer = (ROOT / "profile" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("manual charging only through the SB50 inlet", offer)
+        self.assertNotRegex(offer, r"(?i)\bwireless(?:ly)?[- ]charg\w*|\bWCM-?500(?:-24)?\b")
+
     def test_2026_12_27_manual_charging_only_recorded(self):
         data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
         self.assertEqual(data["sources"]["owner-decisions-2026-12-27"],

@@ -137,11 +137,11 @@ OpenAMRobot 2.0 is open for pre-order at founder prices until 31 December 2026. 
 | **Premium Embodied AI Kit**: assembled dual-arm robot with the AI pipelines | €23,500 | **€18,800** |
 | **Premium Embodied AI Kit with OpenArm KER leader set** | €28,500 | **€22,800** |
 
-Battery, wireless charger and delivery are not included. Prices changed on 6 December 2026 because the NVIDIA computers used on board became more expensive. Prices may vary with the cost of NVIDIA components. Orders already paid keep their price.
+Battery and delivery are not included. Prices changed on 6 December 2026 because the NVIDIA computers used on board became more expensive. Prices may vary with the cost of NVIDIA components. Orders already paid keep their price.
 
 **[Pre-order on botshare.ai →](https://botshare.ai/openamrobot#prices)** · Full payment, price locked, first dispatch April 2027. Refund rules, delivery and VAT are in the [pre-order FAQ](https://botshare.ai/openamrobot#faq).
 
-OpenAMRobot 2.0 is designed for the TZBOT WCM-500-24 wireless charger, which is not included in these packages; every package includes a Daly charger for manual charging. Batteries are not included; each robot is built for the specified LiFePO4 pack, sourced locally by the buyer. Delivery is at the buyer's cost.
+OpenAMRobot 2.0 uses manual charging only through the SB50 inlet. Every package includes a Daly charger. Batteries are not included; each robot is built for the specified LiFePO4 pack, sourced locally by the buyer. Delivery is at the buyer's cost.
 
 ### Premium Embodied AI Training Kit
 
@@ -489,7 +489,7 @@ What 2.0 brings:
 
 - Dual-arm upper body: two OpenArm 2.0 arms (7 DoF each) on a lift, shoulder height 1000 to 1350 mm
 - NVIDIA Jetson Orin NX as the single high-level computer; STM32H723 base controller over micro-ROS
-- Hub-motor drive with fail-safe holding brakes, 25.6 V LiFePO4 battery, wireless charging
+- Hub-motor drive with fail-safe holding brakes, 25.6 V LiFePO4 battery, manual charging through the SB50 inlet
 - Safety layer with two E-stops that cut motor power
 - ROS 2, Nav2, MoveIt 2, ros2_control and the browser-based operator UI
 - Embodied AI pipeline: demonstration recording, ACT imitation-learning baseline, evaluation
