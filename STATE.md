@@ -40,9 +40,10 @@ The PR evidence check fails when STATE.md exists and a PR neither updates it nor
 | Steward shadow comparison | local branch steward/part-a | draft: compares shadow decisions with what people did; tested on a fake history, and the reading of outcomes checked on 8 finished items of the live repositories with invented decisions (2026-12-12). Not verified: any real decision, because no model has judged yet. No threshold for "good enough" is set | the first real shadow run; then the owner sets how much evidence switches tier A on |
 | Steward, synced to #106 at cff1c27 (v3 as a proposal) | local branch steward/on-106-cff1c27 | draft: effective tiers of #106 taken over: firmware repositories, launch files, robot model, docking and contracts are tier C again, so the steward hands them to people; the model prompt lists the same tiers; tests show the steward guards also hold when v3 is activated (2026-12-13) | #106 merged first |
 | Steward, three-model review connected to the model calls on main | steward/connect-review | draft PR: the content of steward/shadow-mode on top of main, without #106; the review goes through the one call path with the spending ledger; the workflow runs the shadow review; rehearsed on live items with invented model answers (2026-12-14). Not verified: any real model answer, OIDC, S3 | CI owner review; then S3 ledger, prices, confidential names and `AUTOPILOT_ENABLED`; then smoke and first-run |
+| Release milestones (owner plan of 30 Nov 2026) | register/2026-11-30-release-milestones | draft PR (2026-12-28, base d40ea23): RELEASE-MILESTONES with M1 8 Jan 2027, M2 15 Jan 2027, v2.0.0 target 22 Jan 2027 (at the latest 29 Jan 2027); source owner-plan-2026-11-30; new check for v2.0.0 tied to the replaced December date; quality standard and profile dates follow | platform lead approves; overlaps #105 (RELEASE-MILESTONES) |
 | COLOUR-SCHEME (Product Owner decision of 14 Dec 2026) | claude/eloquent-archimedes-v1fmlf | draft PR: decisions.yaml entry and source PO-decision-2026-12-14, pattern test; decided, enters the hardware package with the next run (rev23 drawings and BOM keep the old finishes) | platform lead adopt; consumers: openamrobot-docs finish.json, platform-sw and upperbody-sw visual materials (same branch) |
 | rev23 decisions of 13 Dec 2026 (change request #116) | #115 (claude/eloquent-archimedes-v1fmlf) | draft: COMPUTE variants A/B, NAV-LIDAR mount to history, 7 new recorded and 5 open entries, source rev23-issue2-2026-12-13, tests (2026-12-14) | platform lead and electrical owner adopt; consumers docs #139, platform-sw #246, upperbody-sw hardware/rev23-frames |
-| Host timeouts and host link (agreed 20 and 21 Dec 2026) | draft PR | draft: HOST-HEARTBEAT-TIMEOUT 500 ms and CMD-VEL-TIMEOUT 200 ms entries (topic name Proposed, no host publisher yet), BASE-CONTROLLER-IO host link moved from Ethernet/UDP to UART9 serial, baud not decided (115200 bring-up, 921600 planned, final after the January link-budget measurement), tests (2026-12-21); merge only after the rc.2 archive is built | electrical owner, software lead and platform lead adopt; consumers platform-fw #99 (timeout cap, base-controller-2-0-io.md:42); after the rc.2 archive: openamrobot-manifest README.md:149, openamrobot-docs reference.md:48 and a decision-allow on conflicts.yaml:67 |
+| Host timeouts (agreed 20 and 21 Dec 2026) | evans/decisions-host-timeouts (#128) | draft: HOST-HEARTBEAT-TIMEOUT 500 ms and CMD-VEL-TIMEOUT 200 ms entries (topic name Proposed, no host publisher yet), tests (2026-12-29); the host-link change to UART9 was taken out after the owner ruling of 27 Dec 2026 (Ethernet, cable C106), so BASE-CONTROLLER-IO is unchanged | electrical owner adopts; consumer platform-fw #99 (timeout cap) |
 | PLATFORM-PIN | #74 | pin 131e500fc4e5afc9f648cbd7dbf5b416280761fb (2.0 base, P-03 rev20.1 item 25 D7), validated by openamr-upperbody-sw #21; merged with this PR (2026-11-01) | none; touches decisions.yaml only |
 
 ## RC.2 ownership handoff
@@ -78,6 +79,18 @@ outside that reachability rule.
 The Steward checks title and description revisions from inventory through
 snapshot and live gating, including same-head pull request edits.
 
+The scheduled Steward validates a positive monthly cap and the pilot cap before
+AWS credentials are requested. Manual pilot runs also require their own cap.
+
+The opt-in Steward publisher filters rendered comments against the confidential-term
+list and checks item freshness after resolving the comment to edit.
+
+Hosted Steward proof runs cap checkout and temporary storage. A failed proof download
+leaves the review running without proof.
+
+Steward reports proof results only when the proof matches the reviewed head and fetched
+default branch. Otherwise the comment reports NOT RUN for the current merge.
+
 ## Known gaps
 
 - Safety-path register updates (precharge fitted, K1/K2 decision 2 Nov 2026) left to the electrical owner; SAFETY-CHAIN-IO unchanged since 71c439e; SAFETY-PROCUREMENT changes only the second E-stop position (#83, 2026-11-02)
@@ -88,4 +101,5 @@ snapshot and live gating, including same-head pull request edits.
 - Register values against the P-03 rev20.2 source document (held outside any repository), since 2026-11-01
 - Scans of consumer repositories against the new patterns, since 2026-11-01
 - Register values of 2 Nov 2026 against the owner's decision record and P-03 (not yet entered there), since 2026-11-02
+- Milestones against the owner plan of 30 Nov 2026 (held outside any repository; not entered in P-03), since 2026-12-28
 - tools/steward_stale.py against live PR data (fixtures only), since 2026-12-13

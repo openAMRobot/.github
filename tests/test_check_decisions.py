@@ -382,7 +382,7 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("docs/a.md", "The colour scheme is already in the drawings.\n", "openamrobot-ui"), [])
 
     def test_host_timeouts_of_20_december(self):
-        # Agreement of 20 Dec 2026: host heartbeat 500 ms, /cmd_vel 200 ms; micro-ROS over UART9, no Ethernet.
+        # Agreement of 20 Dec 2026: host heartbeat 500 ms, /cmd_vel 200 ms.
         fw = "openamr-platform-fw"
         self.assertEqual(self.ids("a.h", "#define OAMR_HOST_HB_TIMEOUT_MS_VALUE 1000\n", fw), ["HOST-HEARTBEAT-TIMEOUT"])
         self.assertEqual(self.ids("a.h", "#define OAMR_HOST_HB_TIMEOUT_MS_VALUE 500\n", fw), [])
@@ -390,13 +390,6 @@ class RealRegister(unittest.TestCase):
         self.assertEqual(self.ids("a.h", "#define OAMR_CMD_VEL_TIMEOUT_MS_VALUE 200\n", fw), [])
         self.assertEqual(self.ids("d.md", "| `OAMR_HOST_HB_TIMEOUT_MS` | ms | 10000 | - | owner |\n", fw), ["HOST-HEARTBEAT-TIMEOUT"])
         self.assertEqual(self.ids("d.md", "| `OAMR_CMD_VEL_TIMEOUT_MS` | ms | 200 | - | owner |\n", fw), [])
-        self.assertEqual(self.ids("d.md", "- Ethernet to the Jetson, micro-ROS over UDP.\n", fw), ["BASE-CONTROLLER-IO"])
-        self.assertEqual(self.ids("d.md", "Ethernet is not used; micro-ROS over UDP could come later.\n", fw), [])
-        data = yaml.safe_load((ROOT / "decisions.yaml").read_text(encoding="utf-8"))
-        io = next(d for d in data["decisions"] if d["id"] == "BASE-CONTROLLER-IO")
-        # Review of 21 Dec 2026: the link is recorded, the baud is not (115200 bring-up, 921600 planned).
-        self.assertTrue(any("baud is not decided" in v for v in io["values"]))
-        self.assertFalse(any("115200" in c["message"] for c in io["check"]))
 
     def test_rev23_decisions_of_13_december_recorded(self):
         # Product Owner decisions of 13 Dec 2026 (rev23 issue 2, data pack of 14 Dec 2026).
@@ -852,9 +845,26 @@ class RealRegister(unittest.TestCase):
                                   repo), [])
 
     def test_release_milestones(self):
-        self.assertEqual(self.ids("docs/a.md", "OpenAMRobot 2.0 final release: 18 December 2026.\n", "x"), [])
-        self.assertEqual(self.ids("docs/a.md", "OpenAMRobot 2.0 final release: 30 November 2026.\n", "x"),
-                         ["RELEASE-MILESTONES"])
+        # Owner plan of 30 Nov 2026: v2.0.0 target 22 January 2027, at the latest 29 January 2027.
+        for text in ("OpenAMRobot 2.0 final release: 18 December 2026.\n", "OpenAMRobot 2.0 final release: 30 November 2026.\n",
+                     "Then v2.0.0 follows on 18 December 2026.\n", "- 18 Dec 2026: v2.0.0\n",
+                     "v2.0.0-rc.1 comes first and v2.0.0 on 18 December 2026.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), ["RELEASE-MILESTONES"], text)
+        for text in ("v2.0.0 target: 22 January 2027 (at the latest 29 January 2027).\n",
+                     "The v2.0.0 date of 18 December 2026 is superseded.\n",
+                     "Archive check of v2.0.0-rc.2 on 18 December 2026.\n",
+                     "rc.2 target 18 Dec 2026 (conditional), v2.0.0 target 22 January 2027.\n"):
+            self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
+
+    def test_release_milestones_owner_plan_of_30_november_recorded(self):
+        entry = {d["id"]: d for d in self.decisions}["RELEASE-MILESTONES"]
+        self.assertEqual(entry["source"]["document"], "owner-plan-2026-11-30")
+        self.assertEqual(entry["date"], cd.as_date("2026-11-30"))
+        for text in ("8 January 2027: M1, first physical drive of the base", "15 January 2027: M2, whole robot with arms and lift",
+                     "v2.0.0 target: 22 January 2027 (at the latest 29 January 2027)"):
+            self.assertIn(text, entry["values"])
+        self.assertNotIn("18 December 2026", " ".join(entry["values"]))
+        self.assertTrue(any("18 December 2026: OpenAMRobot 2.0 final release" in s["value"] for s in entry["supersedes"]))
 
     def test_base_controller_io(self):
         repo = "openamrobot-docs"
@@ -930,11 +940,10 @@ class RealRegister(unittest.TestCase):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 
     def test_base_controller_io_rev18_7(self):
-        for text in ("Two MB7040 sensors, one per I2C bus.\n", "micro-ROS over USB to the Jetson.\n",
-                     "micro-ROS over UDP on Ethernet to the Jetson.\n"):
+        for text in ("Two MB7040 sensors, one per I2C bus.\n", "micro-ROS over USB to the Jetson.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), ["BASE-CONTROLLER-IO"], text)
         for text in ("Four MaxBotix MB7060 sensors, each on a dedicated STM32 UART at 9600 8N1.\n",
-                     "MCU to Jetson over UART9 (J8, /dev/ttyTHS1); micro-ROS over USB on the bench only.\n",
+                     "MCU to Jetson over Ethernet, micro-ROS over UDP; micro-ROS over USB on the bench only.\n",
                      "MB7040 on I2C is superseded.\n"):
             self.assertEqual(self.ids("docs/a.md", text, "x"), [], text)
 

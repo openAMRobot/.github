@@ -480,8 +480,9 @@ To back the build with money: one-time <a href="https://buy.stripe.com/eVqcN5b99
 ### OpenAMRobot 2.0 (in development)
 
 - 20 Nov 2026: v2.0.0-rc.1 pre-release (design, software and manufacturing package)
-- 23 Nov to 18 Dec 2026: physical integration and acceptance testing in Berlin
-- 18 Dec 2026: v2.0.0 final release
+- 8 Jan 2027: M1, first physical drive of the base
+- 15 Jan 2027: M2, whole robot with arms and lift
+- v2.0.0 target: 22 January 2027 (at the latest 29 January 2027)
 - December 2026: hands-on hackathon with the robot at MotionLab.Berlin
 - Current discussion: https://github.com/orgs/openAMRobot/discussions/27
 
